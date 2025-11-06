@@ -22,7 +22,7 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
   };
 
   return (
-    <div className={`min-h-screen bg-[#f5efe1] flex flex-col p-6 sm:p-8 font-sans antialiased ${isExiting ? 'animate-slide-out-left' : ''}`}>
+    <div className={`min-h-screen bg-[#f5efe1] flex flex-col py-6 px-4 sm:py-8 sm:px-6 font-fkgrotesk antialiased ${isExiting ? 'animate-slide-out-left' : ''}`}>
       <header className="w-full">
         <LogoComponent />
       </header>
@@ -41,7 +41,7 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
         <footer className="w-full flex justify-center mt-16">
           <button 
             onClick={handleStart}
-            className="w-full max-w-md bg-[#0f3a29] text-white font-bold py-5 px-8 rounded-full text-lg hover:bg-[#0f3a29]/90 transition-transform duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50"
+            className="w-full max-w-sm bg-[#0f3a29] text-white font-bold py-4 px-8 rounded-full text-lg hover:bg-[#0f3a29]/90 transition-transform duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50"
           >
             Get Started
           </button>
