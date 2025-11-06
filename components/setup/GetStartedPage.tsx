@@ -30,7 +30,7 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
       {/* Wrapper for main content and footer to control vertical positioning */}
       <div className="flex-1 flex flex-col justify-end pb-20">
         <main className="text-left text-[#2b1f13]">
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight max-w-2xl">
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight max-w-2xl leading-tight">
             Track Your Business Effortlessly
           </h1>
           <p className="mt-4 max-w-xl text-lg md:text-xl text-[#2b1f13]/80">
