@@ -43,18 +43,18 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
         onClick={onClose}
     >
       <div 
-        className={`bg-[#f5efe1]/90 rounded-xl shadow-2xl p-6 md:p-8 w-full max-w-md m-4 transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+        className={`bg-[#FFFFFD]/95 rounded-xl shadow-2xl p-6 w-full max-w-md m-4 transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
         onClick={e => e.stopPropagation()}
       >
         <h2 className="text-2xl font-bold text-[#2b1f13] mb-6 text-center">Edit Entity Details</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
             <div>
                 <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">Business Name</label>
                 <InputField name="name" value={formData.name} onChange={handleChange} required />
             </div>
              <div>
                 <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">Address</label>
-                <InputField as="textarea" name="address" value={formData.address} onChange={handleChange} rows={3} />
+                <InputField as="textarea" name="address" value={formData.address} onChange={handleChange} rows={2} />
             </div>
             <div>
                 <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">GSTIN</label>
@@ -73,13 +73,13 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
                 <button 
                     type="button" 
                     onClick={onClose} 
-                    className="px-6 py-2.5 bg-white/50 text-[#2b1f13] font-bold rounded-full hover:bg-white/80 transition-colors"
+                    className="px-6 py-3 bg-white/50 text-[#2b1f13] font-bold rounded-full hover:bg-white/80 transition-colors"
                 >
                     Cancel
                 </button>
                 <button 
                     type="submit" 
-                    className="px-6 py-2.5 bg-[#0f3a29] text-white font-bold rounded-full hover:bg-[#0f3a29]/90 transition-colors"
+                    className="px-6 py-3 bg-[#0f3a29] text-white font-bold rounded-full hover:bg-[#0f3a29]/90 transition-colors"
                 >
                     Save Changes
                 </button>

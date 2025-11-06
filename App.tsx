@@ -52,17 +52,21 @@ const App: React.FC = () => {
     }
   };
   
+  const handleGoBackToGetStarted = () => {
+    setSetupStep('getStarted');
+  }
+
   if (setupStep !== 'complete') {
     return (
       <AppProvider>
-        <div className="relative min-h-screen w-full overflow-hidden bg-[#f5efe1]">
+        <div className="relative min-h-screen w-full overflow-hidden bg-[#FFFFFD]">
             {/* Get Started Page Container */}
             <div className={`absolute top-0 left-0 h-full w-full transition-transform duration-500 ease-in-out ${setupStep === 'getStarted' ? 'translate-x-0' : '-translate-x-full'}`}>
                 <GetStartedPage onSetupComplete={handleGetStartedComplete} />
             </div>
             {/* Entity Details Page Container */}
             <div className={`absolute top-0 left-0 h-full w-full transition-transform duration-500 ease-in-out ${setupStep === 'getStarted' ? 'translate-x-full' : 'translate-x-0'}`}>
-                <EntityDetailsPage onNext={handleEntitySetupComplete} />
+                <EntityDetailsPage onNext={handleEntitySetupComplete} onBack={handleGoBackToGetStarted} />
             </div>
         </div>
       </AppProvider>

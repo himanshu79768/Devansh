@@ -28,7 +28,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const defaultEntityDetails: EntityDetails = {
   name: "Gayatri Timbers",
   address: "Harmal Mapusa Goa",
-  gstin: "30AACP1HTXCJ710",
+  gstin: "",
   phone: "+919216153546",
   email: "gayatritimbers@gmail.com",
 };
