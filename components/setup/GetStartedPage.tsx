@@ -4,27 +4,21 @@ interface GetStartedPageProps {
   onSetupComplete: () => void;
 }
 
-import logo from "./Icons/logo.jpg";
-
+// Logo component
 const LogoComponent = () => (
-  <img src={logo} alt="Gayatri Timbers Logo" className="h-20 w-auto" />
+    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
 );
 
 
 const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
-  const [isExiting, setIsExiting] = useState(false);
   const [userName, setUserName] = useState(''); // State for the name input
 
   const handleStart = () => {
-    setIsExiting(true);
-    // Wait for animation to finish before calling the setup complete callback
-    setTimeout(() => {
-      onSetupComplete();
-    }, 500); // This duration should match the animation duration in tailwind.config
+    onSetupComplete();
   };
 
   return (
-    <div className={`min-h-screen bg-[#f5efe1] flex flex-col py-6 px-4 sm:py-8 sm:px-6 font-fkgrotesk antialiased ${isExiting ? 'animate-slide-out-left' : ''}`}>
+    <div className={`h-full w-full flex flex-col py-6 px-4 sm:py-8 sm:px-6 font-fkgrotesk antialiased`}>
       <header className="w-full">
         <LogoComponent />
       </header>

@@ -89,3 +89,11 @@ export interface Ledger {
   partyName: string;
   entries: LedgerEntry[];
 }
+
+export interface EntityDetails {
+  name: string;
+  address: string;
+  gstin: string;
+  phone: string;
+  email: string;
+}

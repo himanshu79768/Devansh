@@ -10,33 +10,61 @@ import ReportsPage from './components/reports/ReportsPage';
 import { AppProvider } from './context/AppContext';
 import ManagementPage from './components/manage/ManagementPage';
 import GetStartedPage from './components/setup/GetStartedPage';
+import EntityDetailsPage from './components/setup/EntityDetailsPage';
+
+type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
 const App: React.FC = () => {
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const [isSetupComplete, setIsSetupComplete] = useState(() => {
+  const [setupStep, setSetupStep] = useState<SetupStep>(() => {
     try {
-      return localStorage.getItem('isSetupComplete') === 'true';
+      const savedStep = localStorage.getItem('setupStep');
+      // Validate that savedStep is one of the allowed values
+      if (savedStep === 'getStarted' || savedStep === 'entityDetails' || savedStep === 'complete') {
+        return savedStep;
+      }
+      return 'getStarted';
     } catch (error) {
       console.error("Could not access localStorage: ", error);
-      return false;
+      return 'getStarted';
     }
   });
 
-  const handleSetupComplete = () => {
+  const handleGetStartedComplete = () => {
     try {
-      localStorage.setItem('isSetupComplete', 'true');
-      setIsSetupComplete(true);
+      localStorage.setItem('setupStep', 'entityDetails');
+      setSetupStep('entityDetails');
     } catch (error) {
       console.error("Could not write to localStorage: ", error);
       // Allow user to proceed for the current session even if localStorage fails
-      setIsSetupComplete(true);
+      setSetupStep('entityDetails');
     }
   };
-
-  if (!isSetupComplete) {
+  
+  const handleEntitySetupComplete = () => {
+    try {
+      localStorage.setItem('setupStep', 'complete');
+      setSetupStep('complete');
+    } catch (error) {
+      console.error("Could not write to localStorage: ", error);
+      // Allow user to proceed for the current session even if localStorage fails
+      setSetupStep('complete');
+    }
+  };
+  
+  if (setupStep !== 'complete') {
     return (
       <AppProvider>
-        <GetStartedPage onSetupComplete={handleSetupComplete} />
+        <div className="relative min-h-screen w-full overflow-hidden bg-[#f5efe1]">
+            {/* Get Started Page Container */}
+            <div className={`absolute top-0 left-0 h-full w-full transition-transform duration-500 ease-in-out ${setupStep === 'getStarted' ? 'translate-x-0' : '-translate-x-full'}`}>
+                <GetStartedPage onSetupComplete={handleGetStartedComplete} />
+            </div>
+            {/* Entity Details Page Container */}
+            <div className={`absolute top-0 left-0 h-full w-full transition-transform duration-500 ease-in-out ${setupStep === 'getStarted' ? 'translate-x-full' : 'translate-x-0'}`}>
+                <EntityDetailsPage onNext={handleEntitySetupComplete} />
+            </div>
+        </div>
       </AppProvider>
     );
   }

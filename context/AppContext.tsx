@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { StockItem, Customer, Invoice, PurchaseInvoice, Supplier } from '../types';
+import { StockItem, Customer, Invoice, PurchaseInvoice, Supplier, EntityDetails } from '../types';
 import { MOCK_STOCK_ITEMS, MOCK_CUSTOMERS, MOCK_SUPPLIERS, MOCK_INVOICES } from '../services/mockData';
 
 interface AppContextType {
@@ -11,6 +11,7 @@ interface AppContextType {
   purchaseInvoices: PurchaseInvoice[];
   stockGroups: string[];
   stockCategories: string[];
+  entityDetails: EntityDetails;
   addStockItem: (item: Omit<StockItem, 'id'>) => void;
   updateStockItem: (item: StockItem) => void;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => void;
@@ -19,9 +20,18 @@ interface AppContextType {
   addStockCategory: (category: string) => void;
   addCustomer: (customer: Omit<Customer, 'id'>) => void;
   addSupplier: (supplier: Omit<Supplier, 'id'>) => void;
+  updateEntityDetails: (details: EntityDetails) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+
+const defaultEntityDetails: EntityDetails = {
+  name: "Gayatri Timbers",
+  address: "Harmal Mapusa Goa",
+  gstin: "30AACP1HTXCJ710",
+  phone: "+919216153546",
+  email: "gayatritimbers@gmail.com",
+};
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [stockItems, setStockItems] = useState<StockItem[]>(MOCK_STOCK_ITEMS);
@@ -31,6 +41,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>([]);
   const [stockGroups, setStockGroups] = useState<string[]>(['Plywood', 'Laminates', 'Hardware']);
   const [stockCategories, setStockCategories] = useState<string[]>(['Commercial', 'Waterproof', 'Decorative']);
+  const [entityDetails, setEntityDetails] = useState<EntityDetails>(() => {
+    try {
+      const savedDetails = localStorage.getItem('entityDetails');
+      return savedDetails ? JSON.parse(savedDetails) : defaultEntityDetails;
+    } catch (error) {
+      console.error("Could not read entity details from localStorage:", error);
+      return defaultEntityDetails;
+    }
+  });
+
 
   const addStockItem = (item: Omit<StockItem, 'id'>) => {
     const newItem: StockItem = {
@@ -110,10 +130,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setSuppliers(prev => [...prev, newSupplier]);
   };
 
+  const updateEntityDetails = (details: EntityDetails) => {
+    setEntityDetails(details);
+    try {
+      localStorage.setItem('entityDetails', JSON.stringify(details));
+    } catch (error) {
+      console.error("Could not write entity details to localStorage:", error);
+    }
+  };
+
   const contextValue = {
     stockItems, customers, suppliers, invoices, purchaseInvoices, stockGroups, stockCategories,
-    addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup, addStockCategory,
-    addCustomer, addSupplier
+    entityDetails, addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup,
+    addStockCategory, addCustomer, addSupplier, updateEntityDetails,
   };
 
   return (
