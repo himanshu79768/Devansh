@@ -6,7 +6,7 @@ interface GetStartedPageProps {
 
 // Logo component
 const LogoComponent = () => (
-    <img src="Icons/sidelogo.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
+    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
 );
 
 
@@ -14,6 +14,12 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
   const [userName, setUserName] = useState(''); // State for the name input
 
   const handleStart = () => {
+    if (!userName.trim()) return;
+    try {
+      localStorage.setItem('userName', userName.trim());
+    } catch (error) {
+      console.error("Could not write to localStorage: ", error);
+    }
     onSetupComplete();
   };
 
@@ -48,7 +54,7 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
             className={`w-full max-w-sm text-white font-bold py-4 px-6 rounded-full text-base transition-all duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 ${
                 userName.trim() 
                 ? 'bg-[#0f3a29] hover:bg-[#0f3a29]/90'
-                : 'bg-[#0f3a29]/50'
+                : 'bg-[#0f3a29]/50 cursor-not-allowed'
             }`}
           >
             Get Started
