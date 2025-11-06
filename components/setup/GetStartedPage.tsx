@@ -4,9 +4,10 @@ interface GetStartedPageProps {
   onSetupComplete: () => void;
 }
 
-// Logo component
+import logo from "./Icons/logo.jpg";
+
 const LogoComponent = () => (
-    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
+  <img src={logo} alt="Gayatri Timbers Logo" className="h-20 w-auto" />
 );
 
 
