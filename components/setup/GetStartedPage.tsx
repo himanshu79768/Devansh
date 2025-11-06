@@ -6,7 +6,7 @@ interface GetStartedPageProps {
 
 // Logo component
 const LogoComponent = () => (
-    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
+    <img src="Icons/home.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
 );
 
 
