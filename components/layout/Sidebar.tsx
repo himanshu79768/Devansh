@@ -1,6 +1,6 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { NAV_LINKS } from '../../constants';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NAV_LINKS, SECONDARY_NAV_LINKS } from '../../constants';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -8,45 +8,172 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Effect to automatically open the active section on page load
+  useEffect(() => {
+    const activeSection = NAV_LINKS.find(link => link.basePath && location.pathname.startsWith(link.basePath));
+    if (activeSection) {
+      setOpenSections(prev => ({ ...prev, [activeSection.name]: true }));
+    }
+  }, [location.pathname]);
+
+  const handleSectionClick = (sectionName: string, path?: string) => {
+    // Toggle the section's open state
+    setOpenSections(prev => ({ ...prev, [sectionName]: !prev[sectionName] }));
+    
+    // Navigate to the section's base page if a path is provided
+    if (path) {
+      navigate(path);
+    }
+  };
+  
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+        {/* Branding Header */}
+        <div className="flex items-center justify-between h-20 flex-shrink-0 px-4">
+            <div className="flex items-center bg-[#dae2eb] rounded-full py-2 px-3 w-full">
+                <img src="Icons/logo.jpg" alt="logo" className="h-8 w-8 object-cover rounded-full" />
+                <h1 className="text-md font-bold text-gray-800 ml-3">Gayatri Timbers</h1>
+            </div>
+             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+        </div>
+        
+        {/* Main Navigation */}
+        <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto">
+          {NAV_LINKS.map((link) => {
+            if (link.subLinks) {
+              const isSectionActive = link.basePath ? location.pathname.startsWith(link.basePath) : false;
+              const isSectionOpen = !!openSections[link.name];
+
+              return (
+                <div key={link.name}>
+                  <button
+                    onClick={() => handleSectionClick(link.name, link.basePath)}
+                    className={`w-full flex items-center justify-between px-3 py-3 text-sm rounded-lg transition-colors duration-200 text-left ${
+                      isSectionActive ? 'text-black font-bold' : 'text-gray-700 font-medium hover:text-gray-900'
+                    }`}
+                  >
+                    <div className="flex items-center">
+                      <link.icon className="w-5 h-5 mr-4" />
+                      <span>{link.name}</span>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-300 ${isSectionOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  <div className={`transition-[max-height] duration-300 ease-in-out overflow-hidden ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
+                    <div className="pl-5 pt-2 pb-2 space-y-1 border-l-2 ml-5 border-gray-300/80">
+                      {link.subLinks.map(subLink => (
+                        <NavLink
+                          key={subLink.name}
+                          to={subLink.path}
+                          onClick={() => window.innerWidth < 1024 && setOpen(false)}
+                          className={({ isActive }) => 
+                            `block px-4 py-2 text-sm rounded-md transition-colors duration-200 ${
+                              isActive ? 'text-[#146bd2] font-semibold' : 'text-gray-600 hover:text-gray-900'
+                            }`
+                          }
+                        >
+                          {subLink.name}
+                        </NavLink>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
+              <NavLink
+                key={link.name}
+                to={link.path!}
+                onClick={() => window.innerWidth < 1024 && setOpen(false)}
+                className={({ isActive }) => 
+                  `flex items-center px-3 py-3 text-sm rounded-lg transition-colors duration-200 ${
+                    isActive ? 'text-black font-bold' : 'text-gray-700 font-medium hover:text-gray-900'
+                  }`
+                }
+              >
+                <link.icon className="w-5 h-5 mr-4" />
+                <span>{link.name}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+        
+        {/* Footer Navigation */}
+        <div className="px-4 py-4 space-y-3">
+            <hr className="border-gray-200/80 my-2"/>
+             {SECONDARY_NAV_LINKS.map((link) => (
+                <NavLink
+                    key={link.name}
+                    to={link.path}
+                    onClick={() => window.innerWidth < 1024 && setOpen(false)}
+                     className={({ isActive }) => 
+                        `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
+                            isActive ? 'text-black font-semibold' : 'text-gray-700 font-medium hover:text-gray-900'
+                        }`
+                    }
+                >
+                  <span className="ml-[36px]">{link.name}</span>
+                </NavLink>
+            ))}
+
+            <NavLink
+              to="/settings"
+              onClick={() => window.innerWidth < 1024 && setOpen(false)}
+              className={({ isActive }) => 
+                  `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
+                    isActive ? 'text-black font-semibold' : 'text-gray-700 font-medium hover:text-gray-900'
+                  }`
+                }
+            >
+              <span className="ml-[36px]">Settings</span>
+            </NavLink>
+            
+            <div className="flex items-center justify-start text-xs text-gray-600 pt-4 gap-x-4">
+                <a href="#" className="flex-grow bg-white border border-gray-300/80 text-center px-3 py-2 rounded-full hover:bg-gray-100 font-semibold text-gray-800 transition-colors flex items-center justify-center gap-2">
+                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.79 4 4s-1.79 4-4 4-4-1.79-4-4a4.006 4.006 0 011.522-3.163z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v3m0 9v-3m-4.018-5.018L7.982 7.982m8.036 8.036L16.018 16.018m3.982-5.036h-3M3.982 12h3m-3.018-5.018l2.036 2.036m10.018 10.018l2.036-2.036M12 21a9 9 0 110-18 9 9 0 010 18z" />
+                   </svg>
+                   Help
+                </a>
+                <a href="#" className="hover:underline flex-shrink-0">Terms</a>
+                <span className='text-gray-400'>-</span>
+                <a href="#" className="hover:underline flex-shrink-0">Privacy</a>
+            </div>
+        </div>
+    </div>
+  );
+
+
   return (
     <>
+      {/* Mobile Sidebar with Overlay */}
       <div
         className={`fixed inset-0 z-20 bg-black bg-opacity-30 transition-opacity lg:hidden ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setOpen(false)}
+        aria-hidden="true"
       ></div>
       <aside
-        className={`flex flex-col text-gray-800 bg-gray-50 transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 left-0 flex flex-col bg-[#eef1f6] w-64 z-30 transition-transform duration-300 ease-in-out lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0 lg:w-64 w-64 fixed lg:relative h-full z-30 border-r border-gray-200`}
+        }`}
       >
-        <div className="flex items-center justify-center h-20 flex-shrink-0 px-4">
-          <h1 className="text-2xl font-bold tracking-wider text-gray-800">Gayatri Timbers</h1>
-        </div>
-        <nav className="flex-1 px-4 py-2 space-y-2">
-          {NAV_LINKS.map((link) => (
-            <NavLink
-              key={link.name}
-              to={link.path}
-              onClick={() => window.innerWidth < 1024 && setOpen(false)}
-              className="group"
-            >
-              {({ isActive }) => (
-                <span
-                  className={`flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
-                    isActive
-                      ? 'bg-white text-blue-600 shadow-subtle'
-                      : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900'
-                  }`}
-                >
-                  <link.icon isActive={isActive} className="w-5 h-5 mr-4" />
-                  <span>{link.name}</span>
-                </span>
-              )}
-            </NavLink>
-          ))}
-        </nav>
+        <SidebarContent />
+      </aside>
+
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 flex-col bg-[#eef1f6] w-64 z-10">
+        <SidebarContent />
       </aside>
     </>
   );

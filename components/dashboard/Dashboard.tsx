@@ -83,7 +83,7 @@ const Dashboard: React.FC = () => {
     );
 
     const cardBgStyle = {
-      backgroundImage: `linear-gradient(rgba(26, 26, 26, 0.7), rgba(26, 26, 26, 0.7)), url('Icons/g.jpg')`,
+      backgroundImage: `linear-gradient(rgba(26, 26, 26, 0.7), rgba(26, 26, 26, 0.7)), url('Icons/logo.jpg')`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     };
