@@ -34,9 +34,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
     <div className="flex flex-col h-full">
         {/* Branding Header */}
         <div className="flex items-center justify-between h-20 flex-shrink-0 px-4">
-            <div className="flex items-center bg-[#dae2eb] rounded-full py-2 px-3 w-full">
-                <img src="Icons/logo.jpg" alt="logo" className="h-8 w-8 object-cover rounded-full" />
-                <h1 className="text-md font-bold text-gray-800 ml-3">Gayatri Timbers</h1>
+            <div className="flex items-center justify-center bg-[#dae2eb] rounded-full py-2 px-3 w-full">
+                <h1 className="text-md font-bold text-gray-800">Gayatri Timbers</h1>
             </div>
              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -44,7 +43,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
         </div>
         
         {/* Main Navigation */}
-        <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto sidebar-nav-scroll">
           {NAV_LINKS.map((link) => {
             if (link.subLinks) {
               const isSectionActive = link.basePath ? location.pathname.startsWith(link.basePath) : false;
@@ -54,7 +53,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                 <div key={link.name}>
                   <button
                     onClick={() => handleSectionClick(link.name, link.basePath)}
-                    className={`w-full flex items-center justify-between px-3 py-3 text-sm rounded-lg transition-colors duration-200 text-left ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 text-xs rounded-lg transition-colors duration-200 text-left ${
                       isSectionActive ? 'text-black font-bold' : 'text-gray-700 font-medium hover:text-gray-900'
                     }`}
                   >
@@ -74,7 +73,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                           to={subLink.path}
                           onClick={() => window.innerWidth < 1024 && setOpen(false)}
                           className={({ isActive }) => 
-                            `block px-4 py-2 text-sm rounded-md transition-colors duration-200 ${
+                            `block px-4 py-1.5 text-xs rounded-md transition-colors duration-200 ${
                               isActive ? 'text-[#146bd2] font-semibold' : 'text-gray-600 hover:text-gray-900'
                             }`
                           }
@@ -94,7 +93,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                 to={link.path!}
                 onClick={() => window.innerWidth < 1024 && setOpen(false)}
                 className={({ isActive }) => 
-                  `flex items-center px-3 py-3 text-sm rounded-lg transition-colors duration-200 ${
+                  `flex items-center px-3 py-2.5 text-xs rounded-lg transition-colors duration-200 ${
                     isActive ? 'text-black font-bold' : 'text-gray-700 font-medium hover:text-gray-900'
                   }`
                 }
@@ -115,7 +114,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                     to={link.path}
                     onClick={() => window.innerWidth < 1024 && setOpen(false)}
                      className={({ isActive }) => 
-                        `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
+                        `flex items-center px-3 py-1.5 text-xs rounded-lg transition-colors duration-200 ${
                             isActive ? 'text-black font-semibold' : 'text-gray-700 font-medium hover:text-gray-900'
                         }`
                     }
@@ -128,7 +127,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
               to="/settings"
               onClick={() => window.innerWidth < 1024 && setOpen(false)}
               className={({ isActive }) => 
-                  `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
+                  `flex items-center px-3 py-1.5 text-xs rounded-lg transition-colors duration-200 ${
                     isActive ? 'text-black font-semibold' : 'text-gray-700 font-medium hover:text-gray-900'
                   }`
                 }
