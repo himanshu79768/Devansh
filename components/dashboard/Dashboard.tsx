@@ -1,41 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
-import { PurchaseInvoice } from '../../types';
 
-// Updated InfoCard to use a style object for the background and has light text.
+// Updated InfoCard to be smaller and more compact.
 const InfoCard: React.FC<{ value: number | string; label: string; bgStyle: React.CSSProperties }> = ({ value, label, bgStyle }) => (
-    <div style={bgStyle} className={`py-8 px-4 rounded-2xl text-center flex flex-col justify-center`}>
-      <p className="text-4xl sm:text-5xl font-bold text-gray-100 truncate">{value}</p>
-      <p className="text-sm sm:text-base text-gray-300/90 mt-2">{label}</p>
+    <div style={bgStyle} className={`py-6 px-4 rounded-2xl text-center flex flex-col justify-center`}>
+      <p className="text-3xl sm:text-4xl font-bold text-gray-100 truncate">{value}</p>
+      <p className="text-xs sm:text-sm text-gray-300/90 mt-2">{label}</p>
     </div>
 );
 
 
 const Dashboard: React.FC = () => {
     const { invoices, stockItems, customers, suppliers, purchaseInvoices } = useAppContext();
-    const [userName, setUserName] = useState('User');
-    const [welcomeMessage, setWelcomeMessage] = useState('');
-
-    useEffect(() => {
-        try {
-            const storedName = localStorage.getItem('userName');
-            if (storedName) {
-                setUserName(storedName);
-            }
-
-            const dashboardVisited = localStorage.getItem('dashboardVisited');
-            if (!dashboardVisited) {
-                setWelcomeMessage('Welcome');
-                localStorage.setItem('dashboardVisited', 'true');
-            } else {
-                setWelcomeMessage('Welcome back');
-            }
-        } catch (error) {
-            console.error("Could not access localStorage: ", error);
-            setWelcomeMessage('Welcome to your dashboard.');
-        }
-    }, []);
     
     const recentActivities = useMemo(() => {
         const salesActivities = invoices.map(inv => ({
@@ -92,25 +69,20 @@ const Dashboard: React.FC = () => {
 
 
     return (
-        <div className="space-y-10 pt-16 md:pt-8">
-            <img src="Icons/logo.jpg" alt="logo" className="absolute top-6 right-4 md:right-6 lg:right-10 h-12 w-12 object-cover rounded-md" />
+        <div className="space-y-8">
+            <img src="Icons/logo.jpg" alt="logo" className="absolute top-6 right-4 md:right-6 lg:right-10 h-10 w-10 object-cover rounded-md" />
+            
+            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
             
             <div>
-                <div>
-                    <h1 className="text-2xl font-bold text-[#2b1f13]">Hi, {userName}</h1>
-                    <p className="text-base text-[#2b1f13]/80 mt-2">{welcomeMessage}</p>
-                </div>
-                
-                <div className="mt-8">
-                    <p className="text-base text-[#2b1f13]/80">Today's Sales Amount (₹)</p>
-                    <p className="text-6xl font-medium text-[#2b1f13] mt-1">
-                        {todaysSales.toLocaleString('en-IN', {
-                            style: 'currency',
-                            currency: 'INR',
-                            minimumFractionDigits: 2,
-                        })}
-                    </p>
-                </div>
+                <p className="text-sm text-[#2b1f13]/80">Today's Sales Amount (₹)</p>
+                <p className="text-5xl font-medium text-[#2b1f13] mt-1">
+                    {todaysSales.toLocaleString('en-IN', {
+                        style: 'currency',
+                        currency: 'INR',
+                        minimumFractionDigits: 2,
+                    })}
+                </p>
             </div>
             
             <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -121,28 +93,28 @@ const Dashboard: React.FC = () => {
 
             <div className="flex justify-start gap-4">
                 <Link 
-                    to="/billing/credit" 
-                    className="text-center bg-[#154712] text-white font-bold py-4 px-8 rounded-full transition-transform transform hover:scale-105 text-base"
+                    to="/sales/credit-invoice" 
+                    className="text-center bg-[#154712] text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 text-sm"
                     style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.2)' }}
                 >
                     Sales Invoice
                 </Link>
                 <Link 
-                    to="/purchase" 
-                    className="text-center bg-[#b3f077] text-[#154712] font-bold py-4 px-8 rounded-full transition-transform transform hover:scale-105 text-base"
+                    to="/purchases/add-invoice" 
+                    className="text-center bg-[#b3f077] text-[#154712] font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 text-sm"
                 >
                     Inward Entry
                 </Link>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                    <h2 className="text-base font-semibold text-[#2b1f13]/90">
+                    <h2 className="text-lg font-semibold text-[#2b1f13]/90">
                         Recent Activity
                     </h2>
-                    <Link to="#" className="group flex items-center text-lg font-semibold text-[#154712] hover:underline">
+                    <Link to="#" className="group flex items-center text-sm font-semibold text-[#154712] hover:underline">
                         See Details
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 ml-1 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 ml-1 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                     </Link>
@@ -151,20 +123,20 @@ const Dashboard: React.FC = () => {
                 {recentActivities.length > 0 ? (
                     <div className="space-y-3">
                         {recentActivities.map((activity, index) => (
-                            <div key={activity.id} className="bg-white p-4 rounded-xl shadow-subtle border border-gray-100 flex items-center justify-between transition-shadow hover:shadow-md">
+                            <div key={activity.id} className="bg-white p-3 rounded-xl shadow-subtle border border-gray-100 flex items-center justify-between transition-shadow hover:shadow-md">
                                 <div className="flex items-center gap-4">
-                                    <div className={`h-14 w-14 rounded-full flex-shrink-0 flex items-center justify-center ${iconColors[index % iconColors.length]}`}>
-                                        <span className="text-2xl font-bold">{activity.partyName.charAt(0).toUpperCase()}</span>
+                                    <div className={`h-12 w-12 rounded-full flex-shrink-0 flex items-center justify-center ${iconColors[index % iconColors.length]}`}>
+                                        <span className="text-xl font-bold">{activity.partyName.charAt(0).toUpperCase()}</span>
                                     </div>
                                     <div>
-                                        <p className="font-semibold text-gray-800 text-lg">{activity.partyName}</p>
-                                        <p className="text-sm text-gray-500">
+                                        <p className="font-semibold text-gray-800 text-base">{activity.partyName}</p>
+                                        <p className="text-xs text-gray-500">
                                             {new Date(activity.timestamp).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-xl text-gray-900">
+                                    <p className="font-bold text-lg text-gray-900">
                                         {activity.amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                                     </p>
                                      <span className={`mt-1 inline-block px-2 py-1 text-xs font-semibold rounded-full ${activity.type === 'Sales' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
