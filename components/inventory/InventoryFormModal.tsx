@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { StockItem } from '../../types';
 import { useAppContext } from '../../context/AppContext';
@@ -87,19 +86,50 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
         <h2 className="text-2xl font-bold text-gray-900 mb-6">{item ? 'Edit Item' : 'Add New Item'}</h2>
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <InputField name="name" value={formData.name} onChange={handleChange} placeholder="Item Name" required />
-            {/* FIX: Changed prop from 'list' to 'options' to match the updated DatalistInputField component definition. */}
-            <DatalistInputField options={stockGroups} name="stockGroup" value={formData.stockGroup} onChange={handleChange} placeholder="Stock Group" />
-            {/* FIX: Changed prop from 'list' to 'options' to match the updated DatalistInputField component definition. */}
-            <DatalistInputField options={stockCategories} name="stockCategory" value={formData.stockCategory} onChange={handleChange} placeholder="Stock Category" />
-            <InputField name="size" value={formData.size} onChange={handleChange} placeholder="Size / Dimensions" />
-            <InputField name="hsnCode" value={formData.hsnCode} onChange={handleChange} placeholder="HSN Code" />
-            <InputField name="gstPercentage" type="number" value={formData.gstPercentage} onChange={handleChange} placeholder="GST %" />
-            <InputField name="quantity" type="number" value={formData.quantity} onChange={handleChange} placeholder="Current Stock Quantity" />
-            <InputField name="mrp" type="number" value={formData.mrp} onChange={handleChange} placeholder="MRP" />
-            <InputField name="rateA" type="number" value={formData.rateA} onChange={handleChange} placeholder="Rate A" />
-            <InputField name="rateB" type="number" value={formData.rateB} onChange={handleChange} placeholder="Rate B" />
-            <InputField name="rateC" type="number" value={formData.rateC} onChange={handleChange} placeholder="Rate C" />
+            <div>
+              <label htmlFor="itemName" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Item Name</label>
+              <InputField id="itemName" name="name" value={formData.name} onChange={handleChange} placeholder="e.g., Century Plywood" required />
+            </div>
+            <div>
+              <label htmlFor="stockGroup" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Group</label>
+              <DatalistInputField id="stockGroup" options={stockGroups} name="stockGroup" value={formData.stockGroup} onChange={handleChange} placeholder="e.g., Plywood" />
+            </div>
+            <div>
+              <label htmlFor="stockCategory" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Category</label>
+              <DatalistInputField id="stockCategory" options={stockCategories} name="stockCategory" value={formData.stockCategory} onChange={handleChange} placeholder="e.g., Commercial" />
+            </div>
+            <div>
+              <label htmlFor="itemSize" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Size / Dimensions</label>
+              <InputField id="itemSize" name="size" value={formData.size} onChange={handleChange} placeholder="e.g., 8x4 ft" />
+            </div>
+            <div>
+              <label htmlFor="hsnCode" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">HSN Code</label>
+              <InputField id="hsnCode" name="hsnCode" value={formData.hsnCode} onChange={handleChange} placeholder="e.g., 4412" />
+            </div>
+            <div>
+              <label htmlFor="gstPercentage" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">GST %</label>
+              <InputField id="gstPercentage" name="gstPercentage" type="number" value={formData.gstPercentage} onChange={handleChange} placeholder="e.g., 18" />
+            </div>
+            <div>
+              <label htmlFor="quantity" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Current Stock Quantity</label>
+              <InputField id="quantity" name="quantity" type="number" value={formData.quantity} onChange={handleChange} placeholder="e.g., 50" />
+            </div>
+            <div>
+              <label htmlFor="mrp" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">MRP</label>
+              <InputField id="mrp" name="mrp" type="number" value={formData.mrp} onChange={handleChange} placeholder="e.g., 1200" />
+            </div>
+            <div>
+              <label htmlFor="rateA" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Rate A</label>
+              <InputField id="rateA" name="rateA" type="number" value={formData.rateA} onChange={handleChange} placeholder="e.g., 1050" />
+            </div>
+            <div>
+              <label htmlFor="rateB" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Rate B</label>
+              <InputField id="rateB" name="rateB" type="number" value={formData.rateB} onChange={handleChange} placeholder="e.g., 1000" />
+            </div>
+            <div>
+              <label htmlFor="rateC" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Rate C</label>
+              <InputField id="rateC" name="rateC" type="number" value={formData.rateC} onChange={handleChange} placeholder="e.g., 950" />
+            </div>
           </div>
           <div className="flex justify-end gap-4 mt-8">
             <button type="button" onClick={onClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>

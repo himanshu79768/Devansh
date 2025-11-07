@@ -1,4 +1,5 @@
 
+
 import { Invoice } from '../../types';
 import { numberToWords } from '../../services/numberToWords';
 
@@ -78,9 +79,11 @@ export const generateInvoicePDF = (invoice: Invoice) => {
             ? `${item.discount.value}%`
             : `₹${item.discount.value.toFixed(2)}`;
 
+        const itemDescription = `${item.description} ${item.size ? `(${item.size})` : ''}`;
+
         const itemData = [
             index + 1,
-            item.description,
+            itemDescription,
             "4412", // HSN code should be on item
             (item.quantity || 0).toFixed(2),
             `₹${(item.rate || 0).toFixed(2)}`,

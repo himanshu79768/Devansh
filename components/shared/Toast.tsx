@@ -32,7 +32,7 @@ const Toast: React.FC = () => {
   const animationClass = isExiting ? 'animate-toast-out' : 'animate-fade-in-up';
 
   return (
-    <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 ${styleClasses} font-semibold py-3 px-6 rounded-full shadow-lg z-50 ${animationClass}`}>
+    <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 ${styleClasses} font-semibold py-3 px-6 rounded-full shadow-lg z-60 ${animationClass}`}>
       {toast.message}
     </div>
   );

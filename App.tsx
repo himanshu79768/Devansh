@@ -130,12 +130,12 @@ const MainContent: React.FC = () => {
             onTouchEnd={handleTouchEnd}
         >
             <Sidebar isOpen={isSidebarOpen} setOpen={setSidebarOpen} />
-            <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
+            <div className="flex-1 flex flex-col overflow-y-auto lg:ml-64">
                 <Header 
                   isOpen={isSidebarOpen} 
                   setOpen={setSidebarOpen} 
                 />
-                <main className="flex-1 overflow-x-hidden overflow-y-auto bg-white px-4 md:px-6 lg:px-8 relative z-10">
+                <main className="flex-1 bg-white px-4 md:px-6 lg:px-8 relative">
                     <AnimatedRoutes />
                 </main>
             </div>

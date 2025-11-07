@@ -1,4 +1,5 @@
 
+
 export interface StockItem {
   id: string;
   name: string;
@@ -40,6 +41,7 @@ export interface ItemDiscount {
 export interface InvoiceItem {
   stockItemId: string;
   description: string;
+  size: string;
   quantity: number;
   rate: number;
   gstPercentage: number;
@@ -70,6 +72,7 @@ export interface Invoice {
 export interface PurchaseInvoiceItem {
     stockItemId: string;
     description: string;
+    size: string;
     quantity: number;
     purchasePrice: number;
     gstPercentage: number;

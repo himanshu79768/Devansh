@@ -81,9 +81,11 @@ export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier
             ? `${item.discount.value}%`
             : `₹${item.discount.value.toFixed(2)}`;
 
+        const itemDescription = `${item.description} ${item.size ? `(${item.size})` : ''}`;
+
         const itemData = [
             index + 1,
-            item.description,
+            itemDescription,
             "N/A", // HSN code should be on item if needed
             (item.quantity || 0).toFixed(2),
             `₹${(item.purchasePrice || 0).toFixed(2)}`,

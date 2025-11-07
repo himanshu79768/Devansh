@@ -162,14 +162,14 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
     <>
       {/* Mobile Sidebar with Overlay */}
       <div
-        className={`fixed inset-0 z-30 bg-black/20 backdrop-blur-xs transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-40 bg-black/20 backdrop-blur-xs transition-opacity lg:hidden ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setOpen(false)}
         aria-hidden="true"
       ></div>
       <aside
-        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-40 transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-300 ease-in-out lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
