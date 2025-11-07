@@ -1,7 +1,16 @@
-
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { StockItem, Customer, Invoice, PurchaseInvoice, Supplier, EntityDetails } from '../types';
-import { MOCK_STOCK_ITEMS, MOCK_CUSTOMERS, MOCK_SUPPLIERS, MOCK_INVOICES } from '../services/mockData';
+import { db } from '../services/firebase';
+
+// Since firebase is loaded from a script, declare the type for the global variable.
+// FIX: Define the namespace and interfaces for firebase to allow type usage.
+declare namespace firebase {
+  namespace database {
+    interface DataSnapshot {
+      val(): any;
+    }
+  }
+}
 
 interface AppContextType {
   stockItems: StockItem[];
@@ -12,15 +21,17 @@ interface AppContextType {
   stockGroups: string[];
   stockCategories: string[];
   entityDetails: EntityDetails;
-  addStockItem: (item: Omit<StockItem, 'id'>) => void;
-  updateStockItem: (item: StockItem) => void;
-  addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => void;
-  addInvoice: (invoice: Omit<Invoice, 'id'>) => void;
-  addStockGroup: (group: string) => void;
-  addStockCategory: (category: string) => void;
-  addCustomer: (customer: Omit<Customer, 'id'>) => void;
-  addSupplier: (supplier: Omit<Supplier, 'id'>) => void;
-  updateEntityDetails: (details: EntityDetails) => void;
+  userName: string;
+  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
+  updateStockItem: (item: StockItem) => Promise<void>;
+  addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
+  addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<Invoice>;
+  addStockGroup: (group: string) => Promise<void>;
+  addStockCategory: (category: string) => Promise<void>;
+  addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
+  addSupplier: (supplier: Omit<Supplier, 'id'>) => Promise<void>;
+  updateEntityDetails: (details: EntityDetails) => Promise<void>;
+  setUserName: (name: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -34,115 +45,170 @@ const defaultEntityDetails: EntityDetails = {
 };
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [stockItems, setStockItems] = useState<StockItem[]>(MOCK_STOCK_ITEMS);
-  const [customers, setCustomers] = useState<Customer[]>(MOCK_CUSTOMERS);
-  const [suppliers, setSuppliers] = useState<Supplier[]>(MOCK_SUPPLIERS);
-  const [invoices, setInvoices] = useState<Invoice[]>(MOCK_INVOICES);
+  const [stockItems, setStockItems] = useState<StockItem[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>([]);
-  const [stockGroups, setStockGroups] = useState<string[]>(['Plywood', 'Laminates', 'Hardware']);
-  const [stockCategories, setStockCategories] = useState<string[]>(['Commercial', 'Waterproof', 'Decorative']);
-  const [entityDetails, setEntityDetails] = useState<EntityDetails>(() => {
+  const [stockGroups, setStockGroups] = useState<string[]>([]);
+  const [stockCategories, setStockCategories] = useState<string[]>([]);
+  const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
+  
+  const [userName, setUserNameState] = useState<string>(() => {
     try {
-      const savedDetails = localStorage.getItem('entityDetails');
-      return savedDetails ? JSON.parse(savedDetails) : defaultEntityDetails;
-    } catch (error) {
-      console.error("Could not read entity details from localStorage:", error);
-      return defaultEntityDetails;
+      return localStorage.getItem('userName') || 'Admin User';
+    } catch {
+      return 'Admin User';
     }
   });
 
-
-  const addStockItem = (item: Omit<StockItem, 'id'>) => {
-    const newItem: StockItem = {
-      ...item,
-      id: `STK${Date.now()}`,
+  useEffect(() => {
+    // Helper to transform RTDB object response to an array
+    const snapshotToArray = (snapshot: firebase.database.DataSnapshot) => {
+        const data = snapshot.val();
+        return data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
     };
-    setStockItems(prev => [...prev, newItem]);
+
+    const paths: { path: string, setter: React.Dispatch<any> }[] = [
+        { path: 'stockItems', setter: setStockItems },
+        { path: 'customers', setter: setCustomers },
+        { path: 'suppliers', setter: setSuppliers },
+        { path: 'invoices', setter: setInvoices },
+        { path: 'purchaseInvoices', setter: setPurchaseInvoices },
+    ];
+
+    paths.forEach(p => {
+        const ref = db.ref(p.path);
+        ref.on('value', snapshot => {
+            p.setter(snapshotToArray(snapshot));
+        });
+    });
+    
+    // Listener for settings
+    const settingsRef = db.ref('settings');
+    settingsRef.on('value', snapshot => {
+        const settings = snapshot.val();
+        if (settings) {
+            setEntityDetails(settings.entityDetails || defaultEntityDetails);
+            setStockGroups(settings.stockGroups || []);
+            setStockCategories(settings.stockCategories || []);
+        } else {
+             // If no settings exist, create with default
+            settingsRef.set({ 
+                entityDetails: defaultEntityDetails,
+                stockGroups: ['Plywood', 'Laminates', 'Hardware'],
+                stockCategories: ['Commercial', 'Waterproof', 'Decorative']
+            });
+        }
+    });
+
+    return () => {
+      paths.forEach(p => db.ref(p.path).off());
+      settingsRef.off();
+    };
+  }, []);
+
+
+  const addStockItem = async (item: Omit<StockItem, 'id'>) => {
+    await db.ref('stockItems').push(item);
   };
 
-  const updateStockItem = (updatedItem: StockItem) => {
-    setStockItems(prev => prev.map(item => item.id === updatedItem.id ? updatedItem : item));
+  const updateStockItem = async (updatedItem: StockItem) => {
+    const { id, ...data } = updatedItem;
+    await db.ref(`stockItems/${id}`).update(data);
   };
   
-  const addPurchaseInvoice = (invoice: Omit<PurchaseInvoice, 'id'>) => {
-    const newPurchase: PurchaseInvoice = {
-      ...invoice,
-      id: `PI${Date.now()}`
-    };
-    setPurchaseInvoices(prev => [...prev, newPurchase]);
+  const addPurchaseInvoice = async (invoice: Omit<PurchaseInvoice, 'id'>): Promise<PurchaseInvoice> => {
+    const newInvoiceKey = db.ref().child('purchaseInvoices').push().key;
+    if (!newInvoiceKey) throw new Error("Failed to create a new key for purchase invoice.");
+    
+    const newPurchase: PurchaseInvoice = { ...invoice, id: newInvoiceKey };
 
-    setStockItems(prevStock => {
-        const newStock = [...prevStock];
-        invoice.items.forEach(purchasedItem => {
-            const stockIndex = newStock.findIndex(si => si.id === purchasedItem.stockItemId);
-            if (stockIndex > -1) {
-                newStock[stockIndex].quantity += purchasedItem.quantity;
-            }
-        });
-        return newStock;
+    const updates: { [key: string]: any } = {};
+    updates[`/purchaseInvoices/${newInvoiceKey}`] = newPurchase;
+
+    // Prepare atomic stock updates
+    invoice.items.forEach(item => {
+      const stockItem = stockItems.find(si => si.id === item.stockItemId);
+      const currentQty = stockItem?.quantity || 0;
+      updates[`/stockItems/${item.stockItemId}/quantity`] = currentQty + item.quantity;
     });
+
+    await db.ref().update(updates);
+    return newPurchase;
   };
 
-  const addInvoice = (invoice: Omit<Invoice, 'id'>) => {
-    const newInvoice: Invoice = {
-      ...invoice,
-      id: `INV${Date.now()}`
-    };
-    setInvoices(prev => [...prev, newInvoice]);
+  const addInvoice = async (invoice: Omit<Invoice, 'id'>): Promise<Invoice> => {
+    const newInvoiceKey = db.ref().child('invoices').push().key;
+    if (!newInvoiceKey) throw new Error("Failed to create a new key for invoice.");
 
-     setStockItems(prevStock => {
-      const newStock = [...prevStock];
-      invoice.items.forEach(soldItem => {
-          const stockIndex = newStock.findIndex(si => si.id === soldItem.stockItemId);
-          if (stockIndex > -1) {
-              newStock[stockIndex].quantity -= soldItem.quantity;
-          }
-      });
-      return newStock;
+    const newInvoice: Invoice = { ...invoice, id: newInvoiceKey };
+    
+    const updates: { [key: string]: any } = {};
+    updates[`/invoices/${newInvoiceKey}`] = newInvoice;
+
+    // Prepare atomic stock updates
+    invoice.items.forEach(item => {
+      const stockItem = stockItems.find(si => si.id === item.stockItemId);
+      const currentQty = stockItem?.quantity || 0;
+      if (currentQty < item.quantity) {
+        // This is a client-side check. A proper implementation would use database rules or transactions.
+        console.warn(`Not enough stock for ${item.description}. Proceeding anyway.`);
+      }
+      updates[`/stockItems/${item.stockItemId}/quantity`] = currentQty - item.quantity;
     });
+
+    await db.ref().update(updates);
+    return newInvoice;
   };
 
-  const addStockGroup = (group: string) => {
+  const addStockGroup = async (group: string) => {
     if (group && !stockGroups.includes(group)) {
-      setStockGroups(prev => [...prev, group]);
+       const ref = db.ref('settings/stockGroups');
+       await ref.transaction(currentGroups => {
+           if (currentGroups === null) return [group];
+           if (!currentGroups.includes(group)) currentGroups.push(group);
+           return currentGroups;
+       });
     }
   };
 
-  const addStockCategory = (category: string) => {
-    if (category && !stockCategories.includes(category)) {
-      setStockCategories(prev => [...prev, category]);
+  const addStockCategory = async (category: string) => {
+     if (category && !stockCategories.includes(category)) {
+       const ref = db.ref('settings/stockCategories');
+       await ref.transaction(currentCategories => {
+           if (currentCategories === null) return [category];
+           if (!currentCategories.includes(category)) currentCategories.push(category);
+           return currentCategories;
+       });
     }
   };
 
-  const addCustomer = (customer: Omit<Customer, 'id'>) => {
-    const newCustomer: Customer = {
-      ...customer,
-      id: `CUS${Date.now()}`,
-    };
-    setCustomers(prev => [...prev, newCustomer]);
+  const addCustomer = async (customer: Omit<Customer, 'id'>) => {
+    await db.ref('customers').push(customer);
   };
 
-  const addSupplier = (supplier: Omit<Supplier, 'id'>) => {
-    const newSupplier: Supplier = {
-      ...supplier,
-      id: `SUP${Date.now()}`,
-    };
-    setSuppliers(prev => [...prev, newSupplier]);
+  const addSupplier = async (supplier: Omit<Supplier, 'id'>) => {
+    await db.ref('suppliers').push(supplier);
   };
 
-  const updateEntityDetails = (details: EntityDetails) => {
-    setEntityDetails(details);
+  const updateEntityDetails = async (details: EntityDetails) => {
+    await db.ref('settings/entityDetails').update(details);
+  };
+
+  const setUserName = (name: string) => {
     try {
-      localStorage.setItem('entityDetails', JSON.stringify(details));
+      localStorage.setItem('userName', name);
     } catch (error) {
-      console.error("Could not write entity details to localStorage:", error);
+       console.error("Could not write user name to localStorage:", error);
     }
-  };
+    setUserNameState(name);
+  }
 
   const contextValue = {
     stockItems, customers, suppliers, invoices, purchaseInvoices, stockGroups, stockCategories,
-    entityDetails, addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup,
-    addStockCategory, addCustomer, addSupplier, updateEntityDetails,
+    entityDetails, userName, addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup,
+    addStockCategory, addCustomer, addSupplier, updateEntityDetails, setUserName,
   };
 
   return (

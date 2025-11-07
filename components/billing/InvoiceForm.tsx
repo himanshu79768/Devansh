@@ -101,11 +101,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
     const addItemRow = () => setItems([...items, { stockItemId: '', description: '', quantity: 1, rate: 0, gstPercentage: 18 }]);
     const removeItemRow = (index: number) => setItems(items.filter((_, i) => i !== index));
 
-    const handleSubmit = async (e: React.FormEvent, action: 'save' | 'pdf' | 'share') => {
+    const handleSubmit = async (e: React.SyntheticEvent, action: 'save' | 'pdf' | 'share') => {
         e.preventDefault();
 
         if (saveNewCustomer && customerName && !customers.some(c => c.gstin === customerGstin)) {
-            addCustomer({
+            await addCustomer({
                 name: customerName,
                 gstin: customerGstin,
                 address: customerAddress,
@@ -126,11 +126,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
             ...totals,
             igst: 0,
         };
-        const newInvoice = { ...invoiceData, id: `INV${Date.now()}` };
-        addInvoice(newInvoice);
+        
+        const savedInvoice = await addInvoice(invoiceData);
 
         if (action === 'pdf') {
-            generateInvoicePDF(newInvoice);
+            generateInvoicePDF(savedInvoice);
         } else if (action === 'share') {
             alert('Sharing via WhatsApp/Email is not implemented yet.');
         }
@@ -199,30 +199,54 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
                             <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)} className={`${inputStyle} col-span-3 md:col-span-2 text-right`} />
                             <input type="number" value={item.rate} onChange={e => handleItemChange(index, 'rate', parseFloat(e.target.value) || 0)} className={`${inputStyle} col-span-4 md:col-span-2 text-right`} />
                             <div className="col-span-4 md:col-span-2 text-right font-medium text-gray-800 pr-2">₹{(item.quantity * item.rate).toFixed(2)}</div>
-                            <button type="button" onClick={() => removeItemRow(index)} className="text-gray-400 hover:text-red-500 transition-colors col-span-1 flex items-center justify-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            <button type="button" onClick={() => removeItemRow(index)} className="text-gray-400 hover:text-red-500 transition-colors col-span-1 text-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
                             </button>
                         </div>
                     ))}
-                    <button type="button" onClick={addItemRow} className="mt-4 px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">Add Row</button>
+                     <button type="button" onClick={addItemRow} className="mt-2 px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
+                        + Add Another Line
+                    </button>
                 </div>
-                
+
                 {/* Totals */}
                 <div className="flex justify-end">
-                    <div className="w-full md:w-2/5 space-y-2">
-                        <div className="flex justify-between"><span className="font-semibold text-gray-600">Subtotal:</span><span className="text-gray-800">₹{totals.subTotal.toFixed(2)}</span></div>
-                        <div className="flex justify-between"><span className="font-semibold text-gray-600">CGST:</span><span className="text-gray-800">₹{totals.cgst.toFixed(2)}</span></div>
-                        <div className="flex justify-between"><span className="font-semibold text-gray-600">SGST:</span><span className="text-gray-800">₹{totals.sgst.toFixed(2)}</span></div>
-                        <div className="flex justify-between text-xl font-bold border-t pt-2 mt-2"><span className="text-gray-900">Total:</span><span className="text-gray-900">₹{totals.totalAmount.toFixed(2)}</span></div>
-                        <p className="text-sm text-gray-500 pt-2 text-right">{numberToWords(totals.totalAmount)} Only</p>
+                    <div className="w-full max-w-sm space-y-2 text-gray-700">
+                        <div className="flex justify-between">
+                            <span>Subtotal</span>
+                            <span className="font-medium">₹{totals.subTotal.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span>CGST</span>
+                            <span className="font-medium">₹{totals.cgst.toFixed(2)}</span>
+                        </div>
+                         <div className="flex justify-between">
+                            <span>SGST</span>
+                            <span className="font-medium">₹{totals.sgst.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between pt-2 border-t font-bold text-lg text-gray-900">
+                            <span>Total Amount</span>
+                            <span>₹{totals.totalAmount.toFixed(2)}</span>
+                        </div>
+                        <div className="text-right text-sm text-gray-500 pt-1">
+                            ({numberToWords(totals.totalAmount)} Only)
+                        </div>
                     </div>
                 </div>
 
                 {/* Actions */}
-                <div className="flex justify-end gap-4 pt-6 border-t">
-                    <button onClick={(e) => handleSubmit(e, 'save')} className="px-6 py-2.5 bg-gray-600 text-white font-semibold rounded-lg hover:bg-gray-700 transition-colors">Save</button>
-                    <button onClick={(e) => handleSubmit(e, 'pdf')} className="px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">Save & Download PDF</button>
-                    <button onClick={(e) => handleSubmit(e, 'share')} className="px-6 py-2.5 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-colors">Save & Share</button>
+                <div className="flex justify-end items-center gap-4 pt-6 border-t border-gray-200">
+                    <button type="button" onClick={(e) => handleSubmit(e, 'save')} className="px-6 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">
+                        Save
+                    </button>
+                    <button type="button" onClick={(e) => handleSubmit(e, 'pdf')} className="px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+                        Save & Print PDF
+                    </button>
+                    <button type="button" onClick={(e) => handleSubmit(e, 'share')} className="px-6 py-2.5 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition-colors">
+                        Share
+                    </button>
                 </div>
             </form>
         </div>

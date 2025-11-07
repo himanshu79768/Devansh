@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 
@@ -42,10 +41,10 @@ const PurchaseInvoiceForm: React.FC = () => {
         setItems(items.filter((_, i) => i !== index));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const totalAmount = items.reduce((acc, item) => acc + item.quantity * item.purchasePrice * (1 + item.gstPercentage / 100), 0);
-        addPurchaseInvoice({
+        await addPurchaseInvoice({
             supplierId,
             invoiceNumber,
             date,

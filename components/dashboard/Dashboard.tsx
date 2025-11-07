@@ -69,9 +69,7 @@ const Dashboard: React.FC = () => {
 
 
     return (
-        <div className="space-y-8">
-            <img src="Icons/logo.jpg" alt="logo" className="absolute top-6 right-4 md:right-6 lg:right-10 h-10 w-10 object-cover rounded-md" />
-            
+        <div className="space-y-6">
             <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
             
             <div>

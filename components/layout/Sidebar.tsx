@@ -12,19 +12,22 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Effect to automatically open the active section on page load
+  // Effect to automatically open the active section on page load (desktop)
   useEffect(() => {
-    const activeSection = NAV_LINKS.find(link => link.basePath && location.pathname.startsWith(link.basePath));
-    if (activeSection) {
-      setOpenSections(prev => ({ ...prev, [activeSection.name]: true }));
+    if (window.innerWidth >= 1024) {
+      const activeSection = NAV_LINKS.find(link => link.basePath && location.pathname.startsWith(link.basePath));
+      if (activeSection) {
+        setOpenSections(prev => ({ ...prev, [activeSection.name]: true }));
+      }
     }
   }, [location.pathname]);
 
   const handleSectionClick = (sectionName: string, path?: string) => {
-    // Toggle the section's open state
-    setOpenSections(prev => ({ ...prev, [sectionName]: !prev[sectionName] }));
-    
-    // Navigate to the section's base page if a path is provided
+    // On desktop, toggle the section's open state
+    if (window.innerWidth >= 1024) {
+      setOpenSections(prev => ({ ...prev, [sectionName]: !prev[sectionName] }));
+    }
+    // On all screen sizes, navigate to the section's base page if a path is provided
     if (path) {
       navigate(path);
     }
@@ -34,8 +37,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
     <div className="flex flex-col h-full">
         {/* Branding Header */}
         <div className="flex items-center justify-between h-20 flex-shrink-0 px-4">
-            <div className="flex items-center justify-center bg-[#dae2eb] rounded-full py-2 px-3 w-full">
-                <h1 className="text-md font-bold text-gray-800">Gayatri Timbers</h1>
+            <div className="flex items-center justify-center bg-[#dae2eb] rounded-full py-3 px-4 w-full">
+                <h1 className="text-lg font-bold text-gray-800">Gayatri Timbers</h1>
             </div>
              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -52,20 +55,23 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
               return (
                 <div key={link.name}>
                   <button
-                    onClick={() => handleSectionClick(link.name, link.basePath)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 text-xs rounded-lg transition-colors duration-200 text-left ${
+                    onClick={() => {
+                      handleSectionClick(link.name, link.basePath);
+                      if (window.innerWidth < 1024) setOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-4 text-base rounded-lg transition-colors duration-200 text-left ${
                       isSectionActive ? 'text-black font-bold' : 'text-gray-700 font-medium hover:text-gray-900'
                     }`}
                   >
                     <div className="flex items-center">
-                      <link.icon className="w-5 h-5 mr-4" />
+                      <link.icon className="w-7 h-7 mr-4" />
                       <span>{link.name}</span>
                     </div>
-                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-300 ${isSectionOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-300 hidden lg:inline-block ${isSectionOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
-                  <div className={`transition-[max-height] duration-300 ease-in-out overflow-hidden ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
+                  <div className={`transition-[max-height] duration-300 ease-in-out overflow-hidden hidden lg:block ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
                     <div className="pl-5 pt-2 pb-2 space-y-1 border-l-2 ml-5 border-gray-300/80">
                       {link.subLinks.map(subLink => (
                         <NavLink
@@ -73,7 +79,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                           to={subLink.path}
                           onClick={() => window.innerWidth < 1024 && setOpen(false)}
                           className={({ isActive }) => 
-                            `block px-4 py-1.5 text-xs rounded-md transition-colors duration-200 ${
+                            `block px-4 py-2 text-sm rounded-md transition-colors duration-200 ${
                               isActive ? 'text-[#146bd2] font-semibold' : 'text-gray-600 hover:text-gray-900'
                             }`
                           }
@@ -93,12 +99,12 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                 to={link.path!}
                 onClick={() => window.innerWidth < 1024 && setOpen(false)}
                 className={({ isActive }) => 
-                  `flex items-center px-3 py-2.5 text-xs rounded-lg transition-colors duration-200 ${
+                  `flex items-center px-4 py-4 text-base rounded-lg transition-colors duration-200 ${
                     isActive ? 'text-black font-bold' : 'text-gray-700 font-medium hover:text-gray-900'
                   }`
                 }
               >
-                <link.icon className="w-5 h-5 mr-4" />
+                <link.icon className="w-7 h-7 mr-4" />
                 <span>{link.name}</span>
               </NavLink>
             );
@@ -114,7 +120,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
                     to={link.path}
                     onClick={() => window.innerWidth < 1024 && setOpen(false)}
                      className={({ isActive }) => 
-                        `flex items-center px-3 py-1.5 text-xs rounded-lg transition-colors duration-200 ${
+                        `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
                             isActive ? 'text-black font-semibold' : 'text-gray-700 font-medium hover:text-gray-900'
                         }`
                     }
@@ -127,7 +133,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
               to="/settings"
               onClick={() => window.innerWidth < 1024 && setOpen(false)}
               className={({ isActive }) => 
-                  `flex items-center px-3 py-1.5 text-xs rounded-lg transition-colors duration-200 ${
+                  `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
                     isActive ? 'text-black font-semibold' : 'text-gray-700 font-medium hover:text-gray-900'
                   }`
                 }
@@ -156,14 +162,14 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
     <>
       {/* Mobile Sidebar with Overlay */}
       <div
-        className={`fixed inset-0 z-20 bg-black bg-opacity-30 transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-30 bg-black bg-opacity-30 transition-opacity lg:hidden ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setOpen(false)}
         aria-hidden="true"
       ></div>
       <aside
-        className={`fixed inset-y-0 left-0 flex flex-col bg-[#eef1f6] w-64 z-30 transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 flex flex-col bg-[#eef1f6] w-80 z-40 transition-transform duration-300 ease-in-out lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

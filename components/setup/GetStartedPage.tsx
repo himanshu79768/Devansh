@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAppContext } from '../../context/AppContext';
 
 interface GetStartedPageProps {
   onSetupComplete: () => void;
@@ -11,15 +12,12 @@ const LogoComponent = () => (
 
 
 const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
-  const [userName, setUserName] = useState(''); // State for the name input
+  const { setUserName } = useAppContext();
+  const [nameInput, setNameInput] = useState(''); // State for the name input
 
   const handleStart = () => {
-    if (!userName.trim()) return;
-    try {
-      localStorage.setItem('userName', userName.trim());
-    } catch (error) {
-      console.error("Could not write to localStorage: ", error);
-    }
+    if (!nameInput.trim()) return;
+    setUserName(nameInput.trim());
     onSetupComplete();
   };
 
@@ -43,8 +41,8 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
         <footer className="w-full flex flex-col items-center mt-16">
           <input
             type="text"
-            value={userName}
-            onChange={(e) => setUserName(e.target.value)}
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
             placeholder="What's your name?"
             className="w-full max-w-sm bg-white/50 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-bold py-4 px-6 rounded-full text-base focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 mb-4 text-center"
             aria-label="User name input"
@@ -52,7 +50,7 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
           <button 
             onClick={handleStart}
             className={`w-full max-w-sm text-white font-bold py-4 px-6 rounded-full text-base transition-all duration-200 ease-in-out hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 ${
-                userName.trim() 
+                nameInput.trim() 
                 ? 'bg-[#0f3a29] hover:bg-[#0f3a29]/90'
                 : 'bg-[#0f3a29]/50 cursor-not-allowed'
             }`}
