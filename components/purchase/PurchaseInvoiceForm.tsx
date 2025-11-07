@@ -368,7 +368,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                                     </button>
                                 </div>
                             </div>
-                        )}})}
+                        })}
                     </div>
                     <button type="button" onClick={addItem} className="mt-2 px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">+ Add Another Line</button>
                 </div>
