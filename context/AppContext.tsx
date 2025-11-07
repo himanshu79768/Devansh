@@ -112,13 +112,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   useEffect(() => {
-    if (invoices.length === 0) {
+    const allInvoiceNumbers = [
+        ...invoices.map(inv => inv.invoiceNumber),
+        ...purchaseInvoices.map(pInv => pInv.invoiceNumber)
+    ].filter(Boolean); // Filter out any null/undefined/empty strings
+
+    if (allInvoiceNumbers.length === 0) {
         setNextInvoiceNumber('GT0001');
         return;
     }
 
-    const numericParts = invoices
-        .map(inv => parseInt(inv.invoiceNumber.replace(/[^0-9]/g, ''), 10))
+    const numericParts = allInvoiceNumbers
+        .map(invNo => parseInt(invNo.replace(/[^0-9]/g, ''), 10))
         .filter(num => !isNaN(num));
 
     if (numericParts.length === 0) {
@@ -131,7 +136,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const nextInvoiceNumberStr = `GT${String(nextNum).padStart(4, '0')}`;
     setNextInvoiceNumber(nextInvoiceNumberStr);
 
-  }, [invoices]);
+  }, [invoices, purchaseInvoices]);
 
   const isInvoiceNumberTaken = (invNo: string): boolean => {
     return invoices.some(inv => inv.invoiceNumber.toLowerCase() === invNo.toLowerCase());

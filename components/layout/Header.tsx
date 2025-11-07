@@ -48,8 +48,8 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
         </div>
 
         {/* Center: Search bar */}
-        <div className="flex-none">
-            <div ref={searchRef} className="relative w-full max-w-sm text-gray-600 z-30">
+        <div className="flex-1 px-4 lg:flex-none lg:px-0">
+            <div ref={searchRef} className="relative w-full max-w-md mx-auto text-gray-600 z-30">
                 <span className="absolute inset-y-0 left-0 flex items-center pl-3">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -61,7 +61,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
                 placeholder="Search anything..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-gray-100 border border-transparent rounded-full py-2 pl-10 pr-4 focus:outline-none focus:bg-white focus:border-blue-500 transition-colors"
+                className="w-full bg-gray-100 text-gray-800 placeholder:text-gray-500 border border-transparent rounded-full py-2 pl-10 pr-4 focus:outline-none focus:bg-white focus:border-blue-500 transition-colors"
                 />
                 {searchTerm && <GlobalSearchResults searchTerm={searchTerm} closeSearch={() => setSearchTerm('')} />}
             </div>

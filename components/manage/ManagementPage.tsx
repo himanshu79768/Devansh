@@ -4,7 +4,7 @@ import { Customer, Supplier } from '../../types';
 
 type Tab = 'customers' | 'suppliers' | 'groups' | 'categories';
 
-const inputStyle = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 const buttonStyle = "w-full px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors";
 
 // --- Reusable Form and List Components ---
@@ -25,7 +25,7 @@ const CustomerForm: React.FC = () => {
     };
     
     return (
-        <form onSubmit={handleSubmit} className="p-4 border rounded-lg space-y-3">
+        <form onSubmit={handleSubmit} className="p-4 bg-gray-50 rounded-lg space-y-3">
             <h3 className="font-semibold text-lg text-gray-800">Add New Customer</h3>
             <input name="name" value={formState.name} onChange={handleChange} placeholder="Customer Name" className={inputStyle} required />
             <input name="gstin" value={formState.gstin} onChange={handleChange} placeholder="GSTIN (Optional)" className={inputStyle} />
@@ -52,7 +52,7 @@ const SupplierForm: React.FC = () => {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="p-4 border rounded-lg space-y-3">
+        <form onSubmit={handleSubmit} className="p-4 bg-gray-50 rounded-lg space-y-3">
             <h3 className="font-semibold text-lg text-gray-800">Add New Supplier</h3>
             <input name="name" value={formState.name} onChange={handleChange} placeholder="Supplier Name" className={inputStyle} required />
             <input name="gstin" value={formState.gstin} onChange={handleChange} placeholder="GSTIN (Optional)" className={inputStyle} />
@@ -75,7 +75,7 @@ const StringListForm: React.FC<{ title: string, onAdd: (value: string) => void }
     };
     
     return (
-         <form onSubmit={handleSubmit} className="p-4 border rounded-lg space-y-3">
+         <form onSubmit={handleSubmit} className="p-4 bg-gray-50 rounded-lg space-y-3">
             <h3 className="font-semibold text-lg text-gray-800">{title}</h3>
             <input value={value} onChange={e => setValue(e.target.value)} placeholder="New name..." className={inputStyle} required />
             <button type="submit" className={buttonStyle}>Add</button>
@@ -150,11 +150,11 @@ const ManagementPage: React.FC = () => {
     );
 
     return (
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
+        <div className="bg-white p-6 rounded-xl">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">Manage Masters</h1>
             
-            <div className="border-b border-gray-200 mb-6">
-                <nav className="-mb-px flex space-x-4">
+            <div className="mb-4">
+                <nav className="-mb-px flex space-x-4 border-b border-gray-200">
                     <TabButton tabId="customers">Customers</TabButton>
                     <TabButton tabId="suppliers">Suppliers</TabButton>
                     <TabButton tabId="groups">Stock Groups</TabButton>

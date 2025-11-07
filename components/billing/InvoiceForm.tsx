@@ -167,15 +167,15 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
         // Reset form would happen here
     };
 
-    const inputStyle = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+    const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
     const title = invoiceType === 'cash' ? 'Cash Bill' : 'Credit Bill';
 
     return (
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
+        <div className="bg-white p-6 rounded-xl">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">New {title}</h1>
             <form className="space-y-8">
                 {/* Header */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 border-b border-gray-200 pb-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4">
                     <div className="md:col-span-2 space-y-4">
                          <h2 className="font-semibold text-gray-700">Buyer Details</h2>
                          
@@ -279,7 +279,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
                 </div>
 
                 {/* Actions */}
-                <div className="flex justify-end items-center gap-4 pt-6 border-t border-gray-200">
+                <div className="flex justify-end items-center gap-4 pt-4">
                     <button type="button" onClick={(e) => handleSubmit(e, 'save')} className="px-6 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">
                         Save
                     </button>

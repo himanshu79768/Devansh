@@ -38,7 +38,7 @@ const InventoryPage: React.FC = () => {
     }, [stockItems, searchTerm]);
 
     return (
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
+        <div className="bg-white p-6 rounded-xl">
             <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
                 <h1 className="text-2xl font-bold text-gray-900">Stock / Inventory</h1>
                 <div className="w-full md:w-auto flex flex-col md:flex-row items-center gap-2">
@@ -47,7 +47,7 @@ const InventoryPage: React.FC = () => {
                         placeholder="Search items..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full md:w-64 px-4 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <label className="w-full md:w-auto cursor-pointer px-4 py-2 border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors text-center">
                         Import CSV

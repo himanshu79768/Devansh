@@ -44,7 +44,7 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             placeholder="What's your name?"
-            className="w-full max-w-sm bg-white/50 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-bold py-4 px-6 rounded-full text-base focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 mb-4 text-center"
+            className="w-full max-w-sm bg-gray-100 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-bold py-4 px-6 rounded-full text-base focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 mb-4 text-center"
             aria-label="User name input"
           />
           <button 

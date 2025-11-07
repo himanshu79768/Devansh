@@ -22,7 +22,7 @@ import EntityEditModal from './components/setup/EntityEditModal';
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
 const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
-  <div className="flex items-center justify-center h-full text-center bg-white p-6 rounded-xl border border-gray-200">
+  <div className="flex items-center justify-center h-full text-center bg-white p-6 rounded-xl">
     <div>
       <h1 className="text-3xl font-bold text-gray-800">{title}</h1>
       <p className="mt-2 text-gray-500">This page is under construction.</p>

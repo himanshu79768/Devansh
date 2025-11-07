@@ -8,7 +8,7 @@ interface EntityEditModalProps {
 }
 
 const InputField: React.FC<React.InputHTMLAttributes<HTMLInputElement | HTMLTextAreaElement>> = (props) => {
-    const baseClasses = "w-full bg-white/60 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-medium py-3 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f3a29]/50";
+    const baseClasses = "w-full bg-gray-100 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-medium py-3 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f3a29]/50";
     if (props.as === 'textarea') {
         return <textarea {...props as React.TextareaHTMLAttributes<HTMLTextAreaElement>} className={baseClasses} />;
     }
