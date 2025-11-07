@@ -28,7 +28,7 @@ const CustomerForm: React.FC = () => {
     async function fetchGST(gstin: string) {
       try {
         const response = await fetch(
-          `https://thingproxy.freeboard.io/fetch/https://app.ecuzen.in/api/public/gstNumber?gstNumber=${gstin}`
+          `https://corsproxy.io/?https://app.ecuzen.in/api/public/gstNumber?gstNumber=${gstin}`
         );
         const data = await response.json();
         return data;
