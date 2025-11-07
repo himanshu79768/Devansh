@@ -40,19 +40,19 @@ const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({ searchTerm, c
         const lowerCaseTerm = searchTerm.toLowerCase();
 
         const items = stockItems
-            .filter(item => item.name.toLowerCase().includes(lowerCaseTerm))
+            .filter(item => (item.name || '').toLowerCase().includes(lowerCaseTerm))
             .slice(0, 3);
         
         const customersRes = customers
-            .filter(customer => customer.name.toLowerCase().includes(lowerCaseTerm))
+            .filter(customer => (customer.name || '').toLowerCase().includes(lowerCaseTerm))
             .slice(0, 3);
             
         const suppliersRes = suppliers
-            .filter(supplier => supplier.name.toLowerCase().includes(lowerCaseTerm))
+            .filter(supplier => (supplier.name || '').toLowerCase().includes(lowerCaseTerm))
             .slice(0, 3);
 
         const features = allPages
-            .filter(page => page.name.toLowerCase().includes(lowerCaseTerm))
+            .filter(page => (page.name || '').toLowerCase().includes(lowerCaseTerm))
             .slice(0, 4);
 
         return { items, customers: customersRes, suppliers: suppliersRes, features };

@@ -1,0 +1,167 @@
+import { PurchaseInvoice, Supplier, EntityDetails } from '../../types';
+import { numberToWords } from '../../services/numberToWords';
+
+declare const jspdf: any;
+
+export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier, entityDetails: EntityDetails) => {
+    const { jsPDF } = jspdf;
+    const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
+    const pageWidth = doc.internal.pageSize.width || doc.internal.pageSize.getWidth();
+
+    // Colors
+    const primaryColor = '#007aff';
+    const headingColor = '#1f2937';
+    const textColor = '#4b5563';
+
+    // Header (Your Company Details)
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(24);
+    doc.setTextColor(primaryColor);
+    doc.text(entityDetails.name.toUpperCase(), 20, 25);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(textColor);
+    doc.text(entityDetails.address, 20, 32);
+    doc.text(`GSTIN: ${entityDetails.gstin} | Email: ${entityDetails.email}`, 20, 37);
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(headingColor);
+    doc.text("PURCHASE INVOICE", pageWidth - 20, 25, { align: "right" });
+
+    // Line separator
+    doc.setDrawColor(primaryColor);
+    doc.setLineWidth(0.5);
+    doc.line(20, 45, pageWidth - 20, 45);
+
+    // Bill From Section (Supplier)
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(headingColor);
+    doc.text("Bill From:", 20, 55);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(textColor);
+    doc.text(supplier.name, 20, 61);
+    if(supplier.address) {
+        const addressLines = doc.splitTextToSize(supplier.address, 80);
+        doc.text(addressLines, 20, 67);
+    }
+    if (supplier.gstin) {
+        doc.text(`GSTIN: ${supplier.gstin}`, 20, 85);
+    }
+    
+    // Invoice Details Section
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(textColor);
+    doc.text("Invoice No:", pageWidth - 70, 55);
+    doc.text("Date:", pageWidth - 70, 61);
+    
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(headingColor);
+    doc.text(invoice.invoiceNumber, pageWidth - 20, 55, { align: "right" });
+    doc.text(new Date(invoice.date).toLocaleDateString('en-GB'), pageWidth - 20, 61, { align: "right" });
+
+    // Items Table
+    const tableColumn = ["#", "Item Description", "HSN", "Qty", "Price", "Discount", "Amount"];
+    const tableRows: any[][] = [];
+    let subTotal = 0;
+    let totalGst = 0;
+
+    invoice.items.forEach((item, index) => {
+        const grossAmount = item.quantity * item.purchasePrice;
+        subTotal += grossAmount;
+        const discountAmount = item.discount.type === 'percentage'
+            ? grossAmount * (item.discount.value / 100)
+            : item.discount.value;
+        const taxableAmount = grossAmount - discountAmount;
+        totalGst += taxableAmount * (item.gstPercentage / 100);
+
+        const discountDisplay = item.discount.type === 'percentage'
+            ? `${item.discount.value}%`
+            : `₹${item.discount.value.toFixed(2)}`;
+
+        const itemData = [
+            index + 1,
+            item.description,
+            "N/A", // HSN code should be on item if needed
+            (item.quantity || 0).toFixed(2),
+            `₹${(item.purchasePrice || 0).toFixed(2)}`,
+            discountDisplay,
+            `₹${taxableAmount.toFixed(2)}`,
+        ];
+        tableRows.push(itemData);
+    });
+
+    doc.autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 95,
+        theme: 'grid',
+        headStyles: { 
+            fillColor: primaryColor,
+            textColor: '#ffffff',
+            fontStyle: 'bold'
+        },
+        styles: {
+            cellPadding: 3,
+            fontSize: 10,
+        },
+        columnStyles: {
+            3: { halign: 'right' },
+            4: { halign: 'right' },
+            5: { halign: 'right' },
+            6: { halign: 'right' },
+        }
+    });
+    
+    let finalY = (doc as any).lastAutoTable.finalY;
+
+    // Totals Section
+    const totalsX = pageWidth - 70;
+    const totalsValueX = pageWidth - 20;
+
+    const drawTotalLine = (y: number, label: string, value: string) => {
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(textColor);
+        doc.text(label, totalsX, y);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(headingColor);
+        doc.text(value, totalsValueX, y, { align: "right" });
+    };
+
+    let currentY = finalY + 10;
+    drawTotalLine(currentY, "Subtotal:", `₹${subTotal.toFixed(2)}`);
+    currentY += 6;
+    drawTotalLine(currentY, "Discount:", `- ₹${invoice.totalDiscount.toFixed(2)}`);
+    currentY += 6;
+    drawTotalLine(currentY, "GST:", `₹${totalGst.toFixed(2)}`);
+    
+    currentY += 4;
+    doc.setLineWidth(0.2);
+    doc.line(totalsX - 5, currentY, totalsValueX, currentY);
+    
+    currentY += 6;
+    doc.setFontSize(12);
+    drawTotalLine(currentY, "TOTAL:", `₹${invoice.totalAmount.toFixed(2)}`);
+
+    // Amount in Words
+    finalY = currentY;
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(textColor);
+    doc.text("Amount in words:", 20, finalY + 15);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(headingColor);
+    const amountInWordsLines = doc.splitTextToSize(numberToWords(invoice.totalAmount || 0) + " Only", pageWidth - 100);
+    doc.text(amountInWordsLines, 20, finalY + 21);
+
+    // Footer
+    const footerY = pageHeight - 20;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(textColor);
+    doc.text("This is a computer-generated document.", pageWidth / 2, footerY, { align: "center" });
+    
+    doc.save(`Purchase-${invoice.invoiceNumber}.pdf`);
+};

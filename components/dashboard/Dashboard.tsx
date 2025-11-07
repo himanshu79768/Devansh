@@ -20,7 +20,7 @@ const Dashboard: React.FC = () => {
             type: 'Sales' as const,
             partyName: inv.customerName,
             amount: inv.totalAmount,
-            timestamp: parseInt(inv.id.replace('INV', ''), 10)
+            date: inv.date
         }));
 
         const purchaseActivities = purchaseInvoices.map(pInv => ({
@@ -28,11 +28,15 @@ const Dashboard: React.FC = () => {
             type: 'Purchase' as const,
             partyName: suppliers.find(s => s.id === pInv.supplierId)?.name || 'Unknown Supplier',
             amount: pInv.totalAmount,
-            timestamp: parseInt(pInv.id.replace('PI', ''), 10)
+            date: pInv.date,
         }));
 
         return [...salesActivities, ...purchaseActivities]
-            .sort((a, b) => b.timestamp - a.timestamp)
+            .sort((a, b) => {
+                const dateComparison = b.date.localeCompare(a.date);
+                if (dateComparison !== 0) return dateComparison;
+                return b.id.localeCompare(a.id); // Secondary sort for stability
+            })
             .slice(0, 5);
     }, [invoices, purchaseInvoices, suppliers]);
 
@@ -129,7 +133,7 @@ const Dashboard: React.FC = () => {
                                     <div>
                                         <p className="font-semibold text-gray-800 text-base">{activity.partyName}</p>
                                         <p className="text-xs text-gray-500">
-                                            {new Date(activity.timestamp).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                            {new Date(activity.date + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                                         </p>
                                     </div>
                                 </div>

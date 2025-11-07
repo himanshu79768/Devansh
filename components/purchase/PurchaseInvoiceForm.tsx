@@ -1,102 +1,387 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAppContext } from '../../context/AppContext';
+import { PurchaseInvoiceItem, PurchaseInvoice, ItemDiscount } from '../../types';
+import { generatePurchasePDF } from './PurchaseInvoicePDF';
 
-interface LineItem {
-  stockItemId: string;
-  description: string;
-  quantity: number;
-  purchasePrice: number;
-  gstPercentage: number;
+
+// A custom, searchable dropdown component to replace native selects.
+interface DropdownOption {
+  value: string;
+  label: string;
 }
 
+interface CustomDropdownProps {
+  options: DropdownOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+}
+
+const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const selectedOption = options.find(opt => opt.value === value);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+  
+  const filteredOptions = options.filter(option =>
+    option.label.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleSelect = (optionValue: string) => {
+    onChange(optionValue);
+    setIsOpen(false);
+    setSearchTerm('');
+  };
+
+  return (
+    <div className={`relative ${className}`} ref={dropdownRef}>
+      <div
+        className="w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg flex justify-between items-center cursor-pointer"
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        <span className={selectedOption ? 'text-gray-900' : 'text-gray-500'}>
+          {selectedOption ? selectedOption.label : placeholder || 'Select...'}
+        </span>
+        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      <div className={`absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto transition-all duration-200 ease-out origin-top ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
+          <div className="p-2">
+            <input
+              type="text"
+              placeholder="Search..."
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <ul>
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map(option => (
+                <li
+                  key={option.value}
+                  className={`px-4 py-2 cursor-pointer hover:bg-blue-50 text-gray-900 ${value === option.value ? 'bg-blue-100' : ''}`}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelect(option.value);
+                  }}
+                >
+                  {option.label}
+                </li>
+              ))
+            ) : (
+              <li className="px-4 py-2 text-gray-500">No options found</li>
+            )}
+          </ul>
+        </div>
+    </div>
+  );
+};
+
+interface FormDiscount {
+  value: number | '';
+  type: 'percentage' | 'amount';
+}
+
+type FormPurchaseItem = Omit<PurchaseInvoiceItem, 'quantity' | 'purchasePrice' | 'mrp' | 'discount'> & {
+  quantity: number | '';
+  purchasePrice: number | '';
+  mrp?: number | '';
+  discount: FormDiscount;
+};
+
 const PurchaseInvoiceForm: React.FC = () => {
-    const { suppliers, stockItems, addPurchaseInvoice } = useAppContext();
+    const { suppliers, stockItems, addPurchaseInvoice, entityDetails } = useAppContext();
     const [supplierId, setSupplierId] = useState('');
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-    const [items, setItems] = useState<LineItem[]>([{ stockItemId: '', description: '', quantity: 1, purchasePrice: 0, gstPercentage: 18 }]);
+    const [items, setItems] = useState<FormPurchaseItem[]>([{ stockItemId: '', description: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
+    const [total, setTotal] = useState(0);
 
-    const handleItemChange = (index: number, field: keyof LineItem, value: any) => {
+    const calculateTotal = useCallback(() => {
+        const totalAmount = items.reduce((acc, item) => {
+            const quantity = parseFloat(String(item.quantity)) || 0;
+            const price = parseFloat(String(item.purchasePrice)) || 0;
+            const discountValue = parseFloat(String(item.discount.value)) || 0;
+
+            const grossAmount = quantity * price;
+            const discountAmount = item.discount.type === 'percentage'
+                ? grossAmount * (discountValue / 100)
+                : discountValue;
+            
+            const taxableAmount = grossAmount - discountAmount;
+            const gstAmount = taxableAmount * (item.gstPercentage / 100);
+
+            return acc + taxableAmount + gstAmount;
+        }, 0);
+        setTotal(totalAmount);
+    }, [items]);
+
+    useEffect(() => {
+        calculateTotal();
+    }, [items, calculateTotal]);
+
+
+    const handleItemChange = (index: number, field: keyof FormPurchaseItem, value: any) => {
+        const newItems = items.map((item, i) => {
+            if (i !== index) {
+                return item;
+            }
+
+            const updatedItem = { ...item };
+
+            if (field === 'stockItemId') {
+                updatedItem.stockItemId = value; // Assign the new stock item ID
+                const stockItem = stockItems.find(si => si.id === value);
+                if (stockItem) {
+                    // Auto-fill other fields based on the selected item
+                    updatedItem.description = `${stockItem.name} ${stockItem.size}`;
+                    updatedItem.purchasePrice = stockItem.rateA || '';
+                    updatedItem.gstPercentage = stockItem.gstPercentage;
+                    updatedItem.mrp = stockItem.mrp || '';
+                } else {
+                    // If item is deselected or not found, clear related fields
+                    updatedItem.description = '';
+                    updatedItem.purchasePrice = '';
+                    updatedItem.gstPercentage = 18;
+                    updatedItem.mrp = '';
+                }
+            } else {
+                // Handle changes for other fields like quantity, price, etc.
+                (updatedItem as any)[field] = value;
+            }
+            return updatedItem;
+        });
+
+        setItems(newItems);
+    };
+
+    const handleDiscountChange = (index: number, field: 'value' | 'type', value: any) => {
         const newItems = [...items];
         const currentItem = newItems[index];
-        (currentItem[field] as any) = value;
-
-        if (field === 'stockItemId' && value) {
-            const stockItem = stockItems.find(si => si.id === value);
-            if(stockItem) {
-                currentItem.description = `${stockItem.name} ${stockItem.size}`;
-                currentItem.purchasePrice = stockItem.rateA; // Default to Rate A for purchase price
-                currentItem.gstPercentage = stockItem.gstPercentage;
-            }
+        if (field === 'type') {
+            currentItem.discount.type = currentItem.discount.type === 'percentage' ? 'amount' : 'percentage';
+        } else {
+            currentItem.discount.value = value;
         }
-        
         setItems(newItems);
     };
 
     const addItem = () => {
-        setItems([...items, { stockItemId: '', description: '', quantity: 1, purchasePrice: 0, gstPercentage: 18 }]);
+        setItems([...items, { stockItemId: '', description: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
     };
     
     const removeItem = (index: number) => {
         setItems(items.filter((_, i) => i !== index));
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent, action: 'save' | 'pdf') => {
         e.preventDefault();
-        const totalAmount = items.reduce((acc, item) => acc + item.quantity * item.purchasePrice * (1 + item.gstPercentage / 100), 0);
-        await addPurchaseInvoice({
+        
+        if (total <= 0) {
+            alert('Cannot save a purchase with zero or negative total amount.');
+            return;
+        }
+        
+        const finalItems: PurchaseInvoiceItem[] = items.map(item => ({
+            stockItemId: item.stockItemId,
+            description: item.description,
+            quantity: parseFloat(String(item.quantity)) || 0,
+            purchasePrice: parseFloat(String(item.purchasePrice)) || 0,
+            gstPercentage: item.gstPercentage,
+            mrp: parseFloat(String(item.mrp)) || 0,
+            discount: {
+                type: item.discount.type,
+                value: parseFloat(String(item.discount.value)) || 0,
+            },
+        }));
+        
+        const totalDiscount = finalItems.reduce((acc, item) => {
+             const grossAmount = item.quantity * item.purchasePrice;
+             return acc + (item.discount.type === 'percentage' ? grossAmount * (item.discount.value / 100) : item.discount.value);
+        }, 0);
+
+        const newPurchaseData: Omit<PurchaseInvoice, 'id'> = {
             supplierId,
             invoiceNumber,
             date,
-            items,
-            totalAmount
-        });
+            items: finalItems,
+            totalDiscount,
+            totalAmount: total
+        };
+
+        const savedPurchase = await addPurchaseInvoice(newPurchaseData);
+
+        if (action === 'pdf') {
+            const supplier = suppliers.find(s => s.id === supplierId);
+            if (supplier) {
+                generatePurchasePDF(savedPurchase, supplier, entityDetails);
+            } else {
+                alert("Could not find supplier details to generate PDF.");
+            }
+        }
+
+        alert('Purchase invoice saved and stock updated!');
         // Reset form
         setSupplierId('');
         setInvoiceNumber('');
         setDate(new Date().toISOString().split('T')[0]);
-        setItems([{ stockItemId: '', description: '', quantity: 1, purchasePrice: 0, gstPercentage: 18 }]);
-        alert('Purchase invoice saved and stock updated!');
+        setItems([{ stockItemId: '', description: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
     };
     
     const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
-
+    
+    const onFocusSelect = (event: React.FocusEvent<HTMLInputElement>) => {
+      if (event.target.value === '0') {
+          event.target.select();
+      }
+    };
 
     return (
         <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">New Purchase Invoice</h1>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={(e) => handleSubmit(e, 'save')} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <select value={supplierId} onChange={e => setSupplierId(e.target.value)} required className={inputStyle}>
-                        <option value="">Select Supplier</option>
-                        {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </select>
+                    <CustomDropdown
+                        options={suppliers.map(s => ({ value: s.id, label: s.name }))}
+                        value={supplierId}
+                        onChange={setSupplierId}
+                        placeholder="Select Supplier"
+                    />
                     <input type="text" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="Invoice Number" required className={inputStyle} />
                     <input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-4">
                     <h2 className="text-lg font-semibold text-gray-800">Items</h2>
-                    {items.map((item, index) => (
-                        <div key={index} className="grid grid-cols-12 gap-2 p-2 border-b items-center">
-                            <select value={item.stockItemId} onChange={e => handleItemChange(index, 'stockItemId', e.target.value)} className={`${inputStyle} col-span-12 md:col-span-6`}>
-                                <option value="">Select Item</option>
-                                {stockItems.map(si => <option key={si.id} value={si.id}>{si.name} - {si.size}</option>)}
-                            </select>
-                            <input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', parseInt(e.target.value))} placeholder="Qty" className={`${inputStyle} col-span-4 md:col-span-2`} />
-                            <input type="number" value={item.purchasePrice} onChange={e => handleItemChange(index, 'purchasePrice', parseFloat(e.target.value))} placeholder="Price" className={`${inputStyle} col-span-6 md:col-span-3`} />
-                            <button type="button" onClick={() => removeItem(index)} className="text-gray-400 hover:text-red-500 transition-colors col-span-2 md:col-span-1 text-center">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
-                    ))}
-                    <button type="button" onClick={addItem} className="mt-2 px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">Add Item</button>
+                     {/* DESKTOP HEADER - Hide on mobile */}
+                    <div className="hidden md:grid grid-cols-12 gap-2 text-sm font-semibold text-gray-500 p-2 bg-gray-50 rounded-lg">
+                        <div className="col-span-4">Item</div>
+                        <div className="col-span-1 text-right">Qty</div>
+                        <div className="col-span-2 text-right">Price</div>
+                        <div className="col-span-2">Discount</div>
+                        <div className="col-span-2 text-right">Total</div>
+                        <div className="col-span-1"></div>
+                    </div>
+                    
+                    <div className="space-y-4 md:space-y-0">
+                        {items.map((item, index) => {
+                           const quantity = parseFloat(String(item.quantity)) || 0;
+                           const price = parseFloat(String(item.purchasePrice)) || 0;
+                           const gross = quantity * price;
+                           const discountVal = parseFloat(String(item.discount.value)) || 0;
+                           const discountAmount = item.discount.type === 'percentage' ? (gross * (discountVal / 100)) : discountVal;
+                           const lineTotal = gross - discountAmount;
+
+                           return (
+                            <div key={index} className="item-row-animation">
+                                {/* MOBILE VIEW */}
+                                <div className="md:hidden p-4 border rounded-lg space-y-3 bg-white shadow-subtle">
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-700 block mb-1">Item</label>
+                                        <CustomDropdown
+                                            options={stockItems.map(si => ({ value: si.id, label: `${si.name} - ${si.size}` }))}
+                                            value={item.stockItemId}
+                                            onChange={val => handleItemChange(index, 'stockItemId', val)}
+                                            placeholder="Select Item"
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Qty</label>
+                                            <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} />
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Price</label>
+                                            <input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'purchasePrice', e.target.value)} className={`${inputStyle} text-right`} />
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">MRP</label>
+                                             <input type="number" value={item.mrp || ''} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'mrp', e.target.value)} className={`${inputStyle} text-right`} />
+                                        </div>
+                                    </div>
+                                    
+                                     <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
+                                            <div className="flex">
+                                                 <input type="number" value={item.discount.value} onFocus={onFocusSelect} onChange={e => handleDiscountChange(index, 'value', e.target.value)} placeholder="" className={`${inputStyle} rounded-r-none`} />
+                                                 <button type="button" onClick={() => handleDiscountChange(index, 'type', null)} className="px-3 bg-gray-200 border border-l-0 border-gray-300 rounded-r-lg font-semibold text-sm">{item.discount.type === 'percentage' ? '%' : '₹'}</button>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Total</label>
+                                            <div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">
+                                                ₹{lineTotal.toFixed(2)}
+                                            </div>
+                                        </div>
+                                    </div>
+
+
+                                    <div className="flex justify-end border-t pt-2 mt-2">
+                                        <button type="button" onClick={() => removeItem(index)} className="flex items-center gap-1 text-sm text-red-600 hover:text-red-800 font-semibold p-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                            Remove Item
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                {/* DESKTOP VIEW */}
+                                <div className="hidden md:grid grid-cols-12 gap-2 p-2 border-b items-center">
+                                    <div className="col-span-4">
+                                         <CustomDropdown
+                                            options={stockItems.map(si => ({ value: si.id, label: `${si.name} - ${si.size}` }))}
+                                            value={item.stockItemId}
+                                            onChange={val => handleItemChange(index, 'stockItemId', val)}
+                                            placeholder="Select Item"
+                                        />
+                                    </div>
+                                    <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} col-span-1 text-right`} />
+                                    <input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'purchasePrice', e.target.value)} placeholder="Price" className={`${inputStyle} col-span-2 text-right`} />
+                                    <div className="flex col-span-2">
+                                        <input type="number" value={item.discount.value} onFocus={onFocusSelect} onChange={e => handleDiscountChange(index, 'value', e.target.value)} placeholder="" className={`${inputStyle} rounded-r-none text-right`} />
+                                        <button type="button" onClick={() => handleDiscountChange(index, 'type', null)} className="px-3 bg-gray-200 border border-l-0 border-gray-300 rounded-r-lg font-semibold text-sm w-12">{item.discount.type === 'percentage' ? '%' : '₹'}</button>
+                                    </div>
+                                    <div className="col-span-2 text-right font-medium text-gray-800 pr-2">₹{lineTotal.toFixed(2)}</div>
+                                    <button type="button" onClick={() => removeItem(index)} className="text-gray-400 hover:text-red-500 transition-colors col-span-1 text-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        )}})}
+                    </div>
+                    <button type="button" onClick={addItem} className="mt-2 px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">+ Add Another Line</button>
                 </div>
                 
-                <div className="flex justify-end pt-2">
-                    <button type="submit" className="px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">Save Purchase</button>
+                 <div className="flex flex-col md:flex-row justify-end items-center gap-6 pt-4 border-t">
+                    <div className="text-right">
+                        <span className="text-gray-600">Total Amount</span>
+                        <p className="font-bold text-2xl text-gray-900">₹{total.toFixed(2)}</p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <button type="submit" className="px-8 py-3 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Save Purchase</button>
+                        <button type="button" onClick={(e) => handleSubmit(e, 'pdf')} className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">Save & Print PDF</button>
+                    </div>
                 </div>
             </form>
         </div>

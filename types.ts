@@ -32,12 +32,19 @@ export interface Customer {
   openingBalance: number;
 }
 
+export interface ItemDiscount {
+  value: number;
+  type: 'percentage' | 'amount';
+}
+
 export interface InvoiceItem {
   stockItemId: string;
   description: string;
   quantity: number;
   rate: number;
   gstPercentage: number;
+  mrp?: number;
+  discount: ItemDiscount;
 }
 
 export type InvoiceType = 'cash' | 'credit';
@@ -53,10 +60,21 @@ export interface Invoice {
   customerAddress?: string;
   items: InvoiceItem[];
   subTotal: number;
+  totalDiscount: number;
   cgst: number;
   sgst: number;
   igst: number; // For inter-state transactions
   totalAmount: number;
+}
+
+export interface PurchaseInvoiceItem {
+    stockItemId: string;
+    description: string;
+    quantity: number;
+    purchasePrice: number;
+    gstPercentage: number;
+    mrp?: number;
+    discount: ItemDiscount;
 }
 
 export interface PurchaseInvoice {
@@ -64,13 +82,8 @@ export interface PurchaseInvoice {
   invoiceNumber: string;
   date: string;
   supplierId: string;
-  items: Array<{
-    stockItemId: string; // Can be a new item
-    description: string;
-    quantity: number;
-    purchasePrice: number;
-    gstPercentage: number;
-  }>;
+  items: PurchaseInvoiceItem[];
+  totalDiscount: number;
   totalAmount: number;
 }
 

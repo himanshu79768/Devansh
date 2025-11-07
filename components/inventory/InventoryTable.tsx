@@ -32,8 +32,8 @@ const InventoryTable: React.FC<InventoryTableProps> = ({ items, onEdit }) => {
               <td className="py-4 px-4 whitespace-nowrap text-sm text-gray-600">{item.stockGroup}</td>
               <td className="py-4 px-4 whitespace-nowrap text-sm text-gray-600">{item.size}</td>
               <td className="py-4 px-4 whitespace-nowrap text-right font-medium text-lg text-gray-800">{item.quantity}</td>
-              <td className="py-4 px-4 whitespace-nowrap text-right text-gray-700">₹{item.rateA.toFixed(2)}</td>
-              <td className="py-4 px-4 whitespace-nowrap text-right text-gray-700">₹{item.mrp.toFixed(2)}</td>
+              <td className="py-4 px-4 whitespace-nowrap text-right text-gray-700">₹{(item.rateA || 0).toFixed(2)}</td>
+              <td className="py-4 px-4 whitespace-nowrap text-right text-gray-700">₹{(item.mrp || 0).toFixed(2)}</td>
               <td className="py-4 px-4 whitespace-nowrap text-center">
                 <button 
                   onClick={() => onEdit(item)}

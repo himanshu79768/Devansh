@@ -55,7 +55,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [stockGroups, setStockGroups] = useState<string[]>([]);
   const [stockCategories, setStockCategories] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
-  const [nextInvoiceNumber, setNextInvoiceNumber] = useState('G0001');
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
   
   const [userName, setUserNameState] = useState<string>(() => {
     try {
@@ -115,31 +115,39 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const allInvoiceNumbers = [
         ...invoices.map(inv => inv.invoiceNumber),
         ...purchaseInvoices.map(pInv => pInv.invoiceNumber)
-    ].filter(Boolean); // Filter out any null/undefined/empty strings
+    ].filter(invNo => invNo);
 
-    if (allInvoiceNumbers.length === 0) {
-        setNextInvoiceNumber('G0001');
-        return;
-    }
-
-    const numericParts = allInvoiceNumbers
-        .map(invNo => parseInt(invNo.replace(/[^0-9]/g, ''), 10))
-        .filter(num => !isNaN(num));
-
-    if (numericParts.length === 0) {
-        setNextInvoiceNumber('G0001');
-        return;
-    }
+    // Filter for invoices in the new format (numeric only)
+    const newFormatInvoices = allInvoiceNumbers.filter(invNo => /^\d+$/.test(invNo));
     
-    const maxNum = Math.max(...numericParts);
-    const nextNum = maxNum + 1;
-    const nextInvoiceNumberStr = `G${String(nextNum).padStart(4, '0')}`;
+    let nextNum = 1;
+
+    if (newFormatInvoices.length > 0) {
+        const numericParts = newFormatInvoices
+            .map(invNo => parseInt(invNo, 10))
+            .filter(num => !isNaN(num));
+        
+        if (numericParts.length > 0) {
+            const maxNum = Math.max(...numericParts);
+            nextNum = maxNum + 1;
+        }
+    }
+
+    const nextInvoiceNumberStr = String(nextNum).padStart(3, '0');
     setNextInvoiceNumber(nextInvoiceNumberStr);
 
   }, [invoices, purchaseInvoices]);
 
   const isInvoiceNumberTaken = (invNo: string): boolean => {
-    return invoices.some(inv => inv.invoiceNumber.toLowerCase() === invNo.toLowerCase());
+    if (!invNo) return false;
+    const allInvoiceNumbers = [
+        ...invoices.map(inv => inv.invoiceNumber),
+        ...purchaseInvoices.map(pInv => pInv.invoiceNumber)
+    ].filter(Boolean);
+
+    return allInvoiceNumbers.some(existingInvNo => 
+        existingInvNo && existingInvNo.toLowerCase() === invNo.toLowerCase()
+    );
   };
 
 

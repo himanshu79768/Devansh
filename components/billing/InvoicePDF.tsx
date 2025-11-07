@@ -64,17 +64,28 @@ export const generateInvoicePDF = (invoice: Invoice) => {
     doc.text(new Date(invoice.date).toLocaleDateString('en-GB'), pageWidth - 20, 61, { align: "right" });
 
     // Items Table
-    const tableColumn = ["#", "Item Description", "HSN", "Qty", "Rate", "Amount"];
+    const tableColumn = ["#", "Item Description", "HSN", "Qty", "Rate", "Discount", "Amount"];
     const tableRows: any[][] = [];
 
     invoice.items.forEach((item, index) => {
+        const grossAmount = item.quantity * item.rate;
+        const discountAmount = item.discount.type === 'percentage'
+            ? grossAmount * (item.discount.value / 100)
+            : item.discount.value;
+        const taxableAmount = grossAmount - discountAmount;
+
+        const discountDisplay = item.discount.type === 'percentage'
+            ? `${item.discount.value}%`
+            : `₹${item.discount.value.toFixed(2)}`;
+
         const itemData = [
             index + 1,
             item.description,
             "4412", // HSN code should be on item
-            item.quantity.toFixed(2),
-            `₹${item.rate.toFixed(2)}`,
-            `₹${(item.quantity * item.rate).toFixed(2)}`,
+            (item.quantity || 0).toFixed(2),
+            `₹${(item.rate || 0).toFixed(2)}`,
+            discountDisplay,
+            `₹${taxableAmount.toFixed(2)}`,
         ];
         tableRows.push(itemData);
     });
@@ -97,6 +108,7 @@ export const generateInvoicePDF = (invoice: Invoice) => {
             3: { halign: 'right' },
             4: { halign: 'right' },
             5: { halign: 'right' },
+            6: { halign: 'right' },
         }
     });
     
@@ -115,25 +127,33 @@ export const generateInvoicePDF = (invoice: Invoice) => {
         doc.text(value, totalsValueX, y, { align: "right" });
     };
 
-    drawTotalLine(finalY + 10, "Subtotal:", `₹${invoice.subTotal.toFixed(2)}`);
-    drawTotalLine(finalY + 16, "CGST:", `₹${invoice.cgst.toFixed(2)}`);
-    drawTotalLine(finalY + 22, "SGST:", `₹${invoice.sgst.toFixed(2)}`);
-
-    doc.setLineWidth(0.2);
-    doc.line(totalsX - 5, finalY + 26, totalsValueX, finalY + 26);
+    let currentY = finalY + 10;
+    drawTotalLine(currentY, "Subtotal:", `₹${(invoice.subTotal || 0).toFixed(2)}`);
+    currentY += 6;
+    drawTotalLine(currentY, "Discount:", `- ₹${(invoice.totalDiscount || 0).toFixed(2)}`);
+    currentY += 6;
+    drawTotalLine(currentY, "CGST:", `₹${(invoice.cgst || 0).toFixed(2)}`);
+    currentY += 6;
+    drawTotalLine(currentY, "SGST:", `₹${(invoice.sgst || 0).toFixed(2)}`);
     
+    currentY += 4;
+    doc.setLineWidth(0.2);
+    doc.line(totalsX - 5, currentY, totalsValueX, currentY);
+    
+    currentY += 6;
     doc.setFontSize(12);
-    drawTotalLine(finalY + 32, "TOTAL:", `₹${invoice.totalAmount.toFixed(2)}`);
+    drawTotalLine(currentY, "TOTAL:", `₹${(invoice.totalAmount || 0).toFixed(2)}`);
 
     // Amount in Words
+    finalY = currentY;
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(textColor);
-    doc.text("Amount in words:", 20, finalY + 45);
+    doc.text("Amount in words:", 20, finalY + 15);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(headingColor);
-    const amountInWordsLines = doc.splitTextToSize(numberToWords(invoice.totalAmount) + " Only", pageWidth - 100);
-    doc.text(amountInWordsLines, 20, finalY + 51);
+    const amountInWordsLines = doc.splitTextToSize(numberToWords(invoice.totalAmount || 0) + " Only", pageWidth - 100);
+    doc.text(amountInWordsLines, 20, finalY + 21);
 
     // Footer
     const footerY = pageHeight - 35;

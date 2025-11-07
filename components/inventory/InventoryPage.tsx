@@ -29,10 +29,11 @@ const InventoryPage: React.FC = () => {
     };
 
     const filteredItems = useMemo(() => {
+        const lowerCaseSearchTerm = searchTerm.toLowerCase();
         return stockItems.filter(item =>
-            item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.stockGroup.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.stockCategory.toLowerCase().includes(searchTerm.toLowerCase())
+            (item.name || '').toLowerCase().includes(lowerCaseSearchTerm) ||
+            (item.stockGroup || '').toLowerCase().includes(lowerCaseSearchTerm) ||
+            (item.stockCategory || '').toLowerCase().includes(lowerCaseSearchTerm)
         );
     }, [stockItems, searchTerm]);
 
