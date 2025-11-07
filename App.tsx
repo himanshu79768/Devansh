@@ -1,4 +1,4 @@
-import React, { useState, useRef, TouchEvent } from 'react';
+import React, { useState, useRef, TouchEvent, CSSProperties } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
@@ -190,35 +190,44 @@ const App: React.FC = () => {
     }
   };
 
+  const appStyle: CSSProperties = {
+    transform: 'scale(0.9)',
+    transformOrigin: 'top left',
+    width: 'calc(100vw / 0.9)',
+    height: 'calc(100vh / 0.9)',
+  };
+
   return (
     <AppProvider>
-      <div className="relative h-screen w-full overflow-hidden bg-white">
-        
-        <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-          <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
-            <div className="h-screen w-1/2 shrink-0">
-              <GetStartedPage onSetupComplete={handleGetStartedComplete} />
-            </div>
-            <div className="h-screen w-1/2 shrink-0">
-              <EntityDetailsPage 
-                onNext={handleEntitySetupComplete} 
-                onBack={handleGoBackToGetStarted}
-                onEditRequest={() => setIsEditModalOpen(true)}
-              />
+      <div style={appStyle}>
+        <div className="relative h-full w-full overflow-hidden bg-white">
+          
+          <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+            <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
+              <div className="h-full w-1/2 shrink-0">
+                <GetStartedPage onSetupComplete={handleGetStartedComplete} />
+              </div>
+              <div className="h-full w-1/2 shrink-0">
+                <EntityDetailsPage 
+                  onNext={handleEntitySetupComplete} 
+                  onBack={handleGoBackToGetStarted}
+                  onEditRequest={() => setIsEditModalOpen(true)}
+                />
+              </div>
             </div>
           </div>
-        </div>
-        
-        <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-          <HashRouter>
-              <MainContent />
-          </HashRouter>
-        </div>
+          
+          <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+            <HashRouter>
+                <MainContent />
+            </HashRouter>
+          </div>
 
-        <EntityEditModal 
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-        />
+          <EntityEditModal 
+            isOpen={isEditModalOpen}
+            onClose={() => setIsEditModalOpen(false)}
+          />
+        </div>
       </div>
     </AppProvider>
   );

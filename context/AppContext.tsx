@@ -55,7 +55,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [stockGroups, setStockGroups] = useState<string[]>([]);
   const [stockCategories, setStockCategories] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
-  const [nextInvoiceNumber, setNextInvoiceNumber] = useState('GT0001');
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState('G0001');
   
   const [userName, setUserNameState] = useState<string>(() => {
     try {
@@ -118,7 +118,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     ].filter(Boolean); // Filter out any null/undefined/empty strings
 
     if (allInvoiceNumbers.length === 0) {
-        setNextInvoiceNumber('GT0001');
+        setNextInvoiceNumber('G0001');
         return;
     }
 
@@ -127,13 +127,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         .filter(num => !isNaN(num));
 
     if (numericParts.length === 0) {
-        setNextInvoiceNumber('GT0001');
+        setNextInvoiceNumber('G0001');
         return;
     }
     
     const maxNum = Math.max(...numericParts);
     const nextNum = maxNum + 1;
-    const nextInvoiceNumberStr = `GT${String(nextNum).padStart(4, '0')}`;
+    const nextInvoiceNumberStr = `G${String(nextNum).padStart(4, '0')}`;
     setNextInvoiceNumber(nextInvoiceNumberStr);
 
   }, [invoices, purchaseInvoices]);
