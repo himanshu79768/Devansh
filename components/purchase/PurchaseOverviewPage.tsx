@@ -22,7 +22,7 @@ const PurchaseOverviewPage: React.FC = () => {
   const supplierLinks = purchaseLinks.filter(l => ['Supplier Statement', 'Suppliers', 'Add Suppliers'].includes(l.name));
 
   return (
-    <div className="max-w-md">
+    <div className="max-w-md min-h-full">
       <h1 className="text-3xl font-bold text-gray-800 mb-8">Purchases</h1>
       
       <div className="space-y-8">

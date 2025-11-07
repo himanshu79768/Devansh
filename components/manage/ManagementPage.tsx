@@ -92,7 +92,7 @@ const ManagementPage: React.FC = () => {
             case 'customers':
                 return (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg h-96 overflow-y-auto">
+                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg overflow-y-auto">
                             <h3 className="font-semibold text-lg text-gray-800 mb-2">Existing Customers</h3>
                             <ul className="divide-y">
                                 {customers.map(c => <li key={c.id} className="p-2">{c.name} {c.gstin && `(${c.gstin})`}</li>)}
@@ -104,7 +104,7 @@ const ManagementPage: React.FC = () => {
             case 'suppliers':
                 return (
                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg h-96 overflow-y-auto">
+                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg overflow-y-auto">
                             <h3 className="font-semibold text-lg text-gray-800 mb-2">Existing Suppliers</h3>
                             <ul className="divide-y">
                                 {suppliers.map(s => <li key={s.id} className="p-2">{s.name}</li>)}
@@ -116,7 +116,7 @@ const ManagementPage: React.FC = () => {
             case 'groups':
                 return (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg h-96 overflow-y-auto">
+                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg overflow-y-auto">
                             <h3 className="font-semibold text-lg text-gray-800 mb-2">Existing Stock Groups</h3>
                             <ul className="divide-y">{stockGroups.map(g => <li key={g} className="p-2">{g}</li>)}</ul>
                         </div>
@@ -126,7 +126,7 @@ const ManagementPage: React.FC = () => {
             case 'categories':
                  return (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg h-96 overflow-y-auto">
+                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg overflow-y-auto">
                             <h3 className="font-semibold text-lg text-gray-800 mb-2">Existing Stock Categories</h3>
                             <ul className="divide-y">{stockCategories.map(c => <li key={c} className="p-2">{c}</li>)}</ul>
                         </div>
@@ -150,7 +150,7 @@ const ManagementPage: React.FC = () => {
     );
 
     return (
-        <div className="bg-white p-6 rounded-xl">
+        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">Manage Masters</h1>
             
             <div className="mb-4">

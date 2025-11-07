@@ -16,7 +16,7 @@ const NavLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, chil
 
 const SalesOverviewPage: React.FC = () => {
   return (
-    <div className="max-w-md">
+    <div className="max-w-md min-h-full">
       <h1 className="text-3xl font-bold text-gray-800 mb-8">Sales</h1>
       
       <div className="space-y-8">

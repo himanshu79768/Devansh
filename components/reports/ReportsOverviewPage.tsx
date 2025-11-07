@@ -19,7 +19,7 @@ const ReportsOverviewPage: React.FC = () => {
   const reportsLinks = NAV_LINKS.find(link => link.name === 'Reports')?.subLinks || [];
 
   return (
-    <div className="max-w-md">
+    <div className="max-w-md min-h-full">
       <h1 className="text-3xl font-bold text-gray-800 mb-8">Reports</h1>
       
       <div className="space-y-8">

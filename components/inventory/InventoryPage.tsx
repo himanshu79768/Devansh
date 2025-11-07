@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import InventoryTable from './InventoryTable';
 import { useAppContext } from '../../context/AppContext';
@@ -38,7 +37,7 @@ const InventoryPage: React.FC = () => {
     }, [stockItems, searchTerm]);
 
     return (
-        <div className="bg-white p-6 rounded-xl">
+        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
                 <h1 className="text-2xl font-bold text-gray-900">Stock / Inventory</h1>
                 <div className="w-full md:w-auto flex flex-col md:flex-row items-center gap-2">

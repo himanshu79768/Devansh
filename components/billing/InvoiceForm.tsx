@@ -171,7 +171,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
     const title = invoiceType === 'cash' ? 'Cash Bill' : 'Credit Bill';
 
     return (
-        <div className="bg-white p-6 rounded-xl">
+        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">New {title}</h1>
             <form className="space-y-8">
                 {/* Header */}

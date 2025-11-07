@@ -35,7 +35,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
       <header className="flex items-center justify-between px-4 md:px-6 h-20 bg-white sticky top-0 z-20 flex-shrink-0">
         
         {/* Left side: Hamburger on mobile, empty space on desktop for balance */}
-        <div className="flex-1 flex justify-start">
+        <div className="lg:flex-1 flex justify-start">
           <button
             onClick={() => setOpen(!isOpen)}
             className="text-gray-600 focus:outline-none lg:hidden"
@@ -48,8 +48,8 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
         </div>
 
         {/* Center: Search bar */}
-        <div className="flex-1 px-4 lg:flex-none lg:px-0">
-            <div ref={searchRef} className="relative w-full max-w-md mx-auto text-gray-600 z-30">
+        <div className="flex-1 px-2 sm:px-4 lg:flex-none lg:px-0">
+            <div ref={searchRef} className="relative w-full max-w-none lg:max-w-md mx-auto text-gray-600 z-30">
                 <span className="absolute inset-y-0 left-0 flex items-center pl-3">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -68,7 +68,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
         </div>
 
         {/* Right side: Avatar */}
-        <div className="flex-1 flex justify-end">
+        <div className="lg:flex-1 flex justify-end">
             <div ref={profileRef} className="relative z-30">
               <button onClick={() => setProfileOpen(!isProfileOpen)} className="flex items-center space-x-4 focus:outline-none">
                   <span className="hidden md:inline text-right text-sm text-gray-800">

@@ -7,7 +7,7 @@ const LedgersPage: React.FC = () => {
     // for selected customers or suppliers. For now, it's a placeholder.
 
     return (
-        <div className="bg-white p-6 rounded-xl">
+        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">Customer & Supplier Ledgers</h1>
             <div className="text-center py-16">
                 <p className="text-gray-600">Ledger functionality is under development.</p>

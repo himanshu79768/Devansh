@@ -132,7 +132,7 @@ const MainContent: React.FC = () => {
                   isOpen={isSidebarOpen} 
                   setOpen={setSidebarOpen} 
                 />
-                <main className="flex-1 overflow-x-hidden overflow-y-auto bg-white p-4 md:p-6 lg:p-8 relative z-10">
+                <main className="flex-1 overflow-x-hidden overflow-y-auto bg-white px-4 md:px-6 lg:px-8 relative z-10">
                     <AnimatedRoutes />
                 </main>
             </div>
