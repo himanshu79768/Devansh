@@ -11,6 +11,7 @@ import { AppProvider } from './context/AppContext';
 import ManagementPage from './components/manage/ManagementPage';
 import GetStartedPage from './components/setup/GetStartedPage';
 import EntityDetailsPage from './components/setup/EntityDetailsPage';
+import SalesOverviewPage from './components/sales/SalesOverviewPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -32,7 +33,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/dashboard" element={<Dashboard />} />
         
         {/* Sales Routes */}
-        <Route path="/sales" element={<PlaceholderPage title="Sales Overview" />} />
+        <Route path="/sales" element={<SalesOverviewPage />} />
         <Route path="/sales/cash-invoice" element={<InvoiceForm invoiceType="cash" />} />
         <Route path="/sales/credit-invoice" element={<InvoiceForm invoiceType="credit" />} />
         <Route path="/sales/invoices" element={<PlaceholderPage title="Invoices" />} />
