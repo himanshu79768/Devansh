@@ -10,9 +10,11 @@ interface InvoiceFormProps {
 }
 
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
-    const { stockItems, customers, addInvoice, addCustomer } = useAppContext();
+    const { stockItems, customers, addInvoice, addCustomer, nextInvoiceNumber, isInvoiceNumberTaken } = useAppContext();
+    const [invoiceNumber, setInvoiceNumber] = useState('');
+    const [invoiceNumberError, setInvoiceNumberError] = useState('');
     const [customerId, setCustomerId] = useState('');
-    const [customerName, setCustomerName] = useState(invoiceType === 'cash' ? 'Walk-in Customer' : '');
+    const [customerName, setCustomerName] = useState(invoiceType === 'cash' ? 'Cash' : '');
     const [customerGstin, setCustomerGstin] = useState('');
     const [customerAddress, setCustomerAddress] = useState('');
     const [gstinError, setGstinError] = useState('');
@@ -22,6 +24,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
     const [items, setItems] = useState<InvoiceItem[]>([{ stockItemId: '', description: '', quantity: 1, rate: 0, gstPercentage: 18 }]);
     const [totals, setTotals] = useState({ subTotal: 0, cgst: 0, sgst: 0, totalAmount: 0 });
+
+    useEffect(() => {
+        setInvoiceNumber(nextInvoiceNumber);
+        setInvoiceNumberError('');
+    }, [nextInvoiceNumber]);
 
     const handleGstinChange = async (gstin: string) => {
         const upperGstin = gstin.toUpperCase();
@@ -51,6 +58,16 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
         }
     };
 
+    const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const newInvNo = e.target.value;
+        setInvoiceNumber(newInvNo);
+        if (isInvoiceNumberTaken(newInvNo)) {
+            setInvoiceNumberError('This invoice number is already in use.');
+        } else {
+            setInvoiceNumberError('');
+        }
+    };
+
     const handleCustomerSelect = (selectedCustomerId: string) => {
         const customer = customers.find(c => c.id === selectedCustomerId);
         if (customer) {
@@ -63,7 +80,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
         } else {
             // Reset if "Select Customer" is chosen
             setCustomerId('');
-            setCustomerName(invoiceType === 'cash' ? 'Walk-in Customer' : '');
+            setCustomerName(invoiceType === 'cash' ? 'Cash' : '');
             setCustomerGstin('');
             setCustomerAddress('');
         }
@@ -104,6 +121,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
     const handleSubmit = async (e: React.SyntheticEvent, action: 'save' | 'pdf' | 'share') => {
         e.preventDefault();
 
+        if (isInvoiceNumberTaken(invoiceNumber)) {
+            setInvoiceNumberError('This invoice number is already in use.');
+            alert('This invoice number is already in use. Please choose another one.');
+            return;
+        }
+        if (!invoiceNumber.trim()) {
+            alert('Invoice number cannot be empty.');
+            return;
+        }
+
+
         if (saveNewCustomer && customerName && !customers.some(c => c.gstin === customerGstin)) {
             await addCustomer({
                 name: customerName,
@@ -115,7 +143,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
         }
         
         const invoiceData = {
-            invoiceNumber: `GT-${Math.floor(1000 + Math.random() * 9000)}`,
+            invoiceNumber,
             date,
             type: invoiceType,
             customerId,
@@ -150,10 +178,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 border-b border-gray-200 pb-6">
                     <div className="md:col-span-2 space-y-4">
                          <h2 className="font-semibold text-gray-700">Buyer Details</h2>
-                         <select onChange={e => handleCustomerSelect(e.target.value)} className={inputStyle}>
-                             <option value="">-- Select Existing Customer --</option>
-                             {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                         </select>
+                         
+                         {invoiceType === 'credit' && (
+                            <select onChange={e => handleCustomerSelect(e.target.value)} className={inputStyle}>
+                                <option value="">-- Select Existing Customer --</option>
+                                {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                            </select>
+                         )}
 
                          {invoiceType === 'credit' ? (
                             <>
@@ -177,6 +208,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType }) => {
                     </div>
                     <div className="space-y-4">
                          <h2 className="font-semibold text-gray-700">Invoice Details</h2>
+                         <div>
+                            <input 
+                                id="invoiceNumber"
+                                type="text" 
+                                value={invoiceNumber} 
+                                onChange={handleInvoiceNumberChange} 
+                                required 
+                                className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`}
+                            />
+                            {invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}
+                         </div>
                          <input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} />
                     </div>
                 </div>

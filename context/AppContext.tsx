@@ -22,6 +22,8 @@ interface AppContextType {
   stockCategories: string[];
   entityDetails: EntityDetails;
   userName: string;
+  nextInvoiceNumber: string;
+  isInvoiceNumberTaken: (invNo: string) => boolean;
   addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
@@ -53,6 +55,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [stockGroups, setStockGroups] = useState<string[]>([]);
   const [stockCategories, setStockCategories] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState('GT0001');
   
   const [userName, setUserNameState] = useState<string>(() => {
     try {
@@ -107,6 +110,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       settingsRef.off();
     };
   }, []);
+
+  useEffect(() => {
+    if (invoices.length === 0) {
+        setNextInvoiceNumber('GT0001');
+        return;
+    }
+
+    const numericParts = invoices
+        .map(inv => parseInt(inv.invoiceNumber.replace(/[^0-9]/g, ''), 10))
+        .filter(num => !isNaN(num));
+
+    if (numericParts.length === 0) {
+        setNextInvoiceNumber('GT0001');
+        return;
+    }
+    
+    const maxNum = Math.max(...numericParts);
+    const nextNum = maxNum + 1;
+    const nextInvoiceNumberStr = `GT${String(nextNum).padStart(4, '0')}`;
+    setNextInvoiceNumber(nextInvoiceNumberStr);
+
+  }, [invoices]);
+
+  const isInvoiceNumberTaken = (invNo: string): boolean => {
+    return invoices.some(inv => inv.invoiceNumber.toLowerCase() === invNo.toLowerCase());
+  };
 
 
   const addStockItem = async (item: Omit<StockItem, 'id'>) => {
@@ -207,7 +236,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const contextValue = {
     stockItems, customers, suppliers, invoices, purchaseInvoices, stockGroups, stockCategories,
-    entityDetails, userName, addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup,
+    entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup,
     addStockCategory, addCustomer, addSupplier, updateEntityDetails, setUserName,
   };
 

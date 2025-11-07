@@ -17,6 +17,7 @@ import PurchaseOverviewPage from './components/purchase/PurchaseOverviewPage';
 import InventoryOverviewPage from './components/inventory/InventoryOverviewPage';
 import AccountingOverviewPage from './components/accounting/AccountingOverviewPage';
 import ReportsOverviewPage from './components/reports/ReportsOverviewPage';
+import EntityEditModal from './components/setup/EntityEditModal';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -120,7 +121,7 @@ const MainContent: React.FC = () => {
 
     return (
         <div 
-            className="flex h-full bg-[#FFFFFD] font-sans"
+            className="flex h-full bg-white font-sans"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -131,7 +132,7 @@ const MainContent: React.FC = () => {
                   isOpen={isSidebarOpen} 
                   setOpen={setSidebarOpen} 
                 />
-                <main className="flex-1 overflow-x-hidden overflow-y-auto bg-[#FFFFFD] p-4 md:p-6 lg:p-8 relative">
+                <main className="flex-1 overflow-x-hidden overflow-y-auto bg-white p-4 md:p-6 lg:p-8 relative z-10">
                     <AnimatedRoutes />
                 </main>
             </div>
@@ -152,6 +153,7 @@ const App: React.FC = () => {
       return 'getStarted';
     }
   });
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const handleGetStartedComplete = () => {
     try {
@@ -190,7 +192,7 @@ const App: React.FC = () => {
 
   return (
     <AppProvider>
-      <div className="relative h-screen w-full overflow-hidden bg-[#FFFFFD]">
+      <div className="relative h-screen w-full overflow-hidden bg-white">
         
         <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
@@ -198,7 +200,11 @@ const App: React.FC = () => {
               <GetStartedPage onSetupComplete={handleGetStartedComplete} />
             </div>
             <div className="h-screen w-1/2 shrink-0">
-              <EntityDetailsPage onNext={handleEntitySetupComplete} onBack={handleGoBackToGetStarted} />
+              <EntityDetailsPage 
+                onNext={handleEntitySetupComplete} 
+                onBack={handleGoBackToGetStarted}
+                onEditRequest={() => setIsEditModalOpen(true)}
+              />
             </div>
           </div>
         </div>
@@ -208,6 +214,11 @@ const App: React.FC = () => {
               <MainContent />
           </HashRouter>
         </div>
+
+        <EntityEditModal 
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+        />
       </div>
     </AppProvider>
   );

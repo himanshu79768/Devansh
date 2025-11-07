@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAppContext } from '../../context/AppContext';
-import EntityEditModal from './EntityEditModal';
 
 interface EntityDetailsPageProps {
   onNext: () => void;
   onBack: () => void;
+  onEditRequest: () => void;
 }
 
 const LogoComponent = () => (
@@ -18,9 +18,8 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({ label, value })
     </div>
 );
 
-const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack }) => {
+const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack, onEditRequest }) => {
   const { entityDetails } = useAppContext();
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   return (
     <>
@@ -55,7 +54,7 @@ const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack })
 
         <footer className="w-full flex flex-col sm:flex-row items-center justify-center gap-4 p-6">
           <button 
-              onClick={() => setIsEditModalOpen(true)}
+              onClick={onEditRequest}
               className="w-full max-w-sm sm:max-w-none sm:w-auto flex-1 bg-white/50 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-bold py-4 px-6 rounded-full text-base focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 transition-colors"
           >
               Edit
@@ -68,10 +67,6 @@ const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack })
           </button>
         </footer>
       </div>
-      <EntityEditModal 
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-      />
     </>
   );
 };

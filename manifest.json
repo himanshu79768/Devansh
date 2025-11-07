@@ -4,8 +4,8 @@
   "description": "A comprehensive accounting and inventory management web application for Gayatri Timbers. It handles stock, accounting, purchasing, and invoice billing with a clean, modern interface.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5efe1",
-  "theme_color": "#f5efe1",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/Icons/logo-192.png",

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { InventoryIcon, SalesIcon, PurchasesIcon, NAV_LINKS, FeatureIcon } from '../../constants';
@@ -10,6 +10,15 @@ interface GlobalSearchResultsProps {
 
 const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({ searchTerm, closeSearch }) => {
     const { stockItems, customers, suppliers } = useAppContext();
+    const [isVisible, setIsVisible] = useState(false);
+
+    useEffect(() => {
+        // A small timeout allows the component to mount before the transition starts.
+        const timer = setTimeout(() => {
+            setIsVisible(true);
+        }, 10);
+        return () => clearTimeout(timer);
+    }, []);
 
     const allPages = useMemo(() => {
         const pages: { name: string; path: string }[] = [];
@@ -52,7 +61,7 @@ const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({ searchTerm, c
     const hasResults = searchResults.items.length > 0 || searchResults.customers.length > 0 || searchResults.suppliers.length > 0 || searchResults.features.length > 0;
 
     return (
-        <div className="absolute top-full mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200/80 overflow-hidden z-20">
+        <div className={`absolute top-full mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200/80 overflow-hidden z-20 transition-all duration-200 ease-out origin-top ${isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
             {hasResults ? (
                 <div className="max-h-96 overflow-y-auto">
                     {searchResults.features.length > 0 && (

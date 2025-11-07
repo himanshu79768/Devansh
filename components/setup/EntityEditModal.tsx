@@ -39,11 +39,11 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
 
   return (
     <div 
-        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm transition-opacity duration-300 ease-in-out ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs transition-opacity duration-300 ease-in-out ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
     >
       <div 
-        className={`bg-[#FFFFFD]/95 rounded-xl shadow-2xl p-6 w-full max-w-md m-4 transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+        className={`bg-white/95 rounded-xl shadow-2xl p-6 w-full max-w-md m-4 transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
         onClick={e => e.stopPropagation()}
       >
         <h2 className="text-2xl font-bold text-[#2b1f13] mb-6 text-center">Edit Entity Details</h2>
