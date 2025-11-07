@@ -12,6 +12,12 @@ declare namespace firebase {
   }
 }
 
+interface ToastState {
+  message: string;
+  show: boolean;
+  type: 'success' | 'error';
+}
+
 interface AppContextType {
   stockItems: StockItem[];
   customers: Customer[];
@@ -28,12 +34,17 @@ interface AppContextType {
   updateStockItem: (item: StockItem) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
   addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<Invoice>;
+  deleteInvoice: (invoiceId: string) => Promise<void>;
+  deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
   addStockGroup: (group: string) => Promise<void>;
   addStockCategory: (category: string) => Promise<void>;
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
   addSupplier: (supplier: Omit<Supplier, 'id'>) => Promise<void>;
   updateEntityDetails: (details: EntityDetails) => Promise<void>;
   setUserName: (name: string) => void;
+  toast: ToastState;
+  showToast: (message: string, type?: 'success' | 'error') => void;
+  hideToast: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -56,6 +67,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [stockCategories, setStockCategories] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
+  const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
   
   const [userName, setUserNameState] = useState<string>(() => {
     try {
@@ -64,6 +76,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return 'Admin User';
     }
   });
+
+  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, show: true, type });
+  };
+
+  const hideToast = () => {
+    setToast(prev => ({...prev, show: false}));
+  };
 
   useEffect(() => {
     // Helper to transform RTDB object response to an array
@@ -186,7 +206,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const newInvoice: Invoice = { ...invoice, id: newInvoiceKey };
     
-    const updates: { [key: string]: any } = {};
+    const updates: { [key:string]: any } = {};
     updates[`/invoices/${newInvoiceKey}`] = newInvoice;
 
     // Prepare atomic stock updates
@@ -202,6 +222,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     await db.ref().update(updates);
     return newInvoice;
+  };
+
+  const deleteInvoice = async (invoiceId: string) => {
+    const invoiceToDelete = invoices.find(inv => inv.id === invoiceId);
+    if (!invoiceToDelete) {
+        throw new Error("Invoice not found for deletion.");
+    }
+
+    const updates: { [key: string]: any } = {};
+    updates[`/invoices/${invoiceId}`] = null; // Mark for deletion
+
+    // Add stock back
+    invoiceToDelete.items.forEach(item => {
+        const stockItem = stockItems.find(si => si.id === item.stockItemId);
+        if (stockItem) {
+            const currentQty = stockItem.quantity || 0;
+            updates[`/stockItems/${item.stockItemId}/quantity`] = currentQty + item.quantity;
+        }
+    });
+
+    await db.ref().update(updates);
+  };
+  
+  const deletePurchaseInvoice = async (invoiceId: string) => {
+    const invoiceToDelete = purchaseInvoices.find(inv => inv.id === invoiceId);
+    if (!invoiceToDelete) {
+        throw new Error("Purchase invoice not found for deletion.");
+    }
+    
+    const updates: { [key: string]: any } = {};
+    updates[`/purchaseInvoices/${invoiceId}`] = null;
+
+    // Subtract stock
+    invoiceToDelete.items.forEach(item => {
+        const stockItem = stockItems.find(si => si.id === item.stockItemId);
+        if (stockItem) {
+            const currentQty = stockItem.quantity || 0;
+            updates[`/stockItems/${item.stockItemId}/quantity`] = currentQty - item.quantity;
+        }
+    });
+
+    await db.ref().update(updates);
   };
 
   const addStockGroup = async (group: string) => {
@@ -249,8 +311,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const contextValue = {
     stockItems, customers, suppliers, invoices, purchaseInvoices, stockGroups, stockCategories,
-    entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, addPurchaseInvoice, addInvoice, addStockGroup,
+    entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, 
+    addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockGroup,
     addStockCategory, addCustomer, addSupplier, updateEntityDetails, setUserName,
+    toast, showToast, hideToast,
   };
 
   return (

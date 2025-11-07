@@ -18,6 +18,7 @@ import InventoryOverviewPage from './components/inventory/InventoryOverviewPage'
 import AccountingOverviewPage from './components/accounting/AccountingOverviewPage';
 import ReportsOverviewPage from './components/reports/ReportsOverviewPage';
 import EntityEditModal from './components/setup/EntityEditModal';
+import Toast from './components/shared/Toast';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -42,6 +43,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/sales" element={<SalesOverviewPage />} />
         <Route path="/sales/cash-invoice" element={<InvoiceForm invoiceType="cash" />} />
         <Route path="/sales/credit-invoice" element={<InvoiceForm invoiceType="credit" />} />
+        <Route path="/sales/invoice/view/:id" element={<InvoiceForm />} />
         <Route path="/sales/invoices" element={<PlaceholderPage title="Invoices" />} />
         <Route path="/sales/credit-notes" element={<PlaceholderPage title="Credit Notes" />} />
         <Route path="/sales/ledger-statement" element={<PlaceholderPage title="Ledger Statement" />} />
@@ -51,6 +53,7 @@ const AnimatedRoutes: React.FC = () => {
         {/* Purchase Routes */}
         <Route path="/purchases" element={<PurchaseOverviewPage />} />
         <Route path="/purchases/add-invoice" element={<PurchaseInvoiceForm />} />
+        <Route path="/purchases/invoice/view/:id" element={<PurchaseInvoiceForm />} />
         <Route path="/purchases/purchase-book" element={<PlaceholderPage title="Purchase Book" />} />
         <Route path="/purchases/debit-notes" element={<PlaceholderPage title="Debit Notes" />} />
         <Route path="/purchases/supplier-statement" element={<PlaceholderPage title="Supplier Statement" />} />
@@ -227,6 +230,7 @@ const App: React.FC = () => {
             isOpen={isEditModalOpen}
             onClose={() => setIsEditModalOpen(false)}
           />
+          <Toast />
         </div>
       </div>
     </AppProvider>
