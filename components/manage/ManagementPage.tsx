@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { Customer, Supplier } from '../../types';
@@ -23,12 +24,57 @@ const CustomerForm: React.FC = () => {
         addCustomer(formState);
         setFormState({ name: '', gstin: '', address: '', stateCode: '', openingBalance: 0 }); // Reset form
     };
+
+    async function fetchGST(gstin: string) {
+      try {
+        const response = await fetch(
+          `https://thingproxy.freeboard.io/fetch/https://app.ecuzen.in/api/public/gstNumber?gstNumber=${gstin}`
+        );
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        console.error("GST API Error:", error);
+        return null;
+      }
+    }
     
     return (
         <form onSubmit={handleSubmit} className="p-4 bg-gray-50 rounded-lg space-y-3">
             <h3 className="font-semibold text-lg text-gray-800">Add New Customer</h3>
             <input name="name" value={formState.name} onChange={handleChange} placeholder="Customer Name" className={inputStyle} required />
-            <input name="gstin" value={formState.gstin} onChange={handleChange} placeholder="GSTIN (Optional)" className={inputStyle} />
+            <input 
+              name="gstin" 
+              type="text" 
+              placeholder="GSTIN (Optional)" 
+              value={formState.gstin || ''}
+              className={inputStyle}
+              onChange={async (e) => {
+                const value = e.target.value.toUpperCase();
+                setFormState(prev => ({ ...prev, gstin: value }));
+            
+                if (value.length === 15) {
+                  const details = await fetchGST(value);
+                  if (details && (details.tradeName || details.legalName)) {
+                    const autoName = details.tradeName || details.legalName || "";
+                    const autoAddress = [
+                      details.addrBno,
+                      details.addrBnm,
+                      details.addrFlno,
+                      details.addrSt,
+                      details.addrLoc,
+                      details.pincode
+                    ].filter(Boolean).join(", ");
+            
+                    setFormState(prev => ({
+                        ...prev,
+                        gstin: value,
+                        name: autoName,
+                        address: autoAddress,
+                    }));
+                  }
+                }
+              }}
+            />
             <textarea name="address" value={formState.address} onChange={handleChange} placeholder="Address" className={inputStyle} rows={2}></textarea>
             <input name="openingBalance" type="number" value={formState.openingBalance} onChange={handleChange} placeholder="Opening Balance" className={inputStyle} />
             <button type="submit" className={buttonStyle}>Save Customer</button>
