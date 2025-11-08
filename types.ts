@@ -5,6 +5,7 @@ export interface StockItem {
   name: string;
   stockGroup: string;
   stockCategory: string;
+  unit: string;
   size: string; // e.g., "8x4 ft"
   mrp: number;
   rateA: number;
@@ -16,22 +17,21 @@ export interface StockItem {
   quantity: number;
 }
 
-export interface Supplier {
-  id: string;
-  name: string;
-  gstin?: string;
-  address?: string;
-  state?: string;
-  openingBalance: number;
-}
-
 export interface Customer {
-  id: string;
+  id:string;
   name: string;
   gstin?: string;
   address?: string;
   state?: string;
   openingBalance: number;
+  station?: string;
+  group?: string;
+  pincode?: string;
+  email?: string;
+  fax?: string;
+  telephone?: string;
+  mobile?: string;
+  pan?: string;
 }
 
 export interface ItemDiscount {
@@ -43,6 +43,7 @@ export interface InvoiceItem {
   stockItemId: string;
   description: string;
   size: string;
+  unit: string;
   quantity: number;
   rate: number;
   gstPercentage: number;
@@ -61,6 +62,7 @@ export interface Invoice {
   customerName: string; // Denormalized for easy display
   customerGstin?: string;
   customerAddress?: string;
+  customerState?: string;
   items: InvoiceItem[];
   subTotal: number;
   totalDiscount: number;
@@ -75,6 +77,7 @@ export interface PurchaseInvoiceItem {
     stockItemId: string;
     description: string;
     size: string;
+    unit: string;
     quantity: number;
     purchasePrice: number;
     gstPercentage: number;
@@ -87,7 +90,11 @@ export interface PurchaseInvoice {
   invoiceNumber: string;
   date: string; // Entry Date
   billDate?: string; // Supplier's Bill Date
-  supplierId: string;
+  customerId: string;
+  customerName: string;
+  customerGstin?: string;
+  customerAddress?: string;
+  customerState?: string;
   items: PurchaseInvoiceItem[];
   subTotal: number;
   totalDiscount: number;

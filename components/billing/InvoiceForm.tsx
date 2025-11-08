@@ -6,6 +6,7 @@ import { generateInvoicePDF } from './InvoicePDF';
 import { numberToWords } from '../../services/numberToWords';
 import InventoryFormModal from '../inventory/InventoryFormModal';
 import CustomerFormModal from '../manage/CustomerFormModal';
+import UnitFormModal from '../manage/UnitFormModal';
 import { INDIAN_STATES } from '../../constants';
 
 // A custom, searchable dropdown component to replace native selects.
@@ -233,7 +234,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                             {uniqueItemNames.map(name => (
                                 <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
                                     <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
                                 </li>
                             ))}
                         </ul>
@@ -256,11 +257,6 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
     );
 };
 
-
-interface InvoiceFormProps {
-  invoiceType?: InvoiceType;
-}
-
 interface FormDiscount {
   value: number | '';
   type: 'percentage' | 'amount';
@@ -269,16 +265,17 @@ interface FormDiscount {
 type FormInvoiceItem = Omit<InvoiceItem, 'quantity' | 'rate' | 'mrp' | 'discount'> & {
   quantity: number | '';
   rate: number | '';
+  unit: string;
   mrp?: number | '';
   discount: FormDiscount;
 };
 
-const initialItemsState: FormInvoiceItem[] = [{ stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
+const initialItemsState: FormInvoiceItem[] = [{ stockItemId: '', description: '', size: '', unit: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceType }) => {
+const InvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
-    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails } = useAppContext();
+    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails, units } = useAppContext();
     
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<Invoice | null>(null);
@@ -287,6 +284,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const [isItemSheetOpen, setItemSheetOpen] = useState(false);
     const [isInventoryModalOpen, setInventoryModalOpen] = useState(false);
     const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
+    const [isUnitModalOpen, setUnitModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
 
     const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -299,7 +297,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
     const [items, setItems] = useState<FormInvoiceItem[]>(initialItemsState);
     const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, igst: 0, roundingOff: 0, totalAmount: 0 });
-    const [currentInvoiceType, setCurrentInvoiceType] = useState(initialInvoiceType);
+    const [currentInvoiceType, setCurrentInvoiceType] = useState<InvoiceType>('credit');
 
     const isInterState = customerState && customerState !== entityDetails.state;
     const isMobile = window.innerWidth < 768;
@@ -313,14 +311,14 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const resetForm = useCallback(() => {
         setInvoiceNumber(nextInvoiceNumber);
         setInvoiceNumberError('');
+        setItems(initialItemsState);
+        setDate(new Date().toISOString().split('T')[0]);
         setCustomerId('');
-        setCustomerName(currentInvoiceType === 'cash' ? 'Cash' : '');
+        setCustomerName('');
         setCustomerGstin('');
         setCustomerAddress('');
-        setCustomerState(currentInvoiceType === 'cash' ? 'Goa (GA)' : entityDetails.state);
-        setDate(new Date().toISOString().split('T')[0]);
-        setItems(initialItemsState);
-    }, [nextInvoiceNumber, currentInvoiceType, entityDetails.state]);
+        setCustomerState(''); // State will be set on customer selection
+    }, [nextInvoiceNumber]);
 
     const populateForm = useCallback((invoice: Invoice) => {
       setViewedInvoice(invoice);
@@ -330,18 +328,22 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
       setCustomerName(invoice.customerName);
       setCustomerGstin(invoice.customerGstin || '');
       setCustomerAddress(invoice.customerAddress || '');
-      const customerForInvoice = customers.find(c => c.id === invoice.customerId);
       
-      let stateForInvoice = customerForInvoice?.state || entityDetails.state;
-      if (!customerForInvoice && invoice.igst > 0) {
-        // This is a cash invoice that was inter-state. We don't know the original state.
-        // Pick any state different from the entity's to trigger IGST calculation.
-        const otherState = INDIAN_STATES.find(s => s !== entityDetails.state);
-        if (otherState) {
-          stateForInvoice = otherState;
+      if (invoice.customerState) {
+        setCustomerState(invoice.customerState);
+      } else {
+        // Fallback for old invoices without a saved state
+        const customerForInvoice = customers.find(c => c.id === invoice.customerId);
+        let stateForInvoice = customerForInvoice?.state || entityDetails.state;
+         // For old cash invoices without a saved state, infer from IGST
+        if (invoice.type === 'cash' && invoice.igst > 0) {
+          const otherState = INDIAN_STATES.find(s => s !== entityDetails.state);
+          if (otherState) {
+            stateForInvoice = otherState;
+          }
         }
+        setCustomerState(stateForInvoice);
       }
-      setCustomerState(stateForInvoice);
       
       setDate(invoice.date);
       setItems(invoice.items.map(item => ({...item, quantity: item.quantity, rate: item.rate, mrp: item.mrp, discount: {...item.discount, value: item.discount.value } })));
@@ -362,22 +364,16 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         } else {
           setMode('create');
           setViewedInvoice(null);
-          setCurrentInvoiceType(initialInvoiceType);
+          setCurrentInvoiceType('credit');
           resetForm();
           setCurrentIndex(-1);
         }
-    }, [id, invoices, navigate, resetForm, showToast, initialInvoiceType, populateForm]);
+    }, [id, invoices, navigate, resetForm, showToast, populateForm]);
     
-    useEffect(() => {
-        if (!id && mode !== 'create') {
-            resetForm();
-        }
-    }, [currentInvoiceType, id, resetForm, mode]);
-
     useEffect(() => {
       const handleEsc = (event: KeyboardEvent) => {
         if (event.key === 'Escape' && viewedInvoice) {
-          navigate(viewedInvoice.type === 'cash' ? '/sales/cash-invoice' : '/sales/credit-invoice');
+          navigate('/sales/create-invoice');
         }
       };
       window.addEventListener('keydown', handleEsc);
@@ -406,7 +402,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             setCustomerState(customer.state || entityDetails.state);
         } else {
             setCustomerId('');
-            setCustomerName(currentInvoiceType === 'cash' ? 'Cash' : '');
+            setCustomerName('');
             setCustomerGstin('');
             setCustomerAddress('');
             setCustomerState(entityDetails.state);
@@ -477,6 +473,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         currentItem.mrp = '';
         currentItem.rate = '';
         currentItem.stockItemId = '';
+        currentItem.unit = '';
         currentItem.gstPercentage = 18;
         setItems(newItems);
 
@@ -495,6 +492,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         if (selectedStockItem) {
             currentItem.stockItemId = selectedStockItem.id;
             currentItem.rate = selectedStockItem.rateA || '';
+            currentItem.unit = selectedStockItem.unit;
             currentItem.gstPercentage = selectedStockItem.gstPercentage ?? 18;
         }
         setItems(newItems);
@@ -520,6 +518,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         item.stockItemId = selectedStockItem.id;
         item.description = selectedStockItem.name;
         item.size = selectedStockItem.size;
+        item.unit = selectedStockItem.unit;
         item.rate = selectedStockItem.rateA || '';
         item.gstPercentage = selectedStockItem.gstPercentage ?? 18;
         item.mrp = selectedStockItem.mrp || '';
@@ -528,7 +527,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         setItemSheetOpen(false);
     };
 
-    const addItemRow = () => setItems([...items, { stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
+    const addItemRow = () => setItems([...items, { stockItemId: '', description: '', size: '', unit: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
     const removeItemRow = (index: number) => setItems(items.filter((_, i) => i !== index));
 
     const handleSubmit = async (e: React.SyntheticEvent) => {
@@ -558,6 +557,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             stockItemId: item.stockItemId,
             description: item.description,
             size: item.size,
+            unit: item.unit,
             quantity: parseFloat(String(item.quantity)) || 0,
             rate: parseFloat(String(item.rate)) || 0,
             gstPercentage: item.gstPercentage,
@@ -568,7 +568,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             },
         }));
         
-        const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: currentInvoiceType!, customerId, customerName, customerGstin, customerAddress, items: finalItems, ...totals };
+        const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: 'credit', customerId, customerName, customerGstin, customerAddress, customerState, items: finalItems, ...totals };
         
         const savedInvoice = await addInvoice(invoiceData);
 
@@ -582,7 +582,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             populateForm(viewedInvoice);
             setMode('view');
         } else {
-            navigate(initialInvoiceType === 'cash' ? '/sales/cash-invoice' : '/sales/credit-invoice');
+            navigate('/sales/create-invoice');
         }
     };
     const handleDelete = async () => {
@@ -608,7 +608,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     };
 
     const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-200 disabled:cursor-not-allowed";
-    const title = currentInvoiceType === 'cash' ? 'Cash Bill' : 'Credit Bill';
+    const title = 'Bill';
     
     const onFocusSelect = (event: React.FocusEvent<HTMLInputElement>) => {
       if (event.target.value === '0') event.target.select();
@@ -621,12 +621,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-2">
                     {mode !== 'create' && (
-                        <button onClick={() => navigate(currentInvoiceType === 'cash' ? '/sales/cash-invoice' : '/sales/credit-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
+                        <button onClick={() => navigate('/sales/create-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
                         </button>
                     )}
                     <h1 className="text-2xl font-bold text-gray-900">
-                        {mode === 'create' && `New ${title}`}
+                        {mode === 'create' && `New Bill Creation`}
                         {mode === 'view' && `View ${title} #${viewedInvoice?.invoiceNumber}`}
                         {mode === 'edit' && `Modify ${title} #${viewedInvoice?.invoiceNumber}`}
                     </h1>
@@ -638,31 +638,18 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4">
                     <div className="md:col-span-2 space-y-4">
                          <h2 className="font-semibold text-gray-700">Buyer Details</h2>
-                         {currentInvoiceType === 'credit' ? (
-                            <>
-                                <CustomDropdown
-                                    options={customers.map(c => ({ value: c.id, label: c.name }))}
-                                    value={customerId}
-                                    onChange={handleCustomerSelect}
-                                    placeholder="-- Select Existing Customer --"
-                                    disabled={isViewOnly}
-                                    onAddNew={() => setCustomerModalOpen(true)}
-                                    addNewLabel="Create New Customer"
-                                />
-                                <textarea value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} placeholder="Address" rows={2} className={inputStyle} readOnly={!!customerId || isViewOnly} disabled={isViewOnly}></textarea>
-                            </>
-                         ) : (
-                           <div className="grid grid-cols-2 gap-4">
-                             <input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Customer Name" required className={inputStyle} disabled={isViewOnly} />
-                              <CustomDropdown
-                                options={stateOptions}
-                                value={customerState}
-                                onChange={setCustomerState}
-                                placeholder="Select State"
+                         <>
+                            <CustomDropdown
+                                options={customers.map(c => ({ value: c.id, label: c.name }))}
+                                value={customerId}
+                                onChange={handleCustomerSelect}
+                                placeholder="-- Select Existing Ledger --"
                                 disabled={isViewOnly}
-                              />
-                           </div>
-                         )}
+                                onAddNew={() => setCustomerModalOpen(true)}
+                                addNewLabel="Create New Ledger"
+                            />
+                            <textarea value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} placeholder="Address" rows={2} className={inputStyle} readOnly={!!customerId || isViewOnly} disabled={isViewOnly}></textarea>
+                        </>
                     </div>
                     <div className="space-y-4">
                          <h2 className="font-semibold text-gray-700">Invoice Details</h2><div><input id="invoiceNumber" type="text" value={invoiceNumber} onChange={handleInvoiceNumberChange} required className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`} disabled={isViewOnly}/>{invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}</div><input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} disabled={isViewOnly} />
@@ -671,11 +658,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
 
                 <div>
                     {/* DESKTOP HEADERS */}
-                     <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
+                     <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
                         <div>Item</div>
                         <div className="text-center">Size</div>
                         <div className="text-center">MRP</div>
                         <div className="text-center">Qty</div>
+                        <div className="text-center">Unit</div>
                         <div className="text-center">Rate</div>
                         <div className="text-center">Disc %</div>
                         <div className="text-center">Disc ₹</div>
@@ -716,10 +704,14 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                                     <div><label className="text-sm font-medium text-gray-700 block mb-1">Item</label><button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>{item.description ? `${item.description} (${item.size})` : "Select Item"}</button></div>
                                     <div className="grid grid-cols-3 gap-3">
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Unit</label>
+                                            <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
+                                        </div>
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Rate</label><input type="number" value={item.rate} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rate', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">MRP</label><input type="number" value={item.mrp || ''} onFocus={onFocusSelect} className={`${inputStyle} text-right`} disabled={true} /></div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
+                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">MRP</label><input type="number" value={item.mrp || ''} onFocus={onFocusSelect} className={`${inputStyle} text-right`} disabled={true} /></div>
                                         <div>
                                             <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
                                             <div className="flex">
@@ -727,12 +719,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                                                 <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} rounded-l-none border-l-0 text-right`} disabled={isViewOnly} />
                                             </div>
                                         </div>
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Amount</label><div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">₹{lineTotal.toFixed(2)}</div></div>
                                     </div>
+                                    <div><label className="text-sm font-medium text-gray-700 block mb-1">Amount</label><div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">₹{lineTotal.toFixed(2)}</div></div>
                                     {!isViewOnly && (<div className="flex justify-end border-t pt-2 mt-2"><button type="button" onClick={() => removeItemRow(index)} className="flex items-center gap-1 text-sm text-red-600 hover:text-red-800 font-semibold p-1"><svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>Remove Item</button></div>)}
                                 </div>
                                 {/* DESKTOP VIEW */}
-                                <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
+                                <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
                                     <CustomDropdown options={uniqueItemNames} value={selectedName} onChange={val => handleNameChange(index, val)} placeholder="Select Item" disabled={isViewOnly} onAddNew={() => setInventoryModalOpen(true)} />
                                     <div className="min-w-[8rem]">{selectedName && <CustomDropdown options={sizeOptions} value={item.size} onChange={val => handleSizeChange(index, val)} placeholder="Size" disabled={isViewOnly} searchable={false} />}</div>
                                     <div className="min-w-[8rem]">
@@ -740,6 +732,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                                         {item.size && !showMrpDropdown && <input className={inputStyle} value={item.mrp ? `₹${item.mrp}`: ''} disabled />}
                                     </div>
                                     <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
                                     <input type="number" value={item.rate} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rate', e.target.value)} placeholder="Rate" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} text-right`} disabled={isViewOnly} />
@@ -825,10 +818,16 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             <InventoryFormModal 
                 isOpen={isInventoryModalOpen}
                 onClose={() => setInventoryModalOpen(false)}
+                isFullScreen
             />
             <CustomerFormModal
                 isOpen={isCustomerModalOpen}
                 onClose={() => setCustomerModalOpen(false)}
+                isFullScreen
+            />
+             <UnitFormModal
+                isOpen={isUnitModalOpen}
+                onClose={() => setUnitModalOpen(false)}
             />
         </div>
     );

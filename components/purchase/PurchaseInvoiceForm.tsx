@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
-import { PurchaseInvoiceItem, PurchaseInvoice, ItemDiscount, Supplier, StockItem } from '../../types';
+import { PurchaseInvoiceItem, PurchaseInvoice, Customer, StockItem } from '../../types';
 import { generatePurchasePDF } from './PurchaseInvoicePDF';
 import InventoryFormModal from '../inventory/InventoryFormModal';
-import SupplierFormModal from '../manage/SupplierFormModal';
+import CustomerFormModal from '../manage/CustomerFormModal';
+import UnitFormModal from '../manage/UnitFormModal';
 import { numberToWords } from '../../services/numberToWords';
 
 
@@ -234,7 +235,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                             {uniqueItemNames.map(name => (
                                 <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
                                     <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
                                 </li>
                             ))}
                         </ul>
@@ -264,28 +265,30 @@ interface FormDiscount {
 }
 
 type FormPurchaseItem = Omit<PurchaseInvoiceItem, 'quantity' | 'purchasePrice' | 'mrp' | 'discount'> & {
+  unit: string;
   quantity: number | '';
   purchasePrice: number | '';
   mrp?: number | '';
   discount: FormDiscount;
 };
 
-const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
+const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
 
 const PurchaseInvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
-    const { suppliers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails } = useAppContext();
+    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units } = useAppContext();
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<PurchaseInvoice | null>(null);
     const [currentIndex, setCurrentIndex] = useState(-1);
     const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [isItemSheetOpen, setItemSheetOpen] = useState(false);
     const [isInventoryModalOpen, setInventoryModalOpen] = useState(false);
-    const [isSupplierModalOpen, setSupplierModalOpen] = useState(false);
+    const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
+    const [isUnitModalOpen, setUnitModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
 
-    const [supplierId, setSupplierId] = useState('');
+    const [customerId, setCustomerId] = useState('');
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [billDate, setBillDate] = useState(new Date().toISOString().split('T')[0]);
     const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
@@ -296,12 +299,12 @@ const PurchaseInvoiceForm: React.FC = () => {
       return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
     }, [stockItems]);
 
-    const selectedSupplier = useMemo(() => suppliers.find(s => s.id === supplierId), [suppliers, supplierId]);
+    const selectedLedger = useMemo(() => customers.find(s => s.id === customerId), [customers, customerId]);
 
     const isMobile = window.innerWidth < 768;
 
     const resetForm = useCallback(() => {
-        setSupplierId('');
+        setCustomerId('');
         setInvoiceNumber('');
         setBillDate(new Date().toISOString().split('T')[0]);
         setEntryDate(new Date().toISOString().split('T')[0]);
@@ -310,7 +313,7 @@ const PurchaseInvoiceForm: React.FC = () => {
 
     const populateForm = useCallback((invoice: PurchaseInvoice) => {
         setViewedInvoice(invoice);
-        setSupplierId(invoice.supplierId);
+        setCustomerId(invoice.customerId);
         setInvoiceNumber(invoice.invoiceNumber);
         setBillDate(invoice.billDate || invoice.date);
         setEntryDate(invoice.date);
@@ -372,8 +375,8 @@ const PurchaseInvoiceForm: React.FC = () => {
             totalTax += gstAmount;
         });
         
-        const supplierState = selectedSupplier?.state;
-        const isInterState = supplierState && entityDetails.state && supplierState !== entityDetails.state;
+        const ledgerState = selectedLedger?.state;
+        const isInterState = ledgerState && entityDetails.state && ledgerState !== entityDetails.state;
 
         const unroundedTotal = subTotal - totalDiscount + totalTax;
         const totalAmount = Math.round(unroundedTotal);
@@ -391,7 +394,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         }
 
         setTotals({ subTotal, totalDiscount, cgst, sgst, igst, roundingOff, totalAmount });
-    }, [items, selectedSupplier, entityDetails.state]);
+    }, [items, selectedLedger, entityDetails.state]);
 
     useEffect(() => {
         calculateTotals();
@@ -420,6 +423,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         currentItem.mrp = '';
         currentItem.purchasePrice = '';
         currentItem.stockItemId = '';
+        currentItem.unit = '';
         currentItem.gstPercentage = 18;
         setItems(newItems);
 
@@ -438,6 +442,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         if (selectedStockItem) {
             currentItem.stockItemId = selectedStockItem.id;
             currentItem.purchasePrice = selectedStockItem.rateA || '';
+            currentItem.unit = selectedStockItem.unit;
             currentItem.gstPercentage = selectedStockItem.gstPercentage ?? 18;
         }
         setItems(newItems);
@@ -463,6 +468,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         item.stockItemId = selectedStockItem.id;
         item.description = selectedStockItem.name;
         item.size = selectedStockItem.size;
+        item.unit = selectedStockItem.unit;
         item.purchasePrice = selectedStockItem.rateA || '';
         item.gstPercentage = selectedStockItem.gstPercentage ?? 18;
         item.mrp = selectedStockItem.mrp || '';
@@ -472,7 +478,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { stockItemId: '', description: '', size: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
+        setItems([...items, { stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
     };
     
     const removeItem = (index: number) => {
@@ -496,6 +502,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             stockItemId: item.stockItemId,
             description: item.description,
             size: item.size,
+            unit: item.unit,
             quantity: parseFloat(String(item.quantity)) || 0,
             purchasePrice: parseFloat(String(item.purchasePrice)) || 0,
             gstPercentage: item.gstPercentage,
@@ -507,7 +514,11 @@ const PurchaseInvoiceForm: React.FC = () => {
         }));
         
         const newPurchaseData: Omit<PurchaseInvoice, 'id'> = {
-            supplierId,
+            customerId,
+            customerName: selectedLedger?.name || 'N/A',
+            customerGstin: selectedLedger?.gstin,
+            customerAddress: selectedLedger?.address,
+            customerState: selectedLedger?.state,
             invoiceNumber,
             date: entryDate,
             billDate,
@@ -559,11 +570,11 @@ const PurchaseInvoiceForm: React.FC = () => {
     const handleShare = () => console.log('Share action triggered');
     const handlePrint = () => {
        if (viewedInvoice) {
-           const supplier = suppliers.find(s => s.id === viewedInvoice.supplierId);
-           if (supplier) {
-               generatePurchasePDF(viewedInvoice, supplier, entityDetails);
+           const ledger = customers.find(c => c.id === viewedInvoice.customerId);
+           if (ledger) {
+               generatePurchasePDF(viewedInvoice, ledger, entityDetails);
            } else {
-               showToast('Supplier details not found for PDF generation.', 'error');
+               showToast('Ledger details not found for PDF generation.', 'error');
            }
        }
     };
@@ -603,15 +614,15 @@ const PurchaseInvoiceForm: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-6 flex-grow flex flex-col">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                     <div className="md:col-span-2">
-                         <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Supplier</label>
+                         <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Ledger</label>
                          <CustomDropdown
-                            options={suppliers.map(s => ({ value: s.id, label: s.name }))}
-                            value={supplierId}
-                            onChange={setSupplierId}
-                            placeholder="Select Supplier"
+                            options={customers.map(c => ({ value: c.id, label: c.name }))}
+                            value={customerId}
+                            onChange={setCustomerId}
+                            placeholder="Select Ledger"
                             disabled={isViewOnly}
-                            onAddNew={() => setSupplierModalOpen(true)}
-                            addNewLabel="Create New Supplier"
+                            onAddNew={() => setCustomerModalOpen(true)}
+                            addNewLabel="Create New Ledger"
                         />
                     </div>
                     <div>
@@ -631,11 +642,12 @@ const PurchaseInvoiceForm: React.FC = () => {
                 <div className="space-y-4">
                     <h2 className="text-lg font-semibold text-gray-800">Items</h2>
                     {/* DESKTOP HEADERS */}
-                     <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
+                     <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
                         <div>Item</div>
                         <div className="text-center">Size</div>
                         <div className="text-center">MRP</div>
                         <div className="text-center">Qty</div>
+                        <div className="text-center">Unit</div>
                         <div className="text-center">Price</div>
                         <div className="text-center">Disc %</div>
                         <div className="text-center">Disc ₹</div>
@@ -677,29 +689,34 @@ const PurchaseInvoiceForm: React.FC = () => {
                                     </div>
                                     <div className="grid grid-cols-3 gap-3">
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
+                                        <div>
+                                          <label className="text-sm font-medium text-gray-700 block mb-1">Unit</label>
+                                          <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
+                                        </div>
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Price</label><input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">MRP</label><input type="number" value={item.mrp || ''} onFocus={onFocusSelect} className={`${inputStyle} text-right`} disabled={true} /></div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
-                                            <div className="flex">
-                                                <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} rounded-r-none text-right`} disabled={isViewOnly} />
-                                                <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} rounded-l-none border-l-0 text-right`} disabled={isViewOnly} />
-                                            </div>
-                                        </div>
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Total</label><div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">₹{lineTotal.toFixed(2)}</div></div>
+                                      <div><label className="text-sm font-medium text-gray-700 block mb-1">MRP</label><input type="number" value={item.mrp || ''} onFocus={onFocusSelect} className={`${inputStyle} text-right`} disabled={true} /></div>
+                                      <div>
+                                          <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
+                                          <div className="flex">
+                                              <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} rounded-r-none text-right`} disabled={isViewOnly} />
+                                              <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} rounded-l-none border-l-0 text-right`} disabled={isViewOnly} />
+                                          </div>
+                                      </div>
                                     </div>
+                                    <div><label className="text-sm font-medium text-gray-700 block mb-1">Total</label><div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">₹{lineTotal.toFixed(2)}</div></div>
                                     {!isViewOnly && (<div className="flex justify-end border-t pt-2 mt-2"><button type="button" onClick={() => removeItem(index)} className="flex items-center gap-1 text-sm text-red-600 hover:text-red-800 font-semibold p-1"><svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>Remove Item</button></div>)}
                                 </div>
                                 
                                 {/* DESKTOP VIEW */}
-                                <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
+                                <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
                                     <CustomDropdown options={uniqueItemNames} value={selectedName} onChange={val => handleNameChange(index, val)} placeholder="Select Item" disabled={isViewOnly} onAddNew={() => setInventoryModalOpen(true)} />
                                     <div className="min-w-[8rem]">{selectedName && <CustomDropdown options={sizeOptions} value={item.size} onChange={val => handleSizeChange(index, val)} placeholder="Size" disabled={isViewOnly} searchable={false} />}</div>
                                     <div className="min-w-[8rem]">{item.size && showMrpDropdown && <CustomDropdown options={mrpOptions} value={String(item.mrp)} onChange={val => handleMrpChange(index, item.size, parseFloat(val))} placeholder="MRP" disabled={isViewOnly} searchable={false} />}
                                     {item.size && !showMrpDropdown && <input className={inputStyle} value={item.mrp ? `₹${item.mrp}`: ''} disabled />}</div>
                                     <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
                                     <input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} placeholder="Price" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} text-right`} disabled={isViewOnly} />
@@ -788,9 +805,14 @@ const PurchaseInvoiceForm: React.FC = () => {
                 isOpen={isInventoryModalOpen}
                 onClose={() => setInventoryModalOpen(false)}
             />
-            <SupplierFormModal
-                isOpen={isSupplierModalOpen}
-                onClose={() => setSupplierModalOpen(false)}
+            <CustomerFormModal
+                isOpen={isCustomerModalOpen}
+                onClose={() => setCustomerModalOpen(false)}
+                isFullScreen
+            />
+            <UnitFormModal
+                isOpen={isUnitModalOpen}
+                onClose={() => setUnitModalOpen(false)}
             />
         </div>
     );

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { StockItem, Customer, Invoice, PurchaseInvoice, Supplier, EntityDetails } from '../types';
+import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails } from '../types';
 import { db } from '../services/firebase';
 
 // Since firebase is loaded from a script, declare the type for the global variable.
@@ -21,11 +21,13 @@ interface ToastState {
 interface AppContextType {
   stockItems: StockItem[];
   customers: Customer[];
-  suppliers: Supplier[];
   invoices: Invoice[];
   purchaseInvoices: PurchaseInvoice[];
   stockGroups: string[];
   stockCategories: string[];
+  units: string[];
+  stations: string[];
+  customerGroups: string[];
   entityDetails: EntityDetails;
   userName: string;
   nextInvoiceNumber: string;
@@ -38,8 +40,10 @@ interface AppContextType {
   deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
   addStockGroup: (group: string) => Promise<void>;
   addStockCategory: (category: string) => Promise<void>;
+  addUnit: (unit: string) => Promise<void>;
+  addStation: (station: string) => Promise<void>;
+  addCustomerGroup: (group: string) => Promise<void>;
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
-  addSupplier: (supplier: Omit<Supplier, 'id'>) => Promise<void>;
   updateEntityDetails: (details: EntityDetails) => Promise<void>;
   setUserName: (name: string) => void;
   toast: ToastState;
@@ -61,11 +65,13 @@ const defaultEntityDetails: EntityDetails = {
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>([]);
   const [stockGroups, setStockGroups] = useState<string[]>([]);
   const [stockCategories, setStockCategories] = useState<string[]>([]);
+  const [units, setUnits] = useState<string[]>([]);
+  const [stations, setStations] = useState<string[]>([]);
+  const [customerGroups, setCustomerGroups] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
   const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
@@ -96,7 +102,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const paths: { path: string, setter: React.Dispatch<any> }[] = [
         { path: 'stockItems', setter: setStockItems },
         { path: 'customers', setter: setCustomers },
-        { path: 'suppliers', setter: setSuppliers },
         { path: 'invoices', setter: setInvoices },
         { path: 'purchaseInvoices', setter: setPurchaseInvoices },
     ];
@@ -116,12 +121,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             setEntityDetails(settings.entityDetails || defaultEntityDetails);
             setStockGroups(settings.stockGroups || []);
             setStockCategories(settings.stockCategories || []);
+            setUnits(settings.units || []);
+            setStations(settings.stations || []);
+            setCustomerGroups(settings.customerGroups || []);
         } else {
              // If no settings exist, create with default
             settingsRef.set({ 
                 entityDetails: defaultEntityDetails,
                 stockGroups: ['Plywood', 'Laminates', 'Hardware'],
-                stockCategories: ['Commercial', 'Waterproof', 'Decorative']
+                stockCategories: ['Commercial', 'Waterproof', 'Decorative'],
+                units: ['Pcs', 'Box', 'Sq.Ft.'],
+                stations: ['Mapusa', 'Panjim', 'Margao'],
+                customerGroups: ['Sundry Debtors', 'Sundry Creditors']
             });
         }
     });
@@ -289,12 +300,41 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const addCustomer = async (customer: Omit<Customer, 'id'>) => {
-    await db.ref('customers').push(customer);
+  const addUnit = async (unit: string) => {
+     if (unit && !units.includes(unit)) {
+       const ref = db.ref('settings/units');
+       await ref.transaction(currentUnits => {
+           if (currentUnits === null) return [unit];
+           if (!currentUnits.includes(unit)) currentUnits.push(unit);
+           return currentUnits;
+       });
+    }
+  };
+  
+  const addStation = async (station: string) => {
+     if (station && !stations.includes(station)) {
+       const ref = db.ref('settings/stations');
+       await ref.transaction(currentStations => {
+           if (currentStations === null) return [station];
+           if (!currentStations.includes(station)) currentStations.push(station);
+           return currentStations;
+       });
+    }
   };
 
-  const addSupplier = async (supplier: Omit<Supplier, 'id'>) => {
-    await db.ref('suppliers').push(supplier);
+  const addCustomerGroup = async (group: string) => {
+     if (group && !customerGroups.includes(group)) {
+       const ref = db.ref('settings/customerGroups');
+       await ref.transaction(currentGroups => {
+           if (currentGroups === null) return [group];
+           if (!currentGroups.includes(group)) currentGroups.push(group);
+           return currentGroups;
+       });
+    }
+  };
+
+  const addCustomer = async (customer: Omit<Customer, 'id'>) => {
+    await db.ref('customers').push(customer);
   };
 
   const updateEntityDetails = async (details: EntityDetails) => {
@@ -311,10 +351,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }
 
   const contextValue = {
-    stockItems, customers, suppliers, invoices, purchaseInvoices, stockGroups, stockCategories,
+    stockItems, customers, invoices, purchaseInvoices, stockGroups, stockCategories, units, stations, customerGroups,
     entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, 
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockGroup,
-    addStockCategory, addCustomer, addSupplier, updateEntityDetails, setUserName,
+    addStockCategory, addUnit, addStation, addCustomerGroup, addCustomer, updateEntityDetails, setUserName,
     toast, showToast, hideToast,
   };
 

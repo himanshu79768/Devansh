@@ -27,8 +27,7 @@ const SalesOverviewPage: React.FC = () => {
             Invoicing
           </h2>
           <div className="flex flex-col">
-            <NavLink to="/sales/cash-invoice">Cash Invoice</NavLink>
-            <NavLink to="/sales/credit-invoice">Credit Invoice</NavLink>
+            <NavLink to="/sales/create-invoice">Create Invoice</NavLink>
             <NavLink to="/sales/invoices">All Invoices</NavLink>
             <NavLink to="/sales/credit-notes">Credit Notes</NavLink>
           </div>

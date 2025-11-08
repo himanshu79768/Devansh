@@ -19,7 +19,7 @@ const PurchaseOverviewPage: React.FC = () => {
   const purchaseLinks = NAV_LINKS.find(link => link.name === 'Purchases')?.subLinks || [];
   
   const purchasingLinks = purchaseLinks.filter(l => ['Add Invoice', 'Purchase Book', 'Debit Notes'].includes(l.name));
-  const supplierLinks = purchaseLinks.filter(l => ['Supplier Statement', 'Suppliers', 'Add Suppliers'].includes(l.name));
+  const ledgerLinks = purchaseLinks.filter(l => ['Ledger Statement', 'Ledger Book', 'Add Ledger'].includes(l.name));
 
   return (
     <div className="max-w-md min-h-full">
@@ -40,10 +40,10 @@ const PurchaseOverviewPage: React.FC = () => {
 
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-gray-800 mb-2">
-            Suppliers
+            Ledgers
           </h2>
           <div className="flex flex-col">
-            {supplierLinks.map(link => (
+            {ledgerLinks.map(link => (
                 <NavLink key={link.path} to={link.path}>{link.name}</NavLink>
             ))}
           </div>

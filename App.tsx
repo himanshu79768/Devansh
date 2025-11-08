@@ -41,8 +41,7 @@ const AnimatedRoutes: React.FC = () => {
         
         {/* Sales Routes */}
         <Route path="/sales" element={<SalesOverviewPage />} />
-        <Route path="/sales/cash-invoice" element={<InvoiceForm invoiceType="cash" />} />
-        <Route path="/sales/credit-invoice" element={<InvoiceForm invoiceType="credit" />} />
+        <Route path="/sales/create-invoice" element={<InvoiceForm />} />
         <Route path="/sales/invoice/view/:id" element={<InvoiceForm />} />
         <Route path="/sales/invoices" element={<PlaceholderPage title="Invoices" />} />
         <Route path="/sales/credit-notes" element={<PlaceholderPage title="Credit Notes" />} />
@@ -56,10 +55,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/purchases/invoice/view/:id" element={<PurchaseInvoiceForm />} />
         <Route path="/purchases/purchase-book" element={<PlaceholderPage title="Purchase Book" />} />
         <Route path="/purchases/debit-notes" element={<PlaceholderPage title="Debit Notes" />} />
-        <Route path="/purchases/supplier-statement" element={<PlaceholderPage title="Supplier Statement" />} />
-        <Route path="/purchases/suppliers" element={<ManagementPage />} />
-        <Route path="/purchases/add-supplier" element={<ManagementPage />} />
-
+        
         {/* Inventory Routes */}
         <Route path="/inventory" element={<InventoryOverviewPage />} />
         <Route path="/inventory/stock-status" element={<InventoryPage />} />
@@ -84,10 +80,13 @@ const AnimatedRoutes: React.FC = () => {
 
         {/* Old route redirects for bookmark compatibility */}
         <Route path="/purchase" element={<Navigate to="/purchases/add-invoice" replace />} />
-        <Route path="/billing/cash" element={<Navigate to="/sales/cash-invoice" replace />} />
-        <Route path="/billing/credit" element={<Navigate to="/sales/credit-invoice" replace />} />
+        <Route path="/billing/cash" element={<Navigate to="/sales/create-invoice" replace />} />
+        <Route path="/billing/credit" element={<Navigate to="/sales/create-invoice" replace />} />
         <Route path="/ledgers" element={<Navigate to="/sales/ledger-book" replace />} />
         <Route path="/manage" element={<Navigate to="/sales/add-ledger" replace />} />
+        <Route path="/purchases/suppliers" element={<Navigate to="/sales/ledger-book" replace />} />
+        <Route path="/purchases/add-supplier" element={<Navigate to="/sales/add-ledger" replace />} />
+        <Route path="/purchases/supplier-statement" element={<Navigate to="/sales/ledger-statement" replace />} />
       </Routes>
     </div>
   );

@@ -12,7 +12,7 @@ const InfoCard: React.FC<{ value: number | string; label: string; bgStyle: React
 
 
 const Dashboard: React.FC = () => {
-    const { invoices, stockItems, customers, suppliers, purchaseInvoices } = useAppContext();
+    const { invoices, stockItems, customers, purchaseInvoices } = useAppContext();
     
     const recentActivities = useMemo(() => {
         const salesActivities = invoices.map(inv => ({
@@ -26,7 +26,7 @@ const Dashboard: React.FC = () => {
         const purchaseActivities = purchaseInvoices.map(pInv => ({
             id: pInv.id,
             type: 'Purchase' as const,
-            partyName: suppliers.find(s => s.id === pInv.supplierId)?.name || 'Unknown Supplier',
+            partyName: pInv.customerName || 'Unknown Ledger',
             amount: pInv.totalAmount,
             date: pInv.date,
         }));
@@ -38,7 +38,7 @@ const Dashboard: React.FC = () => {
                 return b.id.localeCompare(a.id); // Secondary sort for stability
             })
             .slice(0, 5);
-    }, [invoices, purchaseInvoices, suppliers]);
+    }, [invoices, purchaseInvoices, customers]);
 
 
     const todaysSales = useMemo(() => {
@@ -59,8 +59,8 @@ const Dashboard: React.FC = () => {
     );
 
     const totalParties = useMemo(() => 
-        customers.length + suppliers.length, 
-        [customers, suppliers]
+        customers.length, 
+        [customers]
     );
 
     const cardBgStyle = {
@@ -117,7 +117,7 @@ const Dashboard: React.FC = () => {
                     <Link to="#" className="group flex items-center text-sm font-semibold text-[#154712] hover:underline">
                         See Details
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 ml-1 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7-7" />
                         </svg>
                     </Link>
                 </div>

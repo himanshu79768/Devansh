@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Supplier } from '../../types';
+// FIX: The 'Supplier' type does not exist. The 'Customer' type is used for both customers and suppliers.
+import { Customer } from '../../types';
 import { useAppContext } from '../../context/AppContext';
 import { INDIAN_STATES } from '../../constants';
 
 interface SupplierFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  supplier?: Supplier;
+  // FIX: Changed type from 'Supplier' to 'Customer'.
+  supplier?: Customer;
 }
 
-const initialFormState: Omit<Supplier, 'id'> = {
+// FIX: Changed type from 'Supplier' to 'Customer'.
+const initialFormState: Omit<Customer, 'id'> = {
   name: '',
   gstin: '',
   address: '',
@@ -18,12 +21,14 @@ const initialFormState: Omit<Supplier, 'id'> = {
 };
 
 const SupplierFormModal: React.FC<SupplierFormModalProps> = ({ isOpen, onClose, supplier }) => {
-    const { addSupplier } = useAppContext();
-    const [formState, setFormState] = useState<Omit<Supplier, 'id'>>(initialFormState);
+    // FIX: 'addSupplier' does not exist in AppContext. Using 'addCustomer' instead.
+    const { addCustomer } = useAppContext();
+    const [formState, setFormState] = useState<Omit<Customer, 'id'>>(initialFormState);
 
     useEffect(() => {
         if (supplier && isOpen) {
-            setFormState(supplier);
+            const { id, ...rest } = supplier;
+            setFormState(rest);
         } else {
             setFormState(initialFormState);
         }
@@ -37,7 +42,8 @@ const SupplierFormModal: React.FC<SupplierFormModalProps> = ({ isOpen, onClose, 
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        addSupplier(formState);
+        // FIX: Using 'addCustomer' to save the new supplier/ledger.
+        addCustomer(formState);
         onClose();
         setFormState(initialFormState); // Reset form
     };

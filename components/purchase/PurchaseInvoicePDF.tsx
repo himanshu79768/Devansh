@@ -1,9 +1,9 @@
-import { PurchaseInvoice, Supplier, EntityDetails } from '../../types';
+import { PurchaseInvoice, Customer, EntityDetails } from '../../types';
 import { numberToWords } from '../../services/numberToWords';
 
 declare const jspdf: any;
 
-export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier, entityDetails: EntityDetails) => {
+export const generatePurchasePDF = (invoice: PurchaseInvoice, ledger: Customer, entityDetails: EntityDetails) => {
     const { jsPDF } = jspdf;
     const doc = new jsPDF();
     const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
@@ -36,19 +36,19 @@ export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier
     doc.setLineWidth(0.5);
     doc.line(20, 45, pageWidth - 20, 45);
 
-    // Bill From Section (Supplier)
+    // Bill From Section (Ledger)
     doc.setFont("helvetica", "bold");
     doc.setTextColor(headingColor);
     doc.text("Bill From:", 20, 55);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(textColor);
-    doc.text(supplier.name, 20, 61);
-    if(supplier.address) {
-        const addressLines = doc.splitTextToSize(supplier.address, 80);
+    doc.text(ledger.name, 20, 61);
+    if(ledger.address) {
+        const addressLines = doc.splitTextToSize(ledger.address, 80);
         doc.text(addressLines, 20, 67);
     }
-    if (supplier.gstin) {
-        doc.text(`GSTIN: ${supplier.gstin}`, 20, 85);
+    if (ledger.gstin) {
+        doc.text(`GSTIN: ${ledger.gstin}`, 20, 85);
     }
     
     // Invoice Details Section
