@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StockItem } from '../../types';
 import { useAppContext } from '../../context/AppContext';
 
@@ -8,6 +8,17 @@ interface InventoryFormModalProps {
   item?: StockItem;
   isFullScreen?: boolean;
 }
+
+// HSN Codes are now a simple list, managed in component state to allow additions.
+const HSN_CODES = ['4407', '4412', '4418', '3920', '8302'];
+
+const TAX_SLABS = [
+    { value: 0, label: '0%' },
+    { value: 5, label: '5%' },
+    { value: 12, label: '12%' },
+    { value: 18, label: '18%' },
+    { value: 28, label: '28%' },
+];
 
 const initialFormState: Omit<StockItem, 'id'> = {
   name: '',
@@ -19,42 +30,174 @@ const initialFormState: Omit<StockItem, 'id'> = {
   rateA: 0,
   rateB: 0,
   rateC: 0,
-  hsnCode: '',
+  hsnCode: HSN_CODES[0],
   gstPercentage: 18,
   quantity: 0,
+  purchaseRate: 0,
+  volumeDiscount: 0,
+  purchaseDiscount: 0,
 };
 
-// FIX: Renamed prop 'list' to 'options' to avoid conflict with the standard HTML 'list' attribute on input elements.
-const DatalistInputField = ({ options, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { options: string[] }) => {
-    const dataListId = `${props.name}-list`;
+// --- Custom UI Dropdown Component (copied from other forms for consistency) ---
+interface DropdownOption {
+  value: string | number;
+  label: string;
+}
+
+interface CustomDropdownProps {
+  options: DropdownOption[];
+  value: string | number;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  disabled?: boolean;
+  searchable?: boolean;
+  onAddNew?: () => void;
+  addNewLabel?: string;
+}
+
+const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New" }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const selectedOption = options.find(opt => opt.value === value);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+        setSearchTerm('');
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+  
+  const filteredOptions = searchable 
+    ? options.filter(option => (option.label || '').toLowerCase().includes(searchTerm.toLowerCase()))
+    : options;
+
+  const handleSelect = (optionValue: string | number) => {
+    onChange(String(optionValue));
+    setIsOpen(false);
+    setSearchTerm('');
+  };
+
+  return (
+    <div className={`relative ${className}`} ref={dropdownRef}>
+      <div
+        className={`w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg flex justify-between items-center ${disabled ? 'cursor-not-allowed bg-gray-200' : 'cursor-pointer'}`}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+      >
+        <span className={selectedOption ? 'text-gray-900' : 'text-gray-500'}>
+          {selectedOption ? selectedOption.label : placeholder || 'Select...'}
+        </span>
+        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </div>
+
+      <div className={`absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg flex flex-col max-h-64 transition-all duration-200 ease-out origin-top ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
+          {searchable && (
+            <div className="p-2 border-b border-gray-200">
+              <input
+                type="text"
+                placeholder="Search..."
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          )}
+          <ul className="flex-1 overflow-y-auto">
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map(option => (
+                <li
+                  key={option.value}
+                  className={`px-4 py-2 cursor-pointer hover:bg-blue-50 text-gray-900 ${value === option.value ? 'bg-blue-100' : ''}`}
+                  onMouseDown={(e) => { e.preventDefault(); handleSelect(option.value); }}
+                >
+                  {option.label}
+                </li>
+              ))
+            ) : (
+              <li className="px-4 py-2 text-gray-500">No options found</li>
+            )}
+          </ul>
+          {onAddNew && (
+            <div className="border-t border-gray-200">
+              <div
+                className="px-4 py-2 cursor-pointer text-blue-600 font-semibold hover:bg-blue-50 text-sm"
+                onMouseDown={(e) => { e.preventDefault(); onAddNew(); setIsOpen(false); }}
+              >
+                + {addNewLabel}
+              </div>
+            </div>
+          )}
+        </div>
+    </div>
+  );
+};
+
+// --- Simple Modal for adding new dropdown items ---
+const AddNewModal: React.FC<{
+    isOpen: boolean; onClose: () => void; onSave: (value: string) => void; title: string;
+}> = ({ isOpen, onClose, onSave, title }) => {
+    const [value, setValue] = useState('');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (value.trim()) {
+            onSave(value.trim());
+            setValue('');
+            onClose();
+        }
+    };
+
+    if (!isOpen) return null;
+
     return (
-        <div>
-            <input 
-                {...props} 
-                list={dataListId}
-                className="w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-            />
-            <datalist id={dataListId}>
-                {options.map(option => <option key={option} value={option} />)}
-            </datalist>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
+            <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+                <h2 className="text-xl font-bold text-gray-900 mb-4">{title}</h2>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <input value={value} onChange={e => setValue(e.target.value)} className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" autoFocus required />
+                    <div className="flex justify-end gap-3 pt-2">
+                        <button type="button" onClick={onClose} className="px-4 py-2 bg-gray-200 font-semibold rounded-lg">Cancel</button>
+                        <button type="submit" className="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg">Save</button>
+                    </div>
+                </form>
+            </div>
         </div>
     );
 };
 
+
 const InputField = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <input 
         {...props} 
-        className="w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+        className="w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-200" 
     />
 );
 
 const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose, item, isFullScreen = false }) => {
-  const [formData, setFormData] = useState(initialFormState);
-  const { addStockItem, updateStockItem, stockGroups, stockCategories, units, addStockGroup, addStockCategory, addUnit } = useAppContext();
+  const [formData, setFormData] = useState<Omit<StockItem, 'id'>>(initialFormState);
+  const { addStockItem, updateStockItem, stockGroups, units, addStockGroup, addUnit } = useAppContext();
+
+  // Local state for dynamic HSN codes
+  const [localHsnCodes, setLocalHsnCodes] = useState<string[]>(HSN_CODES);
+  const [isUnitModalOpen, setUnitModalOpen] = useState(false);
+  const [isGroupModalOpen, setGroupModalOpen] = useState(false);
+  const [isHsnModalOpen, setHsnModalOpen] = useState(false);
 
   useEffect(() => {
     if (item) {
-      setFormData(item);
+      setFormData({ ...initialFormState, ...item });
+      // Ensure the item's HSN code is in the list for editing
+      if (item.hsnCode && !localHsnCodes.includes(item.hsnCode)) {
+        setLocalHsnCodes(prev => [...prev, item.hsnCode]);
+      }
     } else {
       setFormData(initialFormState);
     }
@@ -62,27 +205,63 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type } = e.target;
-    setFormData(prev => ({ ...prev, [name]: type === 'number' ? parseFloat(value) || 0 : value }));
+    let processedValue: string | number = value;
+    if (type === 'number') {
+        processedValue = parseFloat(value) || 0;
+    }
+    setFormData(prev => ({ ...prev, [name]: processedValue }));
+  };
+
+  const handleSelectChange = (name: keyof StockItem, value: string) => {
+    let processedValue: string | number = value;
+    if (name === 'gstPercentage') {
+        processedValue = parseFloat(value) || 0;
+    }
+    setFormData(prev => ({ ...prev, [name]: processedValue }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Automatically add new group/category/unit if they don't exist
-    addStockGroup(formData.stockGroup);
-    addStockCategory(formData.stockCategory);
-    addUnit(formData.unit);
+    const itemToSave = { ...formData };
 
     if (item) {
-      updateStockItem(formData as StockItem);
+      updateStockItem({ ...item, ...itemToSave });
     } else {
-      addStockItem(formData);
+      addStockItem(itemToSave);
     }
     onClose();
   };
+  
+  const handleAddNew = (type: 'unit' | 'group' | 'hsn') => {
+      if (type === 'unit') setUnitModalOpen(true);
+      if (type === 'group') setGroupModalOpen(true);
+      if (type === 'hsn') setHsnModalOpen(true);
+  };
+  
+  const handleSaveNew = (type: 'unit' | 'group' | 'hsn', value: string) => {
+      if (type === 'unit') {
+          addUnit(value);
+          handleSelectChange('unit', value);
+      }
+      if (type === 'group') {
+          addStockGroup(value);
+          handleSelectChange('stockGroup', value);
+      }
+      if (type === 'hsn') {
+          if (!localHsnCodes.includes(value)) {
+              setLocalHsnCodes(prev => [...prev, value]);
+          }
+          handleSelectChange('hsnCode', value);
+      }
+  };
+
 
   if (!isOpen) return null;
-
+  
+  const unitOptions: DropdownOption[] = units.map(u => ({ value: u, label: u }));
+  const stockGroupOptions: DropdownOption[] = stockGroups.map(g => ({ value: g, label: g }));
+  const hsnCodeOptions: DropdownOption[] = localHsnCodes.map(h => ({ value: h, label: h }));
+  
   const formContent = (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
       {isFullScreen && (
@@ -91,7 +270,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
           </button>
           <h2 className="text-xl font-bold text-gray-900">{item ? 'Edit Item' : 'Add New Item'}</h2>
-          <div className="w-10"></div> {/* Spacer */}
+          <div className="w-10"></div>
         </header>
       )}
 
@@ -99,55 +278,79 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
         {!isFullScreen && (
             <h2 className="text-2xl font-bold text-gray-900 mb-6">{item ? 'Edit Item' : 'Add New Item'}</h2>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <label htmlFor="itemName" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Item Name</label>
-            <InputField id="itemName" name="name" value={formData.name} onChange={handleChange} placeholder="e.g., Century Plywood" required />
-          </div>
-          <div>
-            <label htmlFor="itemSize" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Size / Dimensions</label>
-            <InputField id="itemSize" name="size" value={formData.size} onChange={handleChange} placeholder="e.g., 8x4 ft" />
-          </div>
-          <div>
-            <label htmlFor="unit" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Unit</label>
-            <DatalistInputField id="unit" options={units} name="unit" value={formData.unit} onChange={handleChange} placeholder="e.g., Pcs" required />
-          </div>
-            <div>
-            <label htmlFor="stockGroup" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Group</label>
-            <DatalistInputField id="stockGroup" options={stockGroups} name="stockGroup" value={formData.stockGroup} onChange={handleChange} placeholder="e.g., Plywood" />
-          </div>
-          <div>
-            <label htmlFor="stockCategory" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Category</label>
-            <DatalistInputField id="stockCategory" options={stockCategories} name="stockCategory" value={formData.stockCategory} onChange={handleChange} placeholder="e.g., Commercial" />
-          </div>
-          <div>
-            <label htmlFor="hsnCode" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">HSN Code</label>
-            <InputField id="hsnCode" name="hsnCode" value={formData.hsnCode} onChange={handleChange} placeholder="e.g., 4412" />
-          </div>
-          <div>
-            <label htmlFor="gstPercentage" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">GST %</label>
-            <InputField id="gstPercentage" name="gstPercentage" type="number" value={formData.gstPercentage} onChange={handleChange} placeholder="e.g., 18" />
-          </div>
-          <div>
-            <label htmlFor="quantity" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Current Stock Quantity</label>
-            <InputField id="quantity" name="quantity" type="number" value={formData.quantity} onChange={handleChange} placeholder="e.g., 50" />
-          </div>
-          <div>
-            <label htmlFor="mrp" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">MRP</label>
-            <InputField id="mrp" name="mrp" type="number" value={formData.mrp} onChange={handleChange} placeholder="e.g., 1200" />
-          </div>
-          <div>
-            <label htmlFor="rateA" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Rate A</label>
-            <InputField id="rateA" name="rateA" type="number" value={formData.rateA} onChange={handleChange} placeholder="e.g., 1050" />
-          </div>
-          <div>
-            <label htmlFor="rateB" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Rate B</label>
-            <InputField id="rateB" name="rateB" type="number" value={formData.rateB} onChange={handleChange} placeholder="e.g., 1000" />
-          </div>
-          <div>
-            <label htmlFor="rateC" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Rate C</label>
-            <InputField id="rateC" name="rateC" type="number" value={formData.rateC} onChange={handleChange} placeholder="e.g., 950" />
-          </div>
+        {/* Adhering to the user's specified layout */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-4">
+            <div className="md:col-span-12">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Name</label>
+                <InputField name="name" value={formData.name} onChange={handleChange} placeholder="e.g., Century Plywood" required />
+            </div>
+            {/* Line 1 */}
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Size</label>
+                <InputField name="size" value={formData.size} onChange={handleChange} placeholder="e.g., 8x4 ft" />
+            </div>
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Unit</label>
+                <CustomDropdown options={unitOptions} value={formData.unit} onChange={(val) => handleSelectChange('unit', val)} placeholder="Select Unit" searchable={false} onAddNew={() => handleAddNew('unit')} />
+            </div>
+            {/* Line 2 */}
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Group</label>
+                <CustomDropdown options={stockGroupOptions} value={formData.stockGroup} onChange={(val) => handleSelectChange('stockGroup', val)} placeholder="Select Group" searchable={false} onAddNew={() => handleAddNew('group')} />
+            </div>
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">HSN</label>
+                <CustomDropdown options={hsnCodeOptions} value={formData.hsnCode} onChange={(val) => handleSelectChange('hsnCode', val)} placeholder="Select HSN" searchable={false} onAddNew={() => handleAddNew('hsn')} />
+            </div>
+            {/* Line 3 */}
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Tax Slab</label>
+                <CustomDropdown options={TAX_SLABS} value={formData.gstPercentage} onChange={(val) => handleSelectChange('gstPercentage', val)} searchable={false} />
+            </div>
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">MRP</label>
+                <InputField name="mrp" type="number" value={formData.mrp} onChange={handleChange} placeholder="e.g., 1200" />
+            </div>
+            {/* Line 4 */}
+            <div className="md:col-span-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">SGST</label>
+                <InputField value={`${(formData.gstPercentage / 2).toFixed(2)}%`} readOnly disabled />
+            </div>
+            <div className="md:col-span-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">CGST</label>
+                <InputField value={`${(formData.gstPercentage / 2).toFixed(2)}%`} readOnly disabled />
+            </div>
+            <div className="md:col-span-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">IGST</label>
+                <InputField value={`${(formData.gstPercentage).toFixed(2)}%`} readOnly disabled />
+            </div>
+            {/* Line 5 */}
+            <div className="md:col-span-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">P.RATE</label>
+                <InputField name="purchaseRate" type="number" value={formData.purchaseRate} onChange={handleChange} placeholder="0.00" />
+            </div>
+            <div className="md:col-span-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">RATE A</label>
+                <InputField name="rateA" type="number" value={formData.rateA} onChange={handleChange} placeholder="0.00" />
+            </div>
+            <div className="md:col-span-4">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">RATE B</label>
+                <InputField name="rateB" type="number" value={formData.rateB} onChange={handleChange} placeholder="0.00" />
+            </div>
+            {/* Line 6 */}
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Volume Disc.</label>
+                <InputField name="volumeDiscount" type="number" value={formData.volumeDiscount} onChange={handleChange} placeholder="0%" />
+            </div>
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">PURC. DISC</label>
+                <InputField name="purchaseDiscount" type="number" value={formData.purchaseDiscount} onChange={handleChange} placeholder="0%" />
+            </div>
+            {/* Last Line */}
+            <div className="md:col-span-6">
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Current Stock</label>
+                <InputField name="quantity" type="number" value={formData.quantity} onChange={handleChange} placeholder="e.g., 50" />
+            </div>
         </div>
       </div>
       
@@ -160,16 +363,22 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
 
   if (isFullScreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-white flex flex-col animate-fade-in-up">
+      <div className="fixed inset-0 z-40 bg-white flex flex-col animate-fade-in-up">
         {formContent}
+        <AddNewModal isOpen={isUnitModalOpen} onClose={() => setUnitModalOpen(false)} onSave={(v) => handleSaveNew('unit', v)} title="Add New Unit" />
+        <AddNewModal isOpen={isGroupModalOpen} onClose={() => setGroupModalOpen(false)} onSave={(v) => handleSaveNew('group', v)} title="Add New Stock Group" />
+        <AddNewModal isOpen={isHsnModalOpen} onClose={() => setHsnModalOpen(false)} onSave={(v) => handleSaveNew('hsn', v)} title="Add New HSN Code" />
       </div>
     );
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
         {formContent}
+        <AddNewModal isOpen={isUnitModalOpen} onClose={() => setUnitModalOpen(false)} onSave={(v) => handleSaveNew('unit', v)} title="Add New Unit" />
+        <AddNewModal isOpen={isGroupModalOpen} onClose={() => setGroupModalOpen(false)} onSave={(v) => handleSaveNew('group', v)} title="Add New Stock Group" />
+        <AddNewModal isOpen={isHsnModalOpen} onClose={() => setHsnModalOpen(false)} onSave={(v) => handleSaveNew('hsn', v)} title="Add New HSN Code" />
       </div>
     </div>
   );

@@ -15,6 +15,9 @@ export interface StockItem {
   gstPercentage: number;
   supplierId?: string;
   quantity: number;
+  purchaseRate?: number;
+  volumeDiscount?: number;
+  purchaseDiscount?: number;
 }
 
 export interface Customer {
