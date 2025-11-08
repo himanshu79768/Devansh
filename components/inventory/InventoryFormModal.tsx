@@ -10,7 +10,11 @@ interface InventoryFormModalProps {
 }
 
 // HSN Codes are now a simple list, managed in component state to allow additions.
-const HSN_CODES = ['4407', '4412', '4418', '3920', '8302'];
+const HSN_CODES = [
+    '4401', '4402', '4403', '4404', '4405', '4406', '4407', '4408', '4409', 
+    '4410', '4411', '4412', '4413', '4414', '4415', '4416', '4417', '4418', 
+    '4419', '4420', '4421'
+];
 
 const TAX_SLABS = [
     { value: 0, label: '0%' },

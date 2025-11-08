@@ -804,6 +804,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             <InventoryFormModal 
                 isOpen={isInventoryModalOpen}
                 onClose={() => setInventoryModalOpen(false)}
+                isFullScreen
             />
             <CustomerFormModal
                 isOpen={isCustomerModalOpen}

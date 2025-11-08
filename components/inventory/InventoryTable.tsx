@@ -5,9 +5,10 @@ import { StockItem } from '../../types';
 interface InventoryTableProps {
   items: StockItem[];
   onEdit: (item: StockItem) => void;
+  onRowClick: (item: StockItem) => void;
 }
 
-const InventoryTable: React.FC<InventoryTableProps> = ({ items, onEdit }) => {
+const InventoryTable: React.FC<InventoryTableProps> = ({ items, onEdit, onRowClick }) => {
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full bg-white">
@@ -24,7 +25,7 @@ const InventoryTable: React.FC<InventoryTableProps> = ({ items, onEdit }) => {
         </thead>
         <tbody className="divide-y divide-gray-200">
           {items.map((item) => (
-            <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+            <tr key={item.id} onClick={() => onRowClick(item)} className="hover:bg-gray-50 transition-colors cursor-pointer">
               <td className="py-4 px-4 whitespace-nowrap">
                 <div className="font-medium text-gray-900">{item.name}</div>
                 <div className="text-sm text-gray-500">{item.stockCategory}</div>
@@ -36,7 +37,10 @@ const InventoryTable: React.FC<InventoryTableProps> = ({ items, onEdit }) => {
               <td className="py-4 px-4 whitespace-nowrap text-right text-gray-700">₹{(item.mrp || 0).toFixed(2)}</td>
               <td className="py-4 px-4 whitespace-nowrap text-center">
                 <button 
-                  onClick={() => onEdit(item)}
+                  onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(item);
+                  }}
                   className="text-blue-600 hover:text-blue-800 font-semibold"
                 >
                   Edit

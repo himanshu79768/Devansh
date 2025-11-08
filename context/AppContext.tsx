@@ -130,7 +130,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 entityDetails: defaultEntityDetails,
                 stockGroups: ['Plywood', 'Laminates', 'Hardware'],
                 stockCategories: ['Commercial', 'Waterproof', 'Decorative'],
-                units: ['Pcs', 'Box', 'Sq.Ft.'],
+                units: ['CFT', 'CBM', 'MTR', 'PCS', 'NOS'],
                 stations: ['Mapusa', 'Panjim', 'Margao'],
                 customerGroups: ['Sundry Debtors', 'Sundry Creditors']
             });

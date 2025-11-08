@@ -1,14 +1,18 @@
+
 import React, { useState, useMemo } from 'react';
 import InventoryTable from './InventoryTable';
 import { useAppContext } from '../../context/AppContext';
 import InventoryFormModal from './InventoryFormModal';
 import { StockItem } from '../../types';
+import ItemActionModal from './ItemActionModal';
 
 const InventoryPage: React.FC = () => {
     const { stockItems } = useAppContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [isModalOpen, setModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<StockItem | undefined>(undefined);
+    const [isActionModalOpen, setActionModalOpen] = useState(false);
+    const [selectedItem, setSelectedItem] = useState<StockItem | null>(null);
     
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (event.target.files && event.target.files[0]) {
@@ -22,6 +26,11 @@ const InventoryPage: React.FC = () => {
         setEditingItem(item);
         setModalOpen(true);
     }
+
+    const handleRowClick = (item: StockItem) => {
+        setSelectedItem(item);
+        setActionModalOpen(true);
+    };
     
     const handleAddNew = () => {
         setEditingItem(undefined);
@@ -62,12 +71,19 @@ const InventoryPage: React.FC = () => {
                 </div>
             </div>
 
-            <InventoryTable items={filteredItems} onEdit={handleEdit} />
+            <InventoryTable items={filteredItems} onEdit={handleEdit} onRowClick={handleRowClick} />
             
             <InventoryFormModal
                 isOpen={isModalOpen}
                 onClose={() => setModalOpen(false)}
                 item={editingItem}
+                isFullScreen
+            />
+
+            <ItemActionModal 
+                isOpen={isActionModalOpen}
+                onClose={() => setActionModalOpen(false)}
+                item={selectedItem}
             />
         </div>
     );
