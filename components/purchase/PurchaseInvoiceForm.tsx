@@ -249,7 +249,7 @@ type FormPurchaseItem = Omit<PurchaseInvoiceItem, 'quantity' | 'purchasePrice' |
   discount: FormDiscount;
 };
 
-const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
+const getInitialItemsState = (): FormPurchaseItem[] => ([{ stockItemId: '', description: '', size: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
 
 const PurchaseInvoiceForm: React.FC = () => {
     const navigate = useNavigate();
@@ -266,7 +266,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [supplierId, setSupplierId] = useState('');
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-    const [items, setItems] = useState<FormPurchaseItem[]>(initialItemsState);
+    const [items, setItems] = useState<FormPurchaseItem[]>(getInitialItemsState());
     const [total, setTotal] = useState(0);
 
     const isMobile = window.innerWidth < 768;
@@ -275,7 +275,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         setSupplierId('');
         setInvoiceNumber('');
         setDate(new Date().toISOString().split('T')[0]);
-        setItems(initialItemsState);
+        setItems(getInitialItemsState());
     }, []);
 
     const populateForm = useCallback((invoice: PurchaseInvoice) => {
@@ -391,14 +391,18 @@ const PurchaseInvoiceForm: React.FC = () => {
     };
 
     const handleDiscountChange = (index: number, field: 'value' | 'type', value: any) => {
-        const newItems = [...items];
-        const currentItem = newItems[index];
-        if (field === 'type') {
-            currentItem.discount.type = currentItem.discount.type === 'percentage' ? 'amount' : 'percentage';
-        } else {
-            currentItem.discount.value = value;
-        }
-        setItems(newItems);
+        setItems(currentItems => currentItems.map((item, i) => {
+            if (i !== index) {
+                return item;
+            }
+            const newDiscount = { ...item.discount };
+            if (field === 'type') {
+                newDiscount.type = newDiscount.type === 'percentage' ? 'amount' : 'percentage';
+            } else {
+                newDiscount.value = value;
+            }
+            return { ...item, discount: newDiscount };
+        }));
     };
 
     const addItem = () => {

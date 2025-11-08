@@ -213,7 +213,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                             {uniqueItemNames.map(name => (
                                 <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
                                     <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
                                 </li>
                             ))}
                         </ul>
@@ -253,7 +253,7 @@ type FormInvoiceItem = Omit<InvoiceItem, 'quantity' | 'rate' | 'mrp' | 'discount
   discount: FormDiscount;
 };
 
-const initialItemsState: FormInvoiceItem[] = [{ stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
+const getInitialItemsState = (): FormInvoiceItem[] => ([{ stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
 
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceType }) => {
     const navigate = useNavigate();
@@ -279,7 +279,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const [gstFetched, setGstFetched] = useState(false);
     const [saveNewCustomer, setSaveNewCustomer] = useState(false);
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-    const [items, setItems] = useState<FormInvoiceItem[]>(initialItemsState);
+    const [items, setItems] = useState<FormInvoiceItem[]>(getInitialItemsState());
     const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, totalAmount: 0 });
     const [currentInvoiceType, setCurrentInvoiceType] = useState(initialInvoiceType);
 
@@ -297,7 +297,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         setGstFetched(false);
         setSaveNewCustomer(false);
         setDate(new Date().toISOString().split('T')[0]);
-        setItems(initialItemsState);
+        setItems(getInitialItemsState());
     }, [nextInvoiceNumber, currentInvoiceType]);
 
     const populateForm = useCallback((invoice: Invoice) => {
@@ -306,7 +306,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
       setInvoiceNumber(invoice.invoiceNumber);
       setCustomerId(invoice.customerId);
       setCustomerName(invoice.customerName);
+      // FIX: The Invoice type has `customerGstin`, not `gstin`.
       setCustomerGstin(invoice.customerGstin || '');
+      // FIX: The Invoice type has `customerAddress`, not `address`.
       setCustomerAddress(invoice.customerAddress || '');
       setDate(invoice.date);
       setItems(invoice.items.map(item => ({...item, quantity: item.quantity, rate: item.rate, mrp: item.mrp, discount: {...item.discount, value: item.discount.value } })));
@@ -487,14 +489,18 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     };
 
     const handleDiscountChange = (index: number, field: 'value' | 'type', value: any) => {
-        const newItems = [...items];
-        const currentItem = newItems[index];
-        if (field === 'type') {
-            currentItem.discount.type = currentItem.discount.type === 'percentage' ? 'amount' : 'percentage';
-        } else {
-            currentItem.discount.value = value;
-        }
-        setItems(newItems);
+        setItems(currentItems => currentItems.map((item, i) => {
+            if (i !== index) {
+                return item;
+            }
+            const newDiscount = { ...item.discount };
+            if (field === 'type') {
+                newDiscount.type = newDiscount.type === 'percentage' ? 'amount' : 'percentage';
+            } else {
+                newDiscount.value = value;
+            }
+            return { ...item, discount: newDiscount };
+        }));
     };
 
     const addItemRow = () => setItems([...items, { stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
