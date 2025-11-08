@@ -69,17 +69,13 @@ export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier
     // Items Table
     const tableColumn = ["#", "Item Description", "HSN", "Qty", "Price", "Discount", "Amount"];
     const tableRows: any[][] = [];
-    let subTotal = 0;
-    let totalGst = 0;
 
     invoice.items.forEach((item, index) => {
         const grossAmount = item.quantity * item.purchasePrice;
-        subTotal += grossAmount;
         const discountAmount = item.discount.type === 'percentage'
             ? grossAmount * (item.discount.value / 100)
             : item.discount.value;
         const taxableAmount = grossAmount - discountAmount;
-        totalGst += taxableAmount * (item.gstPercentage / 100);
 
         const discountDisplay = item.discount.type === 'percentage'
             ? `${item.discount.value}%`
@@ -137,11 +133,18 @@ export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier
     };
 
     let currentY = finalY + 10;
-    drawTotalLine(currentY, "Subtotal:", `₹${subTotal.toFixed(2)}`);
+    drawTotalLine(currentY, "Subtotal:", `₹${(invoice.subTotal || 0).toFixed(2)}`);
     currentY += 6;
     drawTotalLine(currentY, "Discount:", `- ₹${invoice.totalDiscount.toFixed(2)}`);
     currentY += 6;
-    drawTotalLine(currentY, "GST:", `₹${totalGst.toFixed(2)}`);
+    
+    if (invoice.igst > 0) {
+        drawTotalLine(currentY, "IGST:", `₹${invoice.igst.toFixed(2)}`);
+    } else {
+        drawTotalLine(currentY, "CGST:", `₹${invoice.cgst.toFixed(2)}`);
+        currentY += 6;
+        drawTotalLine(currentY, "SGST:", `₹${invoice.sgst.toFixed(2)}`);
+    }
     
     currentY += 4;
     doc.setLineWidth(0.2);

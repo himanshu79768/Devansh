@@ -6,6 +6,7 @@ import { generateInvoicePDF } from './InvoicePDF';
 import { numberToWords } from '../../services/numberToWords';
 import InventoryFormModal from '../inventory/InventoryFormModal';
 import CustomerFormModal from '../manage/CustomerFormModal';
+import { INDIAN_STATES } from '../../constants';
 
 // A custom, searchable dropdown component to replace native selects.
 interface DropdownOption {
@@ -277,7 +278,7 @@ const initialItemsState: FormInvoiceItem[] = [{ stockItemId: '', description: ''
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceType }) => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
-    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice } = useAppContext();
+    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails } = useAppContext();
     
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<Invoice | null>(null);
@@ -294,16 +295,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const [customerName, setCustomerName] = useState('');
     const [customerGstin, setCustomerGstin] = useState('');
     const [customerAddress, setCustomerAddress] = useState('');
+    const [customerState, setCustomerState] = useState('');
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
     const [items, setItems] = useState<FormInvoiceItem[]>(initialItemsState);
-    const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, totalAmount: 0 });
+    const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, igst: 0, roundingOff: 0, totalAmount: 0 });
     const [currentInvoiceType, setCurrentInvoiceType] = useState(initialInvoiceType);
 
+    const isInterState = customerState && customerState !== entityDetails.state;
     const isMobile = window.innerWidth < 768;
     
     const uniqueItemNames = useMemo(() => {
         return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
     }, [stockItems]);
+
+    const stateOptions = useMemo(() => INDIAN_STATES.map(s => ({ value: s, label: s })), []);
 
     const resetForm = useCallback(() => {
         setInvoiceNumber(nextInvoiceNumber);
@@ -312,9 +317,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         setCustomerName(currentInvoiceType === 'cash' ? 'Cash' : '');
         setCustomerGstin('');
         setCustomerAddress('');
+        setCustomerState(currentInvoiceType === 'cash' ? 'Goa (GA)' : entityDetails.state);
         setDate(new Date().toISOString().split('T')[0]);
         setItems(initialItemsState);
-    }, [nextInvoiceNumber, currentInvoiceType]);
+    }, [nextInvoiceNumber, currentInvoiceType, entityDetails.state]);
 
     const populateForm = useCallback((invoice: Invoice) => {
       setViewedInvoice(invoice);
@@ -324,9 +330,22 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
       setCustomerName(invoice.customerName);
       setCustomerGstin(invoice.customerGstin || '');
       setCustomerAddress(invoice.customerAddress || '');
+      const customerForInvoice = customers.find(c => c.id === invoice.customerId);
+      
+      let stateForInvoice = customerForInvoice?.state || entityDetails.state;
+      if (!customerForInvoice && invoice.igst > 0) {
+        // This is a cash invoice that was inter-state. We don't know the original state.
+        // Pick any state different from the entity's to trigger IGST calculation.
+        const otherState = INDIAN_STATES.find(s => s !== entityDetails.state);
+        if (otherState) {
+          stateForInvoice = otherState;
+        }
+      }
+      setCustomerState(stateForInvoice);
+      
       setDate(invoice.date);
       setItems(invoice.items.map(item => ({...item, quantity: item.quantity, rate: item.rate, mrp: item.mrp, discount: {...item.discount, value: item.discount.value } })));
-    }, []);
+    }, [customers, entityDetails.state]);
 
     useEffect(() => {
         if (id) {
@@ -384,19 +403,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             setCustomerName(customer.name);
             setCustomerGstin(customer.gstin || '');
             setCustomerAddress(customer.address || '');
+            setCustomerState(customer.state || entityDetails.state);
         } else {
             setCustomerId('');
             setCustomerName(currentInvoiceType === 'cash' ? 'Cash' : '');
             setCustomerGstin('');
             setCustomerAddress('');
+            setCustomerState(entityDetails.state);
         }
     };
     
-    const calculateTotals = useCallback(() => {
+    useEffect(() => {
         let subTotal = 0;
         let totalDiscount = 0;
-        let cgst = 0;
-        let sgst = 0;
+        let totalTax = 0;
 
         items.forEach(item => {
             const quantity = parseFloat(String(item.quantity)) || 0;
@@ -409,21 +429,31 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                 : discountValue;
             
             const taxableAmount = grossAmount - discountAmount;
-            const gstAmount = taxableAmount * (item.gstPercentage / 100);
+            totalTax += taxableAmount * (item.gstPercentage / 100);
 
             subTotal += grossAmount;
             totalDiscount += discountAmount;
-            cgst += gstAmount / 2;
-            sgst += gstAmount / 2;
         });
 
-        const totalAmount = subTotal - totalDiscount + cgst + sgst;
-        setTotals({ subTotal, totalDiscount, cgst, sgst, totalAmount });
-    }, [items]);
+        const isInterStateTax = customerState && customerState !== entityDetails.state;
+        
+        const unroundedTotal = subTotal - totalDiscount + totalTax;
+        const totalAmount = Math.round(unroundedTotal);
+        const roundingOff = totalAmount - unroundedTotal;
 
-    useEffect(() => {
-        calculateTotals();
-    }, [items, calculateTotals]);
+        let cgst = 0;
+        let sgst = 0;
+        let igst = 0;
+
+        if (isInterStateTax) {
+            igst = totalTax;
+        } else {
+            cgst = totalTax / 2;
+            sgst = totalTax / 2;
+        }
+
+        setTotals({ subTotal, totalDiscount, cgst, sgst, igst, roundingOff, totalAmount });
+    }, [items, customerState, entityDetails.state]);
     
     const handleItemFieldChange = (index: number, field: keyof FormInvoiceItem, value: any) => {
         const newItems = items.map((item, i) => {
@@ -538,7 +568,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             },
         }));
         
-        const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: currentInvoiceType!, customerId, customerName, customerGstin, customerAddress, items: finalItems, ...totals, igst: 0, };
+        const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: currentInvoiceType!, customerId, customerName, customerGstin, customerAddress, items: finalItems, ...totals };
         
         const savedInvoice = await addInvoice(invoiceData);
 
@@ -621,7 +651,18 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                                 />
                                 <textarea value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} placeholder="Address" rows={2} className={inputStyle} readOnly={!!customerId || isViewOnly} disabled={isViewOnly}></textarea>
                             </>
-                         ) : (<input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Customer Name" required className={inputStyle} disabled={isViewOnly} />)}
+                         ) : (
+                           <div className="grid grid-cols-2 gap-4">
+                             <input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Customer Name" required className={inputStyle} disabled={isViewOnly} />
+                              <CustomDropdown
+                                options={stateOptions}
+                                value={customerState}
+                                onChange={setCustomerState}
+                                placeholder="Select State"
+                                disabled={isViewOnly}
+                              />
+                           </div>
+                         )}
                     </div>
                     <div className="space-y-4">
                          <h2 className="font-semibold text-gray-700">Invoice Details</h2><div><input id="invoiceNumber" type="text" value={invoiceNumber} onChange={handleInvoiceNumberChange} required className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`} disabled={isViewOnly}/>{invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}</div><input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} disabled={isViewOnly} />
@@ -714,7 +755,21 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                 <div className="flex-grow"></div>
                 
                 <div className="pt-4 border-t">
-                    <div className="flex justify-end"><div className="w-full max-w-sm space-y-2 text-gray-700"><div className="flex justify-between"><span>Subtotal</span><span className="font-medium">₹{totals.subTotal.toFixed(2)}</span></div><div className="flex justify-between"><span>Discount</span><span className="font-medium text-green-600">- ₹{totals.totalDiscount.toFixed(2)}</span></div><div className="flex justify-between"><span>CGST</span><span className="font-medium">₹{totals.cgst.toFixed(2)}</span></div><div className="flex justify-between"><span>SGST</span><span className="font-medium">₹{totals.sgst.toFixed(2)}</span></div><div className="flex justify-between pt-2 border-t font-bold text-lg text-gray-900"><span>Total Amount</span><span>₹{totals.totalAmount.toFixed(2)}</span></div><div className="text-right text-sm text-gray-500 pt-1">({numberToWords(totals.totalAmount || 0)} Only)</div></div></div>
+                    <div className="flex justify-end"><div className="w-full max-w-sm space-y-2 text-gray-700">
+                        <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">₹{totals.subTotal.toFixed(2)}</span></div>
+                        <div className="flex justify-between"><span>Discount</span><span className="font-medium text-green-600">- ₹{totals.totalDiscount.toFixed(2)}</span></div>
+                        {isInterState ? (
+                            <div className="flex justify-between"><span>IGST</span><span className="font-medium">₹{totals.igst.toFixed(2)}</span></div>
+                        ) : (
+                            <>
+                                <div className="flex justify-between"><span>CGST</span><span className="font-medium">₹{totals.cgst.toFixed(2)}</span></div>
+                                <div className="flex justify-between"><span>SGST</span><span className="font-medium">₹{totals.sgst.toFixed(2)}</span></div>
+                            </>
+                        )}
+                        <div className="flex justify-between"><span>Rounding Off</span><span className="font-medium">₹{totals.roundingOff.toFixed(2)}</span></div>
+                        <div className="flex justify-between pt-2 border-t font-bold text-lg text-gray-900"><span>Total Amount</span><span>₹{totals.totalAmount.toFixed(2)}</span></div>
+                        <div className="text-right text-sm text-gray-500 pt-1">({numberToWords(totals.totalAmount || 0)} Only)</div>
+                    </div></div>
                     {mode !== 'view' && (
                         <div className={`mt-4 flex items-center gap-4 ${mode === 'create' ? 'justify-end' : 'justify-between'}`}>
                             {mode === 'edit' && (

@@ -290,11 +290,13 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [billDate, setBillDate] = useState(new Date().toISOString().split('T')[0]);
     const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
     const [items, setItems] = useState<FormPurchaseItem[]>(initialItemsState);
-    const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, tax: 0, totalAmount: 0 });
+    const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, igst: 0, roundingOff: 0, totalAmount: 0 });
     
     const uniqueItemNames = useMemo(() => {
       return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
     }, [stockItems]);
+
+    const selectedSupplier = useMemo(() => suppliers.find(s => s.id === supplierId), [suppliers, supplierId]);
 
     const isMobile = window.innerWidth < 768;
 
@@ -369,10 +371,27 @@ const PurchaseInvoiceForm: React.FC = () => {
             totalDiscount += discountAmount;
             totalTax += gstAmount;
         });
+        
+        const supplierState = selectedSupplier?.state;
+        const isInterState = supplierState && entityDetails.state && supplierState !== entityDetails.state;
 
-        const totalAmount = subTotal - totalDiscount + totalTax;
-        setTotals({ subTotal, totalDiscount, tax: totalTax, totalAmount });
-    }, [items]);
+        const unroundedTotal = subTotal - totalDiscount + totalTax;
+        const totalAmount = Math.round(unroundedTotal);
+        const roundingOff = totalAmount - unroundedTotal;
+
+        let cgst = 0;
+        let sgst = 0;
+        let igst = 0;
+        
+        if (isInterState) {
+            igst = totalTax;
+        } else {
+            cgst = totalTax / 2;
+            sgst = totalTax / 2;
+        }
+
+        setTotals({ subTotal, totalDiscount, cgst, sgst, igst, roundingOff, totalAmount });
+    }, [items, selectedSupplier, entityDetails.state]);
 
     useEffect(() => {
         calculateTotals();
@@ -493,7 +512,12 @@ const PurchaseInvoiceForm: React.FC = () => {
             date: entryDate,
             billDate,
             items: finalItems,
+            subTotal: totals.subTotal,
             totalDiscount: totals.totalDiscount,
+            cgst: totals.cgst,
+            sgst: totals.sgst,
+            igst: totals.igst,
+            roundingOff: totals.roundingOff,
             totalAmount: totals.totalAmount
         };
 
@@ -695,7 +719,15 @@ const PurchaseInvoiceForm: React.FC = () => {
                         <div className="w-full max-w-sm space-y-2 text-gray-700">
                             <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">₹{totals.subTotal.toFixed(2)}</span></div>
                             <div className="flex justify-between"><span>Discount</span><span className="font-medium text-green-600">- ₹{totals.totalDiscount.toFixed(2)}</span></div>
-                            <div className="flex justify-between"><span>Tax (GST)</span><span className="font-medium">₹{totals.tax.toFixed(2)}</span></div>
+                            {totals.igst > 0 ? (
+                                <div className="flex justify-between"><span>IGST</span><span className="font-medium">₹{totals.igst.toFixed(2)}</span></div>
+                            ) : (
+                                <>
+                                    <div className="flex justify-between"><span>CGST</span><span className="font-medium">₹{totals.cgst.toFixed(2)}</span></div>
+                                    <div className="flex justify-between"><span>SGST</span><span className="font-medium">₹{totals.sgst.toFixed(2)}</span></div>
+                                </>
+                            )}
+                            <div className="flex justify-between"><span>Rounding Off</span><span className="font-medium">₹{totals.roundingOff.toFixed(2)}</span></div>
                             <div className="flex justify-between pt-2 border-t font-bold text-lg text-gray-900"><span>Total Amount</span><span>₹{totals.totalAmount.toFixed(2)}</span></div>
                              <div className="text-right text-sm text-gray-500 pt-1">({numberToWords(totals.totalAmount || 0)} Only)</div>
                         </div>

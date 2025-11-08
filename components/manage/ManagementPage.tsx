@@ -1,7 +1,7 @@
-
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { Customer, Supplier } from '../../types';
+import { INDIAN_STATES } from '../../constants';
 
 type Tab = 'customers' | 'suppliers' | 'groups' | 'categories';
 
@@ -10,19 +10,27 @@ const buttonStyle = "w-full px-4 py-2 bg-blue-600 text-white font-semibold round
 
 // --- Reusable Form and List Components ---
 
+const StateDropdown: React.FC<{ value: string, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void, disabled?: boolean }> = ({ value, onChange, disabled }) => (
+    <select name="state" value={value} onChange={onChange} className={inputStyle} disabled={disabled}>
+        {INDIAN_STATES.map(state => <option key={state} value={state}>{state}</option>)}
+    </select>
+);
+
+
 const CustomerForm: React.FC = () => {
     const { addCustomer } = useAppContext();
-    const [formState, setFormState] = useState<Omit<Customer, 'id'>>({ name: '', gstin: '', address: '', stateCode: '', openingBalance: 0 });
+    const [formState, setFormState] = useState<Omit<Customer, 'id'>>({ name: '', gstin: '', address: '', state: 'Goa (GA)', openingBalance: 0 });
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value, type } = e.target;
-        setFormState(prev => ({ ...prev, [name]: type === 'number' ? parseFloat(value) || 0 : value }));
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        const isNumberInput = e.target.nodeName === 'INPUT' && (e.target as HTMLInputElement).type === 'number';
+        setFormState(prev => ({ ...prev, [name]: isNumberInput ? parseFloat(value) || 0 : value }));
     };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         addCustomer(formState);
-        setFormState({ name: '', gstin: '', address: '', stateCode: '', openingBalance: 0 }); // Reset form
+        setFormState({ name: '', gstin: '', address: '', state: 'Goa (GA)', openingBalance: 0 }); // Reset form
     };
 
     async function fetchGST(gstin: string) {
@@ -76,6 +84,7 @@ const CustomerForm: React.FC = () => {
               }}
             />
             <textarea name="address" value={formState.address} onChange={handleChange} placeholder="Address" className={inputStyle} rows={2}></textarea>
+            <StateDropdown value={formState.state || 'Goa (GA)'} onChange={handleChange} />
             <input name="openingBalance" type="number" value={formState.openingBalance} onChange={handleChange} placeholder="Opening Balance" className={inputStyle} />
             <button type="submit" className={buttonStyle}>Save Customer</button>
         </form>
@@ -84,17 +93,18 @@ const CustomerForm: React.FC = () => {
 
 const SupplierForm: React.FC = () => {
     const { addSupplier } = useAppContext();
-    const [formState, setFormState] = useState<Omit<Supplier, 'id'>>({ name: '', gstin: '', address: '', openingBalance: 0 });
+    const [formState, setFormState] = useState<Omit<Supplier, 'id'>>({ name: '', gstin: '', address: '', state: 'Goa (GA)', openingBalance: 0 });
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const { name, value, type } = e.target;
-        setFormState(prev => ({ ...prev, [name]: type === 'number' ? parseFloat(value) || 0 : value }));
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        const isNumberInput = e.target.nodeName === 'INPUT' && (e.target as HTMLInputElement).type === 'number';
+        setFormState(prev => ({ ...prev, [name]: isNumberInput ? parseFloat(value) || 0 : value }));
     };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         addSupplier(formState);
-        setFormState({ name: '', gstin: '', address: '', openingBalance: 0 });
+        setFormState({ name: '', gstin: '', address: '', state: 'Goa (GA)', openingBalance: 0 });
     };
 
     return (
@@ -103,6 +113,7 @@ const SupplierForm: React.FC = () => {
             <input name="name" value={formState.name} onChange={handleChange} placeholder="Supplier Name" className={inputStyle} required />
             <input name="gstin" value={formState.gstin} onChange={handleChange} placeholder="GSTIN (Optional)" className={inputStyle} />
             <textarea name="address" value={formState.address} onChange={handleChange} placeholder="Address" className={inputStyle} rows={2}></textarea>
+            <StateDropdown value={formState.state || 'Goa (GA)'} onChange={handleChange} />
             <input name="openingBalance" type="number" value={formState.openingBalance} onChange={handleChange} placeholder="Opening Balance" className={inputStyle} />
             <button type="submit" className={buttonStyle}>Save Supplier</button>
         </form>

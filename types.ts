@@ -21,6 +21,7 @@ export interface Supplier {
   name: string;
   gstin?: string;
   address?: string;
+  state?: string;
   openingBalance: number;
 }
 
@@ -29,7 +30,7 @@ export interface Customer {
   name: string;
   gstin?: string;
   address?: string;
-  stateCode?: string;
+  state?: string;
   openingBalance: number;
 }
 
@@ -66,6 +67,7 @@ export interface Invoice {
   cgst: number;
   sgst: number;
   igst: number; // For inter-state transactions
+  roundingOff: number;
   totalAmount: number;
 }
 
@@ -87,7 +89,12 @@ export interface PurchaseInvoice {
   billDate?: string; // Supplier's Bill Date
   supplierId: string;
   items: PurchaseInvoiceItem[];
+  subTotal: number;
   totalDiscount: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  roundingOff: number;
   totalAmount: number;
 }
 
@@ -113,4 +120,5 @@ export interface EntityDetails {
   gstin: string;
   phone: string;
   email: string;
+  state: string;
 }

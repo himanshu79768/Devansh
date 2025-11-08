@@ -55,6 +55,7 @@ const defaultEntityDetails: EntityDetails = {
   gstin: "",
   phone: "+919216153546",
   email: "gayatritimbers@gmail.com",
+  state: "Goa (GA)",
 };
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
