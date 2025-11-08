@@ -279,75 +279,75 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
             <h2 className="text-2xl font-bold text-gray-900 mb-6">{item ? 'Edit Item' : 'Add New Item'}</h2>
         )}
         {/* Adhering to the user's specified layout */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-4">
-            <div className="md:col-span-12">
+        <div className="grid grid-cols-12 gap-x-4 gap-y-4">
+            <div className="col-span-12">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Name</label>
                 <InputField name="name" value={formData.name} onChange={handleChange} placeholder="e.g., Century Plywood" required />
             </div>
             {/* Line 1 */}
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Size</label>
                 <InputField name="size" value={formData.size} onChange={handleChange} placeholder="e.g., 8x4 ft" />
             </div>
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Unit</label>
                 <CustomDropdown options={unitOptions} value={formData.unit} onChange={(val) => handleSelectChange('unit', val)} placeholder="Select Unit" searchable={false} onAddNew={() => handleAddNew('unit')} />
             </div>
             {/* Line 2 */}
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Group</label>
                 <CustomDropdown options={stockGroupOptions} value={formData.stockGroup} onChange={(val) => handleSelectChange('stockGroup', val)} placeholder="Select Group" searchable={false} onAddNew={() => handleAddNew('group')} />
             </div>
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">HSN</label>
                 <CustomDropdown options={hsnCodeOptions} value={formData.hsnCode} onChange={(val) => handleSelectChange('hsnCode', val)} placeholder="Select HSN" searchable={false} onAddNew={() => handleAddNew('hsn')} />
             </div>
             {/* Line 3 */}
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Tax Slab</label>
                 <CustomDropdown options={TAX_SLABS} value={formData.gstPercentage} onChange={(val) => handleSelectChange('gstPercentage', val)} searchable={false} />
             </div>
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">MRP</label>
                 <InputField name="mrp" type="number" value={formData.mrp} onChange={handleChange} placeholder="e.g., 1200" />
             </div>
             {/* Line 4 */}
-            <div className="md:col-span-4">
+            <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">SGST</label>
                 <InputField value={`${(formData.gstPercentage / 2).toFixed(2)}%`} readOnly disabled />
             </div>
-            <div className="md:col-span-4">
+            <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">CGST</label>
                 <InputField value={`${(formData.gstPercentage / 2).toFixed(2)}%`} readOnly disabled />
             </div>
-            <div className="md:col-span-4">
+            <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">IGST</label>
                 <InputField value={`${(formData.gstPercentage).toFixed(2)}%`} readOnly disabled />
             </div>
             {/* Line 5 */}
-            <div className="md:col-span-4">
+            <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">P.RATE</label>
                 <InputField name="purchaseRate" type="number" value={formData.purchaseRate} onChange={handleChange} placeholder="0.00" />
             </div>
-            <div className="md:col-span-4">
+            <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">RATE A</label>
                 <InputField name="rateA" type="number" value={formData.rateA} onChange={handleChange} placeholder="0.00" />
             </div>
-            <div className="md:col-span-4">
+            <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">RATE B</label>
                 <InputField name="rateB" type="number" value={formData.rateB} onChange={handleChange} placeholder="0.00" />
             </div>
             {/* Line 6 */}
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Volume Disc.</label>
                 <InputField name="volumeDiscount" type="number" value={formData.volumeDiscount} onChange={handleChange} placeholder="0%" />
             </div>
-            <div className="md:col-span-6">
+            <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">PURC. DISC</label>
                 <InputField name="purchaseDiscount" type="number" value={formData.purchaseDiscount} onChange={handleChange} placeholder="0%" />
             </div>
             {/* Last Line */}
-            <div className="md:col-span-6">
+            <div className="col-span-12">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Current Stock</label>
                 <InputField name="quantity" type="number" value={formData.quantity} onChange={handleChange} placeholder="e.g., 50" />
             </div>
