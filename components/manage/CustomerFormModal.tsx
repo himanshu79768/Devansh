@@ -197,13 +197,13 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                   
-                  <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-[1fr_3fr] items-center gap-2">
-                      <label htmlFor="name" className="text-sm font-semibold text-gray-700">Name</label>
+                  <div className="md:col-span-2">
+                      <label htmlFor="name" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Name</label>
                       <input id="name" name="name" value={formState.name} onChange={handleChange} className={inputStyle} required autoFocus />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="station" className="text-sm font-semibold text-gray-700">Station</label>
+                  <div>
+                      <label htmlFor="station" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Station</label>
                       <CustomDropdown
                           options={stationOptions}
                           value={formState.station || ''}
@@ -215,8 +215,8 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
                       />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="group" className="text-sm font-semibold text-gray-700">Group</label>
+                  <div>
+                      <label htmlFor="group" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Group</label>
                       <CustomDropdown
                           options={groupOptions}
                           value={formState.group || ''}
@@ -228,62 +228,59 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
                       />
                   </div>
                   
-                   <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="openingBalance" className="text-sm font-semibold text-gray-700">Opening Balance</label>
-                      <input id="openingBalance" name="openingBalance" type="number" value={formState.openingBalance} onChange={handleChange} className={inputStyle} placeholder="0.00" />
-                  </div>
-                  
-                  <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-[1fr_3fr] items-start gap-2">
-                      <label htmlFor="address" className="text-sm font-semibold text-gray-700 pt-2">Address</label>
+                  <div className="md:col-span-2">
+                      <label htmlFor="address" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Address</label>
                       <textarea id="address" name="address" value={formState.address} onChange={handleChange} className={inputStyle} rows={2}></textarea>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="pincode" className="text-sm font-semibold text-gray-700">Pincode</label>
+                  <div>
+                      <label htmlFor="pincode" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Pincode</label>
                       <input id="pincode" name="pincode" value={formState.pincode} onChange={handleChange} className={inputStyle} />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="email" className="text-sm font-semibold text-gray-700">Email</label>
-                      <input id="email" name="email" type="email" value={formState.email} onChange={handleChange} className={inputStyle} />
-                  </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="fax" className="text-sm font-semibold text-gray-700">Fax</label>
+                  <div>
+                      <label htmlFor="fax" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Fax</label>
                       <input id="fax" name="fax" value={formState.fax} onChange={handleChange} className={inputStyle} />
                   </div>
-
-                  <div className="md:col-span-2">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-                          <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                             <label htmlFor="telephone" className="text-sm font-semibold text-gray-700">Teleph. No.</label>
-                             <input id="telephone" name="telephone" value={formState.telephone} onChange={handleChange} className={inputStyle} />
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                              <label htmlFor="mobile" className="text-sm font-semibold text-gray-700">Mobile No.</label>
-                              <input id="mobile" name="mobile" value={formState.mobile} onChange={handleChange} className={inputStyle} />
-                          </div>
-                      </div>
+                  
+                  <div>
+                     <label htmlFor="telephone" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Teleph. No.</label>
+                     <input id="telephone" name="telephone" value={formState.telephone} onChange={handleChange} className={inputStyle} />
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="gstin" className="text-sm font-semibold text-gray-700">GSTIN</label>
+                  <div>
+                      <label htmlFor="mobile" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Mobile No.</label>
+                      <input id="mobile" name="mobile" value={formState.mobile} onChange={handleChange} className={inputStyle} />
+                  </div>
+                  
+                  <div>
+                      <label htmlFor="gstin" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">GSTIN</label>
                       <input id="gstin" name="gstin" value={formState.gstin} onChange={handleChange} className={inputStyle} />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="pan" className="text-sm font-semibold text-gray-700">PAN</label>
+                  <div>
+                      <label htmlFor="pan" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">PAN</label>
                       <input id="pan" name="pan" value={formState.pan} onChange={handleChange} className={inputStyle} />
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] items-center gap-2">
-                      <label htmlFor="state" className="text-sm font-semibold text-gray-700">State</label>
+                  <div>
+                      <label htmlFor="state" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">State</label>
                       <CustomDropdown
                           options={stateOptions}
                           value={formState.state || ''}
                           onChange={value => setFormState(prev => ({...prev, state: value}))}
                           placeholder="Select State"
                       />
+                  </div>
+
+                  <div>
+                      <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Email</label>
+                      <input id="email" name="email" type="email" value={formState.email} onChange={handleChange} className={inputStyle} />
+                  </div>
+
+                  <div className="md:col-span-2">
+                      <label htmlFor="openingBalance" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Opening Balance</label>
+                      <input id="openingBalance" name="openingBalance" type="number" value={formState.openingBalance} onChange={handleChange} className={inputStyle} placeholder="0.00" />
                   </div>
               </div>
           </div>
