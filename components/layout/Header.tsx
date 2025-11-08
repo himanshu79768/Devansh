@@ -32,7 +32,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
 
   return (
     <>
-      <header className="flex items-center justify-between px-4 md:px-6 h-20 bg-white flex-shrink-0 border-b border-gray-200">
+      <header className="flex items-center justify-between px-4 md:px-6 h-20 bg-white flex-shrink-0">
         
         {/* Left side: Hamburger on mobile, empty space on desktop for balance */}
         <div className="lg:flex-1 flex justify-start">

@@ -223,7 +223,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                     transform: isOpen ? `translateY(${dragOffset}px)` : 'translateY(100%)',
                 }}
             >
-                <div className="flex-shrink-0 p-4 border-b">
+                <div className="flex-shrink-0 p-4">
                     <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
                 </div>
 
@@ -244,7 +244,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                     </div>
 
                     <div className={`absolute inset-0 transition-transform duration-300 ease-in-out flex flex-col ${view === 'variants' ? 'translate-x-0' : 'translate-x-full'}`}>
-                        <div className="flex-shrink-0 p-4 border-b flex items-center"><button onClick={() => setView('list')} className="p-2 -ml-2 text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button><h3 className="font-bold text-lg text-center flex-1">{selectedItemName}</h3></div>
+                        <div className="flex-shrink-0 p-4 flex items-center"><button onClick={() => setView('list')} className="p-2 -ml-2 text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button><h3 className="font-bold text-lg text-center flex-1">{selectedItemName}</h3></div>
                         <div className="flex-1 overflow-y-auto">
                             <table className="w-full text-sm text-left"><thead className="sticky top-0 bg-gray-50"><tr><th className="px-4 py-2">Size</th><th className="px-4 py-2 text-right">Stock</th><th className="px-4 py-2 text-right">Rate</th><th className="px-4 py-2 text-right">MRP</th></tr></thead>
                                 <tbody>{variants.map(variant => (<tr key={variant.id} onClick={() => { onSelectItem(variant); handleClose(); }} className="border-b hover:bg-gray-50 cursor-pointer"><td className="px-4 py-3 font-semibold">{variant.size}</td><td className="px-4 py-3 text-right">{variant.quantity}</td><td className="px-4 py-3 text-right">₹{variant.rateA.toFixed(2)}</td><td className="px-4 py-3 text-right">₹{variant.mrp?.toFixed(2)}</td></tr>))}</tbody>
