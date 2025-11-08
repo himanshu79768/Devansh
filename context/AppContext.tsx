@@ -34,6 +34,7 @@ interface AppContextType {
   isInvoiceNumberTaken: (invNo: string) => boolean;
   addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
+  deleteStockItemsByName: (name: string) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
   addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<Invoice>;
   deleteInvoice: (invoiceId: string) => Promise<void>;
@@ -192,6 +193,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await db.ref(`stockItems/${id}`).update(data);
   };
   
+  const deleteStockItemsByName = async (name: string) => {
+    const itemsToDelete = stockItems.filter(item => item.name === name);
+    if (itemsToDelete.length === 0) {
+        console.warn(`No stock items found with name: ${name}`);
+        return;
+    }
+    const updates: { [key: string]: null } = {};
+    itemsToDelete.forEach(item => {
+        updates[`/stockItems/${item.id}`] = null;
+    });
+    await db.ref().update(updates);
+  };
+
   const addPurchaseInvoice = async (invoice: Omit<PurchaseInvoice, 'id'>): Promise<PurchaseInvoice> => {
     const newInvoiceKey = db.ref().child('purchaseInvoices').push().key;
     if (!newInvoiceKey) throw new Error("Failed to create a new key for purchase invoice.");
@@ -352,7 +366,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockGroups, stockCategories, units, stations, customerGroups,
-    entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, 
+    entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockGroup,
     addStockCategory, addUnit, addStation, addCustomerGroup, addCustomer, updateEntityDetails, setUserName,
     toast, showToast, hideToast,

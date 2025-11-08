@@ -19,6 +19,7 @@ import AccountingOverviewPage from './components/accounting/AccountingOverviewPa
 import ReportsOverviewPage from './components/reports/ReportsOverviewPage';
 import EntityEditModal from './components/setup/EntityEditModal';
 import Toast from './components/shared/Toast';
+import StockItemsPage from './components/inventory/StockItemsPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -61,7 +62,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory/stock-status" element={<InventoryPage />} />
         <Route path="/inventory/stock-reports" element={<PlaceholderPage title="Stock Reports" />} />
         <Route path="/inventory/stock-groups" element={<ManagementPage />} />
-        <Route path="/inventory/stock-items" element={<InventoryPage />} />
+        <Route path="/inventory/stock-items" element={<StockItemsPage />} />
         <Route path="/inventory/uom" element={<PlaceholderPage title="Unit of Measurement" />} />
 
           {/* Accounting Routes */}

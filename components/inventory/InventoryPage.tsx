@@ -85,7 +85,7 @@ const InventoryPage: React.FC = () => {
         <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <div className="mb-4">
                 <div className="flex items-center justify-between gap-4">
-                    <h1 className="text-2xl font-bold text-gray-900">Stock / Inventory</h1>
+                    <h1 className="text-2xl font-bold text-gray-900">Stock Status</h1>
                     <div className="flex items-center gap-2">
                         <label className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2">
                             <CsvIcon />
