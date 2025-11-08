@@ -2,10 +2,10 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import { InvoiceType, InvoiceItem, Invoice, StockItem } from '../../types';
 import { useAppContext } from '../../context/AppContext';
-import { fetchGstDetails, validateGstinFormat } from '../../services/gstService';
 import { generateInvoicePDF } from './InvoicePDF';
 import { numberToWords } from '../../services/numberToWords';
 import InventoryFormModal from '../inventory/InventoryFormModal';
+import CustomerFormModal from '../manage/CustomerFormModal';
 
 // A custom, searchable dropdown component to replace native selects.
 interface DropdownOption {
@@ -20,9 +20,12 @@ interface CustomDropdownProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  searchable?: boolean;
+  onAddNew?: () => void;
+  addNewLabel?: string;
 }
 
-const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled }) => {
+const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New Item" }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
   }, []);
   
   const filteredOptions = options.filter(option =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase())
+    (option.label || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleSelect = (optionValue: string) => {
@@ -64,17 +67,19 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
         </svg>
       </div>
 
-      <div className={`absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto transition-all duration-200 ease-out origin-top ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
-          <div className="p-2">
-            <input
-              type="text"
-              placeholder="Search..."
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <ul>
+      <div className={`absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg flex flex-col max-h-64 transition-all duration-200 ease-out origin-top ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
+          {searchable && (
+            <div className="p-2 border-b border-gray-200">
+              <input
+                type="text"
+                placeholder="Search..."
+                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          )}
+          <ul className="flex-1 overflow-y-auto">
             {filteredOptions.length > 0 ? (
               filteredOptions.map(option => (
                 <li
@@ -92,6 +97,20 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
               <li className="px-4 py-2 text-gray-500">No options found</li>
             )}
           </ul>
+          {onAddNew && (
+            <div className="border-t border-gray-200">
+              <div
+                className="px-4 py-2 cursor-pointer text-blue-600 font-semibold hover:bg-blue-50 text-sm"
+                onMouseDown={(e) => {
+                    e.preventDefault();
+                    onAddNew();
+                    setIsOpen(false);
+                }}
+              >
+                + {addNewLabel}
+              </div>
+            </div>
+          )}
         </div>
     </div>
   );
@@ -172,9 +191,9 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
 
     const uniqueItemNames = useMemo(() => {
         const lowerCaseSearchTerm = searchTerm.toLowerCase();
-        const names = [...new Set(stockItems.map(i => i.name))].sort();
+        const names = [...new Set(stockItems.map(i => i.name).filter(Boolean) as string[])].sort();
         if (!searchTerm) return names;
-        return names.filter(name => name.toLowerCase().includes(lowerCaseSearchTerm));
+        return names.filter(name => (name || '').toLowerCase().includes(lowerCaseSearchTerm));
     }, [stockItems, searchTerm]);
 
     const variants = useMemo(() => {
@@ -213,7 +232,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                             {uniqueItemNames.map(name => (
                                 <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
                                     <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                                 </li>
                             ))}
                         </ul>
@@ -253,12 +272,12 @@ type FormInvoiceItem = Omit<InvoiceItem, 'quantity' | 'rate' | 'mrp' | 'discount
   discount: FormDiscount;
 };
 
-const getInitialItemsState = (): FormInvoiceItem[] => ([{ stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
+const initialItemsState: FormInvoiceItem[] = [{ stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
 
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceType }) => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
-    const { stockItems, customers, addInvoice, addCustomer, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice } = useAppContext();
+    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice } = useAppContext();
     
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<Invoice | null>(null);
@@ -266,6 +285,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [isItemSheetOpen, setItemSheetOpen] = useState(false);
     const [isInventoryModalOpen, setInventoryModalOpen] = useState(false);
+    const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
 
     const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -274,16 +294,16 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
     const [customerName, setCustomerName] = useState('');
     const [customerGstin, setCustomerGstin] = useState('');
     const [customerAddress, setCustomerAddress] = useState('');
-    const [gstinError, setGstinError] = useState('');
-    const [isFetchingGst, setIsFetchingGst] = useState(false);
-    const [gstFetched, setGstFetched] = useState(false);
-    const [saveNewCustomer, setSaveNewCustomer] = useState(false);
     const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-    const [items, setItems] = useState<FormInvoiceItem[]>(getInitialItemsState());
+    const [items, setItems] = useState<FormInvoiceItem[]>(initialItemsState);
     const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, totalAmount: 0 });
     const [currentInvoiceType, setCurrentInvoiceType] = useState(initialInvoiceType);
 
     const isMobile = window.innerWidth < 768;
+    
+    const uniqueItemNames = useMemo(() => {
+        return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
+    }, [stockItems]);
 
     const resetForm = useCallback(() => {
         setInvoiceNumber(nextInvoiceNumber);
@@ -292,12 +312,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         setCustomerName(currentInvoiceType === 'cash' ? 'Cash' : '');
         setCustomerGstin('');
         setCustomerAddress('');
-        setGstinError('');
-        setIsFetchingGst(false);
-        setGstFetched(false);
-        setSaveNewCustomer(false);
         setDate(new Date().toISOString().split('T')[0]);
-        setItems(getInitialItemsState());
+        setItems(initialItemsState);
     }, [nextInvoiceNumber, currentInvoiceType]);
 
     const populateForm = useCallback((invoice: Invoice) => {
@@ -306,9 +322,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
       setInvoiceNumber(invoice.invoiceNumber);
       setCustomerId(invoice.customerId);
       setCustomerName(invoice.customerName);
-      // FIX: The Invoice type has `customerGstin`, not `gstin`.
       setCustomerGstin(invoice.customerGstin || '');
-      // FIX: The Invoice type has `customerAddress`, not `address`.
       setCustomerAddress(invoice.customerAddress || '');
       setDate(invoice.date);
       setItems(invoice.items.map(item => ({...item, quantity: item.quantity, rate: item.rate, mrp: item.mrp, discount: {...item.discount, value: item.discount.value } })));
@@ -353,34 +367,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
       };
     }, [viewedInvoice, navigate]);
 
-    const handleGstinChange = async (gstin: string) => {
-        const upperGstin = gstin.toUpperCase();
-        setCustomerGstin(upperGstin);
-        setCustomerName('');
-        setCustomerAddress('');
-        setGstFetched(false);
-        
-        if (validateGstinFormat(upperGstin)) {
-            setGstinError('');
-            setIsFetchingGst(true);
-            try {
-                const details = await fetchGstDetails(upperGstin);
-                setCustomerName(details.businessName);
-                setCustomerAddress(details.address);
-                setGstFetched(true);
-                setSaveNewCustomer(true);
-            } catch (error) {
-                setGstinError((error as Error).message);
-            } finally {
-                setIsFetchingGst(false);
-            }
-        } else if (upperGstin) {
-            setGstinError('Invalid GSTIN format');
-        } else {
-            setGstinError('');
-        }
-    };
-
     const handleInvoiceNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const newInvNo = e.target.value;
         setInvoiceNumber(newInvNo);
@@ -398,8 +384,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             setCustomerName(customer.name);
             setCustomerGstin(customer.gstin || '');
             setCustomerAddress(customer.address || '');
-            setGstinError('');
-            setGstFetched(false);
         } else {
             setCustomerId('');
             setCustomerName(currentInvoiceType === 'cash' ? 'Cash' : '');
@@ -441,33 +425,59 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         calculateTotals();
     }, [items, calculateTotals]);
     
-    const handleItemChange = (index: number, field: keyof FormInvoiceItem, value: any) => {
+    const handleItemFieldChange = (index: number, field: keyof FormInvoiceItem, value: any) => {
         const newItems = items.map((item, i) => {
             if (i !== index) return item;
-
-            const updatedItem = { ...item };
-
-            if (field === 'stockItemId') {
-                updatedItem.stockItemId = value;
-                const stockItem = stockItems.find(si => si.id === value);
-                if (stockItem) {
-                    updatedItem.description = stockItem.name;
-                    updatedItem.size = stockItem.size;
-                    updatedItem.rate = stockItem.rateA || '';
-                    updatedItem.gstPercentage = stockItem.gstPercentage ?? 18;
-                    updatedItem.mrp = stockItem.mrp || '';
-                } else {
-                    updatedItem.description = '';
-                    updatedItem.size = '';
-                    updatedItem.rate = '';
-                    updatedItem.gstPercentage = 18;
-                    updatedItem.mrp = '';
-                }
-            } else {
-                (updatedItem as any)[field] = value;
-            }
+            const updatedItem = { ...item, [field]: value };
             return updatedItem;
         });
+        setItems(newItems);
+    };
+
+    const handleNameChange = (index: number, name: string) => {
+        const newItems = [...items];
+        newItems[index] = { ...initialItemsState[0], description: name, };
+        setItems(newItems);
+    };
+
+    const handleSizeChange = (index: number, size: string) => {
+        const newItems = [...items];
+        const currentItem = newItems[index];
+        currentItem.size = size;
+        currentItem.mrp = '';
+        currentItem.rate = '';
+        currentItem.stockItemId = '';
+        currentItem.gstPercentage = 18;
+        setItems(newItems);
+
+        const relevantItems = stockItems.filter(si => si.name === currentItem.description && si.size === size);
+        const uniqueMRPs = [...new Set(relevantItems.map(si => si.mrp).filter(mrp => mrp !== undefined))];
+        if (uniqueMRPs.length === 1) {
+            handleMrpChange(index, size, uniqueMRPs[0] as number);
+        }
+    };
+
+    const handleMrpChange = (index: number, size: string, mrp: number) => {
+        const newItems = [...items];
+        const currentItem = newItems[index];
+        currentItem.mrp = mrp;
+        const selectedStockItem = stockItems.find(si => si.name === currentItem.description && si.size === size && si.mrp === mrp);
+        if (selectedStockItem) {
+            currentItem.stockItemId = selectedStockItem.id;
+            currentItem.rate = selectedStockItem.rateA || '';
+            currentItem.gstPercentage = selectedStockItem.gstPercentage ?? 18;
+        }
+        setItems(newItems);
+    };
+
+    const handleDiscountValueChange = (index: number, type: 'percentage' | 'amount', value: string) => {
+        const newItems = [...items];
+        const currentItem = newItems[index];
+        if (value) {
+            currentItem.discount = { type, value: parseFloat(value) || 0 };
+        } else {
+            currentItem.discount = { type, value: '' };
+        }
         setItems(newItems);
     };
 
@@ -486,21 +496,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         
         setItems(newItems);
         setItemSheetOpen(false);
-    };
-
-    const handleDiscountChange = (index: number, field: 'value' | 'type', value: any) => {
-        setItems(currentItems => currentItems.map((item, i) => {
-            if (i !== index) {
-                return item;
-            }
-            const newDiscount = { ...item.discount };
-            if (field === 'type') {
-                newDiscount.type = newDiscount.type === 'percentage' ? 'amount' : 'percentage';
-            } else {
-                newDiscount.value = value;
-            }
-            return { ...item, discount: newDiscount };
-        }));
     };
 
     const addItemRow = () => setItems([...items, { stockItemId: '', description: '', size: '', quantity: '', rate: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
@@ -529,10 +524,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             return;
         }
 
-        if (saveNewCustomer && customerName && !customers.some(c => c.gstin === customerGstin)) {
-            await addCustomer({ name: customerName, gstin: customerGstin, address: customerAddress, stateCode: customerGstin.substring(0, 2), openingBalance: 0 });
-        }
-        
         const finalItems: InvoiceItem[] = items.map(item => ({
             stockItemId: item.stockItemId,
             description: item.description,
@@ -599,9 +590,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
         <div className="bg-white pt-6 px-6 rounded-xl min-h-full flex flex-col">
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-2">
-                    <button onClick={() => navigate(currentInvoiceType === 'cash' ? '/sales/cash-invoice' : '/sales/credit-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-                    </button>
+                    {mode !== 'create' && (
+                        <button onClick={() => navigate(currentInvoiceType === 'cash' ? '/sales/cash-invoice' : '/sales/credit-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                        </button>
+                    )}
                     <h1 className="text-2xl font-bold text-gray-900">
                         {mode === 'create' && `New ${title}`}
                         {mode === 'view' && `View ${title} #${viewedInvoice?.invoiceNumber}`}
@@ -615,8 +608,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4">
                     <div className="md:col-span-2 space-y-4">
                          <h2 className="font-semibold text-gray-700">Buyer Details</h2>
-                         {currentInvoiceType === 'credit' && (<CustomDropdown options={customers.map(c => ({ value: c.id, label: c.name }))} value={customerId} onChange={handleCustomerSelect} placeholder="-- Select Existing Customer --" disabled={isViewOnly}/>)}
-                         {currentInvoiceType === 'credit' ? (<><div><input type="text" value={customerGstin} onChange={e => handleGstinChange(e.target.value)} placeholder="Enter Buyer GSTIN to auto-fetch" required className={inputStyle} disabled={isViewOnly} />{isFetchingGst && <p className="text-sm text-blue-600 mt-1">Fetching details...</p>}{gstinError && <p className="text-sm text-red-600 mt-1">{gstinError}</p>}</div><input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Business Name" required className={`${inputStyle} ${gstFetched ? 'bg-gray-50' : ''}`} readOnly={gstFetched || isViewOnly} disabled={isViewOnly} /><textarea value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} placeholder="Address" rows={2} className={`${inputStyle} ${gstFetched ? 'bg-gray-50' : ''}`} readOnly={gstFetched || isViewOnly} disabled={isViewOnly}></textarea>{gstFetched && !isViewOnly && (<div className="flex items-center"><input type="checkbox" id="saveCustomer" checked={saveNewCustomer} onChange={(e) => setSaveNewCustomer(e.target.checked)} className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" /><label htmlFor="saveCustomer" className="ml-2 block text-sm text-gray-900">Add this business to my customer list</label></div>)}</>) : (<input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Customer Name" required className={inputStyle} disabled={isViewOnly} />)}
+                         {currentInvoiceType === 'credit' ? (
+                            <>
+                                <CustomDropdown
+                                    options={customers.map(c => ({ value: c.id, label: c.name }))}
+                                    value={customerId}
+                                    onChange={handleCustomerSelect}
+                                    placeholder="-- Select Existing Customer --"
+                                    disabled={isViewOnly}
+                                    onAddNew={() => setCustomerModalOpen(true)}
+                                    addNewLabel="Create New Customer"
+                                />
+                                <textarea value={customerAddress} onChange={e => setCustomerAddress(e.target.value)} placeholder="Address" rows={2} className={inputStyle} readOnly={!!customerId || isViewOnly} disabled={isViewOnly}></textarea>
+                            </>
+                         ) : (<input type="text" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="Customer Name" required className={inputStyle} disabled={isViewOnly} />)}
                     </div>
                     <div className="space-y-4">
                          <h2 className="font-semibold text-gray-700">Invoice Details</h2><div><input id="invoiceNumber" type="text" value={invoiceNumber} onChange={handleInvoiceNumberChange} required className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`} disabled={isViewOnly}/>{invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}</div><input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} disabled={isViewOnly} />
@@ -624,8 +629,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                 </div>
 
                 <div>
-                    <div className="hidden md:grid grid-cols-12 gap-2 text-sm font-semibold text-gray-500 p-2 bg-gray-50 rounded-lg">
-                        <div className="col-span-3">Item</div><div className="col-span-1">Size</div><div className="col-span-1 text-right">Qty</div><div className="col-span-2 text-right">Rate</div><div className="col-span-2">Discount</div><div className="col-span-2 text-right">Amount</div><div className="col-span-1"></div>
+                    {/* DESKTOP HEADERS */}
+                     <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
+                        <div>Item</div>
+                        <div className="text-center">Size</div>
+                        <div className="text-center">MRP</div>
+                        <div className="text-center">Qty</div>
+                        <div className="text-center">Rate</div>
+                        <div className="text-center">Disc %</div>
+                        <div className="text-center">Disc ₹</div>
+                        <div className="text-center">Amount</div>
+                        <div></div>
                     </div>
 
                     <div className="space-y-4 md:space-y-0">
@@ -637,29 +651,59 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                              const discountAmount = item.discount.type === 'percentage' ? (gross * (discountVal / 100)) : discountVal;
                              const lineTotal = gross - discountAmount;
 
+                            const selectedName = item.description;
+                            const availableSizes = stockItems
+                                .filter(si => si.name === selectedName)
+                                .reduce((acc, si) => {
+                                    if (!acc[si.size]) acc[si.size] = { stock: 0 };
+                                    acc[si.size].stock += si.quantity;
+                                    return acc;
+                                }, {} as Record<string, { stock: number }>);
+                           
+                            const sizeOptions = Object.entries(availableSizes).map(([size, { stock }]) => ({ value: size, label: `${size} (${stock} pcs)` }));
+
+                            const relevantMRPItems = stockItems.filter(si => si.name === selectedName && si.size === item.size);
+                            const availableMRPs = [...new Set(relevantMRPItems.map(si => si.mrp).filter(mrp => mrp !== undefined))];
+                            const mrpOptions = availableMRPs.map(mrp => ({ value: String(mrp), label: `₹${mrp?.toFixed(2)}` }));
+                            const showMrpDropdown = mrpOptions.length > 1;
+
+
                             return (
                             <div key={index} className="item-row-animation">
+                                {/* MOBILE VIEW */}
                                 <div className="md:hidden p-4 border rounded-lg space-y-3 bg-white shadow-subtle">
                                     <div><label className="text-sm font-medium text-gray-700 block mb-1">Item</label><button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>{item.description ? `${item.description} (${item.size})` : "Select Item"}</button></div>
                                     <div className="grid grid-cols-3 gap-3">
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Rate</label><input type="number" value={item.rate} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'rate', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
+                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
+                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Rate</label><input type="number" value={item.rate} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rate', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">MRP</label><input type="number" value={item.mrp || ''} onFocus={onFocusSelect} className={`${inputStyle} text-right`} disabled={true} /></div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Discount</label><div className="flex"><input type="number" value={item.discount.value} onFocus={onFocusSelect} onChange={e => handleDiscountChange(index, 'value', e.target.value)} placeholder="" className={`${inputStyle} rounded-r-none`} disabled={isViewOnly} /><button type="button" onClick={() => !isViewOnly && handleDiscountChange(index, 'type', null)} className="px-3 bg-gray-200 border border-l-0 border-gray-300 rounded-r-lg font-semibold text-sm disabled:cursor-not-allowed" disabled={isViewOnly}>{item.discount.type === 'percentage' ? '%' : '₹'}</button></div></div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
+                                            <div className="flex">
+                                                <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} rounded-r-none text-right`} disabled={isViewOnly} />
+                                                <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} rounded-l-none border-l-0 text-right`} disabled={isViewOnly} />
+                                            </div>
+                                        </div>
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Amount</label><div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">₹{lineTotal.toFixed(2)}</div></div>
                                     </div>
                                     {!isViewOnly && (<div className="flex justify-end border-t pt-2 mt-2"><button type="button" onClick={() => removeItemRow(index)} className="flex items-center gap-1 text-sm text-red-600 hover:text-red-800 font-semibold p-1"><svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>Remove Item</button></div>)}
                                 </div>
-                                <div className="hidden md:grid grid-cols-12 gap-2 p-2 border-b items-center">
-                                    <div className="col-span-3"><CustomDropdown options={stockItems.map(si => ({ value: si.id, label: `${si.name} - ${si.size}` }))} value={item.stockItemId} onChange={val => handleItemChange(index, 'stockItemId', val)} placeholder="Select Item" disabled={isViewOnly}/></div>
-                                    <input type="text" value={item.size} placeholder="Size" className={`${inputStyle} col-span-1`} disabled={true} />
-                                    <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'quantity', e.target.value)} className={`${inputStyle} col-span-1 text-right`} disabled={isViewOnly} />
-                                    <input type="number" value={item.rate} onFocus={onFocusSelect} onChange={e => handleItemChange(index, 'rate', e.target.value)} className={`${inputStyle} col-span-2 text-right`} disabled={isViewOnly} />
-                                    <div className="flex col-span-2"><input type="number" value={item.discount.value} onFocus={onFocusSelect} onChange={e => handleDiscountChange(index, 'value', e.target.value)} placeholder="" className={`${inputStyle} rounded-r-none text-right`} disabled={isViewOnly} /><button type="button" onClick={() => !isViewOnly && handleDiscountChange(index, 'type', null)} className="px-3 bg-gray-200 border border-l-0 border-gray-300 rounded-r-lg font-semibold text-sm w-12 disabled:cursor-not-allowed" disabled={isViewOnly}>{item.discount.type === 'percentage' ? '%' : '₹'}</button></div>
-                                    <div className="col-span-2 text-right font-medium text-gray-800 pr-2">₹{lineTotal.toFixed(2)}</div>
-                                    <div className="col-span-1 text-center">{!isViewOnly && (<button type="button" onClick={() => removeItemRow(index)} className="text-gray-400 hover:text-red-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>)}</div>
+                                {/* DESKTOP VIEW */}
+                                <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
+                                    <CustomDropdown options={uniqueItemNames} value={selectedName} onChange={val => handleNameChange(index, val)} placeholder="Select Item" disabled={isViewOnly} onAddNew={() => setInventoryModalOpen(true)} />
+                                    <div className="min-w-[8rem]">{selectedName && <CustomDropdown options={sizeOptions} value={item.size} onChange={val => handleSizeChange(index, val)} placeholder="Size" disabled={isViewOnly} searchable={false} />}</div>
+                                    <div className="min-w-[8rem]">
+                                        {item.size && showMrpDropdown && <CustomDropdown options={mrpOptions} value={String(item.mrp)} onChange={val => handleMrpChange(index, item.size, parseFloat(val))} placeholder="MRP" disabled={isViewOnly} searchable={false} />}
+                                        {item.size && !showMrpDropdown && <input className={inputStyle} value={item.mrp ? `₹${item.mrp}`: ''} disabled />}
+                                    </div>
+                                    <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <input type="number" value={item.rate} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rate', e.target.value)} placeholder="Rate" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <div className="text-right font-medium text-gray-800 pr-2">₹{lineTotal.toFixed(2)}</div>
+                                    <div className="text-center">{!isViewOnly && (<button type="button" onClick={() => removeItemRow(index)} className="text-gray-400 hover:text-red-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>)}</div>
                                 </div>
                             </div>
                         )})}
@@ -671,7 +715,19 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
                 
                 <div className="pt-4 border-t">
                     <div className="flex justify-end"><div className="w-full max-w-sm space-y-2 text-gray-700"><div className="flex justify-between"><span>Subtotal</span><span className="font-medium">₹{totals.subTotal.toFixed(2)}</span></div><div className="flex justify-between"><span>Discount</span><span className="font-medium text-green-600">- ₹{totals.totalDiscount.toFixed(2)}</span></div><div className="flex justify-between"><span>CGST</span><span className="font-medium">₹{totals.cgst.toFixed(2)}</span></div><div className="flex justify-between"><span>SGST</span><span className="font-medium">₹{totals.sgst.toFixed(2)}</span></div><div className="flex justify-between pt-2 border-t font-bold text-lg text-gray-900"><span>Total Amount</span><span>₹{totals.totalAmount.toFixed(2)}</span></div><div className="text-right text-sm text-gray-500 pt-1">({numberToWords(totals.totalAmount || 0)} Only)</div></div></div>
-                    {mode !== 'view' && (<div className="mt-4 flex justify-between items-center gap-4"><button type="button" onClick={handleCancel} className="flex items-center gap-1.5 text-gray-700 font-semibold hover:text-gray-900 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>Back</button><button type="submit" className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">{mode === 'create' ? 'Save' : 'Save Changes'}</button></div>)}
+                    {mode !== 'view' && (
+                        <div className={`mt-4 flex items-center gap-4 ${mode === 'create' ? 'justify-end' : 'justify-between'}`}>
+                            {mode === 'edit' && (
+                                <button type="button" onClick={handleCancel} className="flex items-center gap-1.5 text-gray-700 font-semibold hover:text-gray-900 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                                    Back
+                                </button>
+                            )}
+                            <button type="submit" className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+                                {mode === 'create' ? 'Save' : 'Save Changes'}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </form>
             
@@ -714,6 +770,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ invoiceType: initialInvoiceTy
             <InventoryFormModal 
                 isOpen={isInventoryModalOpen}
                 onClose={() => setInventoryModalOpen(false)}
+            />
+            <CustomerFormModal
+                isOpen={isCustomerModalOpen}
+                onClose={() => setCustomerModalOpen(false)}
             />
         </div>
     );

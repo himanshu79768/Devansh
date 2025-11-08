@@ -83,7 +83,8 @@ export interface PurchaseInvoiceItem {
 export interface PurchaseInvoice {
   id: string;
   invoiceNumber: string;
-  date: string;
+  date: string; // Entry Date
+  billDate?: string; // Supplier's Bill Date
   supplierId: string;
   items: PurchaseInvoiceItem[];
   totalDiscount: number;

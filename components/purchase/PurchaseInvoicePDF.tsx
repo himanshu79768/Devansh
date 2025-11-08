@@ -55,12 +55,16 @@ export const generatePurchasePDF = (invoice: PurchaseInvoice, supplier: Supplier
     doc.setFont("helvetica", "bold");
     doc.setTextColor(textColor);
     doc.text("Invoice No:", pageWidth - 70, 55);
-    doc.text("Date:", pageWidth - 70, 61);
+    doc.text("Bill Date:", pageWidth - 70, 61);
+    doc.text("Entry Date:", pageWidth - 70, 67);
     
     doc.setFont("helvetica", "normal");
     doc.setTextColor(headingColor);
     doc.text(invoice.invoiceNumber, pageWidth - 20, 55, { align: "right" });
-    doc.text(new Date(invoice.date).toLocaleDateString('en-GB'), pageWidth - 20, 61, { align: "right" });
+    if (invoice.billDate) {
+        doc.text(new Date(invoice.billDate).toLocaleDateString('en-GB'), pageWidth - 20, 61, { align: "right" });
+    }
+    doc.text(new Date(invoice.date).toLocaleDateString('en-GB'), pageWidth - 20, 67, { align: "right" });
 
     // Items Table
     const tableColumn = ["#", "Item Description", "HSN", "Qty", "Price", "Discount", "Amount"];
