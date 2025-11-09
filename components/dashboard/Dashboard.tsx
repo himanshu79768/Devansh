@@ -1,12 +1,28 @@
+
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
+import { SalesIcon, InventoryIcon, AccountingIcon } from '../../constants';
 
-// Updated InfoCard to be smaller and more compact.
-const InfoCard: React.FC<{ value: number | string; label: string; bgStyle: React.CSSProperties }> = ({ value, label, bgStyle }) => (
-    <div style={bgStyle} className={`py-6 px-4 rounded-2xl text-center flex flex-col justify-center`}>
-      <p className="text-3xl sm:text-4xl font-bold text-gray-100 truncate">{value}</p>
-      <p className="text-xs sm:text-sm text-gray-300/90 mt-2">{label}</p>
+interface InfoCardProps {
+  value: number | string;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  colors: {
+    bg: string;
+    text: string;
+  };
+}
+
+const InfoCard: React.FC<InfoCardProps> = ({ value, label, icon: Icon, colors }) => (
+    <div className="bg-white p-4 rounded-2xl shadow-lg flex flex-col sm:flex-row items-center gap-4 h-full sm:p-5">
+      <div className={`rounded-full p-3 flex-shrink-0 ${colors.bg}`}>
+        <Icon className={`w-7 h-7 ${colors.text}`} />
+      </div>
+      <div className="text-center sm:text-left">
+        <p className="text-2xl sm:text-3xl font-bold text-gray-800 truncate">{value}</p>
+        <p className="text-xs sm:text-sm text-gray-500">{label}</p>
+      </div>
     </div>
 );
 
@@ -61,12 +77,6 @@ const Dashboard: React.FC = () => {
         customers.length, 
         [customers]
     );
-
-    const cardBgStyle = {
-      backgroundImage: `linear-gradient(rgba(26, 26, 26, 0.7), rgba(26, 26, 26, 0.7)), url('Icons/logo.jpg')`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    };
     
     const iconColors = ['bg-blue-100 text-blue-800', 'bg-green-100 text-green-800', 'bg-yellow-100 text-yellow-800', 'bg-pink-100 text-pink-800', 'bg-purple-100 text-purple-800'];
 
@@ -86,10 +96,25 @@ const Dashboard: React.FC = () => {
                 </p>
             </div>
             
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                <InfoCard value={totalSalesBills} label="Total Sales Bills" bgStyle={cardBgStyle} />
-                <InfoCard value={totalStockGroups} label="Stock Groups" bgStyle={cardBgStyle} />
-                <InfoCard value={totalLedgers} label="Total Ledgers" bgStyle={cardBgStyle} />
+            <div className="grid grid-cols-3 gap-4">
+                <InfoCard 
+                    value={totalSalesBills} 
+                    label="Total Sales Bills" 
+                    icon={SalesIcon} 
+                    colors={{ bg: 'bg-blue-100', text: 'text-blue-600' }} 
+                />
+                <InfoCard 
+                    value={totalStockGroups} 
+                    label="Stock Groups" 
+                    icon={InventoryIcon} 
+                    colors={{ bg: 'bg-green-100', text: 'text-green-600' }} 
+                />
+                <InfoCard 
+                    value={totalLedgers} 
+                    label="Total Ledgers" 
+                    icon={AccountingIcon} 
+                    colors={{ bg: 'bg-purple-100', text: 'text-purple-600' }} 
+                />
             </div>
 
             <div className="flex justify-start gap-4">
