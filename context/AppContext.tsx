@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails } from '../types';
+import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails, AppSettings, PrintSettings } from '../types';
 import { db } from '../services/firebase';
 
 // Since firebase is loaded from a script, declare the type for the global variable.
@@ -34,6 +34,7 @@ interface AppContextType {
   ledgerGroups: string[];
   entityDetails: EntityDetails;
   userName: string;
+  appSettings: AppSettings;
   nextInvoiceNumber: string;
   nextPurchaseEntryNumber: string;
   isInvoiceNumberTaken: (invNo: string) => boolean;
@@ -58,6 +59,7 @@ interface AppContextType {
   updateCustomer: (customer: Customer) => Promise<void>;
   deleteCustomer: (customerId: string) => Promise<void>;
   updateEntityDetails: (details: EntityDetails) => Promise<void>;
+  updateAppSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   setUserName: (name: string) => void;
   toast: ToastState;
   showToast: (message: string, type?: 'success' | 'error') => void;
@@ -75,6 +77,17 @@ const defaultEntityDetails: EntityDetails = {
   state: "Goa (GA)",
 };
 
+const defaultAppSettings: AppSettings = {
+  fontSize: 'medium',
+  print: {
+    format: 'format1',
+    includeHsnSummary: true,
+    includeTotalQuantity: true,
+    paperSize: 'a4',
+    customFormatCode: '',
+  },
+};
+
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [stockItems, setStockItems] = useState<StockItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -85,6 +98,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [stations, setStations] = useState<string[]>([]);
   const [ledgerGroups, setLedgerGroups] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
+  const [appSettings, setAppSettings] = useState<AppSettings>(defaultAppSettings);
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
   const [nextPurchaseEntryNumber, setNextPurchaseEntryNumber] = useState('001');
   const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
@@ -132,6 +146,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const settings = snapshot.val();
         if (settings) {
             setEntityDetails(settings.entityDetails || defaultEntityDetails);
+            const savedAppSettings = settings.appSettings;
+            setAppSettings({
+              ...defaultAppSettings,
+              ...savedAppSettings,
+              print: {
+                ...defaultAppSettings.print,
+                ...(savedAppSettings?.print || {})
+              }
+            });
             setStockCategories(settings.stockCategories || []);
             
             const dbUnits = settings.units || [];
@@ -155,6 +178,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
              // If no settings exist, create with default
             settingsRef.set({ 
                 entityDetails: defaultEntityDetails,
+                appSettings: defaultAppSettings,
                 stockCategories: ['Plywood', 'Laminates', 'Hardware'],
                 units: [
                     { name: 'CFT', alias: 'Cubic Feet' },
@@ -535,6 +559,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const updateEntityDetails = async (details: EntityDetails) => {
     await db.ref('settings/entityDetails').update(details);
   };
+  
+  const updateAppSettings = async (newSettings: Partial<AppSettings>) => {
+    const updatedSettings = {
+        ...appSettings,
+        ...newSettings,
+        print: {
+            ...appSettings.print,
+            ...(newSettings.print || {}),
+        },
+    };
+    await db.ref('settings/appSettings').set(updatedSettings);
+    setAppSettings(updatedSettings);
+  };
 
   const setUserName = (name: string) => {
     try {
@@ -547,11 +584,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
-    entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
+    entityDetails, userName, appSettings, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
-    updateEntityDetails, setUserName,
+    updateEntityDetails, updateAppSettings, setUserName,
     toast, showToast, hideToast,
   };
 

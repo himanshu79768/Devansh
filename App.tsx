@@ -1,4 +1,4 @@
-import React, { useState, useRef, TouchEvent, CSSProperties } from 'react';
+import React, { useState, useRef, TouchEvent, CSSProperties, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
@@ -7,7 +7,7 @@ import InventoryPage from './components/inventory/InventoryPage';
 import PurchaseInvoiceForm from './components/purchase/PurchaseInvoiceForm';
 import InvoiceForm from './components/billing/InvoiceForm';
 import LedgersPage from './components/ledgers/LedgersPage';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useAppContext } from './context/AppContext';
 import ManagementPage from './components/manage/ManagementPage';
 import GetStartedPage from './components/setup/GetStartedPage';
 import EntityDetailsPage from './components/setup/EntityDetailsPage';
@@ -171,7 +171,8 @@ const MainContent: React.FC = () => {
     );
 };
 
-const App: React.FC = () => {
+const AppUI: React.FC = () => {
+  const { appSettings } = useAppContext();
   const [setupStep, setSetupStep] = useState<SetupStep>(() => {
     try {
       const savedStep = localStorage.getItem('setupStep');
@@ -185,6 +186,11 @@ const App: React.FC = () => {
     }
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.remove('font-size-small', 'font-size-medium', 'font-size-large');
+    document.documentElement.classList.add(`font-size-${appSettings.fontSize}`);
+  }, [appSettings.fontSize]);
 
   const handleGetStartedComplete = () => {
     try {
@@ -229,38 +235,44 @@ const App: React.FC = () => {
   };
 
   return (
-    <AppProvider>
-      <div style={appStyle}>
-        <div className="relative h-full w-full overflow-hidden bg-white">
-          
-          <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-            <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
-              <div className="h-full w-1/2 shrink-0">
-                <GetStartedPage onSetupComplete={handleGetStartedComplete} />
-              </div>
-              <div className="h-full w-1/2 shrink-0">
-                <EntityDetailsPage 
-                  onNext={handleEntitySetupComplete} 
-                  onBack={handleGoBackToGetStarted}
-                  onEditRequest={() => setIsEditModalOpen(true)}
-                />
-              </div>
+    <div style={appStyle}>
+      <div className="relative h-full w-full overflow-hidden bg-white">
+        
+        <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+          <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
+            <div className="h-full w-1/2 shrink-0">
+              <GetStartedPage onSetupComplete={handleGetStartedComplete} />
+            </div>
+            <div className="h-full w-1/2 shrink-0">
+              <EntityDetailsPage 
+                onNext={handleEntitySetupComplete} 
+                onBack={handleGoBackToGetStarted}
+                onEditRequest={() => setIsEditModalOpen(true)}
+              />
             </div>
           </div>
-          
-          <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-            <HashRouter>
-                <MainContent />
-            </HashRouter>
-          </div>
-
-          <EntityEditModal 
-            isOpen={isEditModalOpen}
-            onClose={() => setIsEditModalOpen(false)}
-          />
-          <Toast />
         </div>
+        
+        <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+          <HashRouter>
+              <MainContent />
+          </HashRouter>
+        </div>
+
+        <EntityEditModal 
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+        />
+        <Toast />
       </div>
+    </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <AppProvider>
+      <AppUI />
     </AppProvider>
   );
 };

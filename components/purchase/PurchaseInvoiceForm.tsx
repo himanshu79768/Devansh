@@ -141,7 +141,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
-    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, isPurchaseEntryNumberTaken, updateStockItem } = useAppContext();
+    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, isPurchaseEntryNumberTaken, updateStockItem, appSettings } = useAppContext();
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<PurchaseInvoice | null>(null);
     const [currentIndex, setCurrentIndex] = useState(-1);
@@ -629,7 +629,7 @@ const PurchaseInvoiceForm: React.FC = () => {
        if (viewedInvoice) {
            const ledger = customers.find(c => c.id === viewedInvoice.customerId);
            if (ledger) {
-               generatePurchasePDF(viewedInvoice, ledger, entityDetails);
+               generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print);
                const newCounts = { ...printCounts };
                const count = (newCounts[viewedInvoice.id] || 0) + 1;
                newCounts[viewedInvoice.id] = count;

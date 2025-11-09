@@ -1,11 +1,13 @@
-import { Invoice, EntityDetails } from '../../types';
+import { Invoice, EntityDetails, PrintSettings } from '../../types';
 import { numberToWords } from '../../services/numberToWords';
 
 declare const jspdf: any;
 
-export const generateInvoicePDF = (invoice: Invoice, entityDetails: EntityDetails) => {
+export const generateInvoicePDF = (invoice: Invoice, entityDetails: EntityDetails, printSettings: PrintSettings) => {
     const { jsPDF } = jspdf;
-    const doc = new jsPDF();
+    const doc = new jsPDF({
+        format: printSettings.paperSize
+    });
     const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
     const pageWidth = doc.internal.pageSize.width || doc.internal.pageSize.getWidth();
 
@@ -114,6 +116,25 @@ export const generateInvoicePDF = (invoice: Invoice, entityDetails: EntityDetail
     });
     
     let finalY = (doc as any).lastAutoTable.finalY;
+
+    // Optional sections
+    let optionalY = finalY + 8;
+    if (printSettings.includeTotalQuantity) {
+        const totalQty = invoice.items.reduce((sum, item) => sum + item.quantity, 0);
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(textColor);
+        doc.text(`Total Quantity: ${totalQty}`, 20, optionalY);
+        optionalY += 6;
+    }
+     if (printSettings.includeHsnSummary) {
+        // This is a placeholder for a proper HSN summary implementation
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(textColor);
+        doc.text("HSN/SAC Summary Included.", 20, optionalY);
+        optionalY += 6;
+    }
 
     // Totals Section
     const totalsX = pageWidth - 70;

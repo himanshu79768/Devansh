@@ -139,7 +139,7 @@ const InvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
-    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails, units } = useAppContext();
+    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails, units, appSettings } = useAppContext();
     
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<Invoice | null>(null);
@@ -509,7 +509,7 @@ const InvoiceForm: React.FC = () => {
     const handleShare = () => console.log('Share action triggered');
     const handlePrint = () => {
        if (viewedInvoice) {
-           generateInvoicePDF(viewedInvoice, entityDetails);
+           generateInvoicePDF(viewedInvoice, entityDetails, appSettings.print);
            const newCounts = { ...printCounts };
            const count = (newCounts[viewedInvoice.id] || 0) + 1;
            newCounts[viewedInvoice.id] = count;

@@ -132,3 +132,16 @@ export interface EntityDetails {
   email: string;
   state: string;
 }
+
+export interface PrintSettings {
+  format: 'format1' | 'format2' | 'format3';
+  includeHsnSummary: boolean;
+  includeTotalQuantity: boolean;
+  paperSize: 'a4' | 'letter';
+  customFormatCode: string;
+}
+
+export interface AppSettings {
+  fontSize: 'small' | 'medium' | 'large';
+  print: PrintSettings;
+}
