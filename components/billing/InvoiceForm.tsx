@@ -139,7 +139,7 @@ const InvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
-    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails, units, appSettings } = useAppContext();
+    const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails, units, appSettings, updateInvoice } = useAppContext();
     
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<Invoice | null>(null);
@@ -413,22 +413,7 @@ const InvoiceForm: React.FC = () => {
 
     const handleSubmit = async (e: React.SyntheticEvent) => {
         e.preventDefault();
-    
-        if (mode === 'edit') {
-            showToast('Update functionality is not yet implemented.', 'error');
-            return;
-        }
-    
-        if (isInvoiceNumberTaken(invoiceNumber)) {
-            setInvoiceNumberError('This invoice number is already in use.');
-            showToast('This invoice number is already in use. Please choose another one.', 'error');
-            return;
-        }
-        if (!invoiceNumber.trim()) {
-            showToast('Invoice number cannot be empty.', 'error');
-            return;
-        }
-    
+        
         if (totals.totalAmount <= 0) {
             showToast('Cannot save an invoice with zero or negative total amount.', 'error');
             return;
@@ -460,12 +445,51 @@ const InvoiceForm: React.FC = () => {
             },
         }));
         
-        const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: 'credit', customerId, customerName, customerGstin, customerAddress, customerState, items: finalItems, ...totals };
-        
         try {
-            const savedInvoice = await addInvoice(invoiceData);
-            showToast('Invoice Saved!');
-            navigate(`/sales/invoice/view/${savedInvoice.id}`, { state: { invoice: savedInvoice } });
+            if (mode === 'edit') {
+                if (!viewedInvoice) {
+                    showToast('Cannot update. Original invoice not found.', 'error');
+                    return;
+                }
+        
+                if (isInvoiceNumberTaken(invoiceNumber) && invoiceNumber !== viewedInvoice.invoiceNumber) {
+                    setInvoiceNumberError('This invoice number is already in use.');
+                    showToast('This invoice number is already in use by another invoice.', 'error');
+                    return;
+                }
+                
+                const invoiceData: Invoice = { 
+                    id: viewedInvoice.id,
+                    invoiceNumber, 
+                    date, 
+                    type: viewedInvoice.type, 
+                    customerId, 
+                    customerName, 
+                    customerGstin, 
+                    customerAddress, 
+                    customerState, 
+                    items: finalItems, 
+                    ...totals 
+                };
+                await updateInvoice(invoiceData);
+                showToast('Invoice Updated!');
+                navigate(`/sales/invoice/view/${invoiceData.id}`, { state: { invoice: invoiceData }, replace: true });
+            } else { // create mode
+                if (isInvoiceNumberTaken(invoiceNumber)) {
+                    setInvoiceNumberError('This invoice number is already in use.');
+                    showToast('This invoice number is already in use. Please choose another one.', 'error');
+                    return;
+                }
+                if (!invoiceNumber.trim()) {
+                    showToast('Invoice number cannot be empty.', 'error');
+                    return;
+                }
+
+                const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: 'credit', customerId, customerName, customerGstin, customerAddress, customerState, items: finalItems, ...totals };
+                const savedInvoice = await addInvoice(invoiceData);
+                showToast('Invoice Saved!');
+                navigate(`/sales/invoice/view/${savedInvoice.id}`, { state: { invoice: savedInvoice } });
+            }
         } catch (error) {
             console.error("Failed to save invoice:", error);
             showToast(`Error saving invoice: ${(error as Error).message}`, 'error');

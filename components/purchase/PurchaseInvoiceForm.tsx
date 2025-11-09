@@ -141,7 +141,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
-    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, isPurchaseEntryNumberTaken, updateStockItem, appSettings } = useAppContext();
+    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, isPurchaseEntryNumberTaken, updateStockItem, appSettings, updatePurchaseInvoice } = useAppContext();
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<PurchaseInvoice | null>(null);
     const [currentIndex, setCurrentIndex] = useState(-1);
@@ -476,11 +476,6 @@ const PurchaseInvoiceForm: React.FC = () => {
             return;
         }
         
-        if (mode === 'edit') {
-            showToast('Update functionality is not yet implemented.', 'error');
-            return;
-        }
-
         try {
             const finalItems: PurchaseInvoiceItem[] = [];
             for (const item of items) {
@@ -549,29 +544,61 @@ const PurchaseInvoiceForm: React.FC = () => {
                 return;
             }
             
-            const newPurchaseData: Omit<PurchaseInvoice, 'id'> = {
-                entryNumber,
-                invoiceNumber,
-                customerId,
-                customerName: selectedLedger?.name || 'N/A',
-                customerGstin: selectedLedger?.gstin,
-                customerAddress: selectedLedger?.address,
-                customerState: selectedLedger?.state,
-                date: entryDate,
-                billDate,
-                items: finalItems,
-                subTotal: totals.subTotal,
-                totalDiscount: totals.totalDiscount,
-                cgst: totals.cgst,
-                sgst: totals.sgst,
-                igst: totals.igst,
-                roundingOff: totals.roundingOff,
-                totalAmount: totals.totalAmount
-            };
+            if (mode === 'edit') {
+                if (!viewedInvoice) {
+                    showToast('Cannot update. Original purchase invoice not found.', 'error');
+                    return;
+                }
+                
+                if (isPurchaseEntryNumberTaken(entryNumber) && entryNumber !== viewedInvoice.entryNumber) {
+                    setEntryNumberError('This entry number is already in use.');
+                    showToast('This entry number is already in use by another invoice.', 'error');
+                    return;
+                }
 
-            const savedPurchase = await addPurchaseInvoice(newPurchaseData);
-            showToast('Purchase Invoice Saved!');
-            navigate(`/purchases/invoice/view/${savedPurchase.id}`, { state: { invoice: savedPurchase } });
+                const updatedPurchaseData: PurchaseInvoice = {
+                    id: viewedInvoice.id,
+                    entryNumber,
+                    invoiceNumber,
+                    customerId,
+                    customerName: selectedLedger?.name || 'N/A',
+                    customerGstin: selectedLedger?.gstin,
+                    customerAddress: selectedLedger?.address,
+                    customerState: selectedLedger?.state || '',
+                    date: entryDate,
+                    billDate,
+                    items: finalItems,
+                    ...totals,
+                };
+
+                await updatePurchaseInvoice(updatedPurchaseData);
+                showToast('Purchase Invoice Updated!');
+                navigate(`/purchases/invoice/view/${updatedPurchaseData.id}`, { state: { invoice: updatedPurchaseData }, replace: true });
+            } else { // 'create' mode
+                const newPurchaseData: Omit<PurchaseInvoice, 'id'> = {
+                    entryNumber,
+                    invoiceNumber,
+                    customerId,
+                    customerName: selectedLedger?.name || 'N/A',
+                    customerGstin: selectedLedger?.gstin,
+                    customerAddress: selectedLedger?.address,
+                    customerState: selectedLedger?.state,
+                    date: entryDate,
+                    billDate,
+                    items: finalItems,
+                    subTotal: totals.subTotal,
+                    totalDiscount: totals.totalDiscount,
+                    cgst: totals.cgst,
+                    sgst: totals.sgst,
+                    igst: totals.igst,
+                    roundingOff: totals.roundingOff,
+                    totalAmount: totals.totalAmount
+                };
+    
+                const savedPurchase = await addPurchaseInvoice(newPurchaseData);
+                showToast('Purchase Invoice Saved!');
+                navigate(`/purchases/invoice/view/${savedPurchase.id}`, { state: { invoice: savedPurchase } });
+            }
         } catch (error) {
             console.error("Failed to save purchase invoice:", error);
             showToast('Failed to save purchase. An unexpected error occurred.', 'error');

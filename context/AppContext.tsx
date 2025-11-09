@@ -44,7 +44,9 @@ interface AppContextType {
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItemsByName: (name: string) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
+  updatePurchaseInvoice: (invoice: PurchaseInvoice) => Promise<void>;
   addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<Invoice>;
+  updateInvoice: (invoice: Invoice) => Promise<void>;
   deleteInvoice: (invoiceId: string) => Promise<void>;
   deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
   addStockCategory: (category: string) => Promise<void>;
@@ -327,6 +329,42 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return newPurchase;
   };
 
+  const updatePurchaseInvoice = async (updatedInvoice: PurchaseInvoice) => {
+    const originalInvoice = purchaseInvoices.find(inv => inv.id === updatedInvoice.id);
+    if (!originalInvoice) {
+        throw new Error("Original purchase invoice not found for update.");
+    }
+
+    const updates: { [key: string]: any } = {};
+    const stockAdjustments: { [stockItemId: string]: number } = {};
+
+    // 1. Revert stock from original purchase invoice (subtract from stock)
+    originalInvoice.items.forEach(item => {
+        stockAdjustments[item.stockItemId] = (stockAdjustments[item.stockItemId] || 0) - item.quantity;
+    });
+
+    // 2. Apply stock changes for updated purchase invoice (add to stock)
+    updatedInvoice.items.forEach(item => {
+        stockAdjustments[item.stockItemId] = (stockAdjustments[item.stockItemId] || 0) + item.quantity;
+    });
+
+    // 3. Prepare stock item updates for Firebase
+    for (const stockItemId in stockAdjustments) {
+        const adjustment = stockAdjustments[stockItemId];
+        if (adjustment !== 0) {
+            const stockItem = stockItems.find(si => si.id === stockItemId);
+            const currentQty = stockItem?.quantity || 0;
+            updates[`/stockItems/${stockItemId}/quantity`] = currentQty + adjustment;
+        }
+    }
+
+    // 4. Prepare purchase invoice update
+    updates[`/purchaseInvoices/${updatedInvoice.id}`] = updatedInvoice;
+
+    // 5. Perform atomic update
+    await db.ref().update(updates);
+  };
+
   const addInvoice = async (invoice: Omit<Invoice, 'id'>): Promise<Invoice> => {
     const newInvoiceKey = db.ref().child('invoices').push().key;
     if (!newInvoiceKey) throw new Error("Failed to create a new key for invoice.");
@@ -349,6 +387,42 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     await db.ref().update(updates);
     return newInvoice;
+  };
+
+  const updateInvoice = async (updatedInvoice: Invoice) => {
+    const originalInvoice = invoices.find(inv => inv.id === updatedInvoice.id);
+    if (!originalInvoice) {
+        throw new Error("Original invoice not found for update.");
+    }
+
+    const updates: { [key: string]: any } = {};
+    const stockAdjustments: { [stockItemId: string]: number } = {};
+
+    // 1. Revert stock from original invoice (add back to stock)
+    originalInvoice.items.forEach(item => {
+        stockAdjustments[item.stockItemId] = (stockAdjustments[item.stockItemId] || 0) + item.quantity;
+    });
+
+    // 2. Apply stock changes for updated invoice (subtract from stock)
+    updatedInvoice.items.forEach(item => {
+        stockAdjustments[item.stockItemId] = (stockAdjustments[item.stockItemId] || 0) - item.quantity;
+    });
+
+    // 3. Prepare stock item updates for Firebase
+    for (const stockItemId in stockAdjustments) {
+        const adjustment = stockAdjustments[stockItemId];
+        if (adjustment !== 0) {
+            const stockItem = stockItems.find(si => si.id === stockItemId);
+            const currentQty = stockItem?.quantity || 0;
+            updates[`/stockItems/${stockItemId}/quantity`] = currentQty + adjustment;
+        }
+    }
+
+    // 4. Prepare invoice update
+    updates[`/invoices/${updatedInvoice.id}`] = updatedInvoice;
+
+    // 5. Perform atomic update
+    await db.ref().update(updates);
   };
 
   const deleteInvoice = async (invoiceId: string) => {
@@ -597,7 +671,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
     entityDetails, userName, appSettings, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
-    addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
+    addPurchaseInvoice, updatePurchaseInvoice, addInvoice, updateInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
     updateEntityDetails, updateAppSettings, setUserName, logout,
