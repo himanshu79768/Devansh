@@ -8,6 +8,7 @@ import UnitFormModal from '../manage/UnitFormModal';
 import { numberToWords } from '../../services/numberToWords';
 import StockGroupFormModal from '../inventory/StockGroupFormModal';
 import ItemSelectionBottomSheet from '../shared/ItemSelectionBottomSheet';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 
 // A custom, searchable dropdown component to replace native selects.
@@ -149,6 +150,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [isUnitModalOpen, setUnitModalOpen] = useState(false);
     const [isStockGroupModalOpen, setStockGroupModalOpen] = useState(false);
     const [isItemSheetOpen, setItemSheetOpen] = useState(false);
+    const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [currentItemIndexForCreation, setCurrentItemIndexForCreation] = useState<number | null>(null);
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
@@ -593,8 +595,15 @@ const PurchaseInvoiceForm: React.FC = () => {
             navigate('/purchases/add-invoice');
         }
     };
-    const handleDelete = async () => {
-        if (id && window.confirm('Are you sure you want to delete this purchase invoice? This will affect stock levels.')) {
+    
+    const handleDelete = () => {
+        if (id) {
+            setDeleteModalOpen(true);
+        }
+    };
+
+    const confirmDelete = async () => {
+        if (id) {
             try {
                 await deletePurchaseInvoice(id);
                 showToast('Purchase Invoice Deleted');
@@ -604,6 +613,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             }
         }
     };
+
     const handleNext = () => {
         if (currentIndex < purchaseInvoices.length - 1) {
             navigate(`/purchases/invoice/view/${purchaseInvoices[currentIndex + 1].id}`);
@@ -908,6 +918,13 @@ const PurchaseInvoiceForm: React.FC = () => {
             <UnitFormModal
                 isOpen={isUnitModalOpen}
                 onClose={() => setUnitModalOpen(false)}
+            />
+            <ConfirmDeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Purchase Invoice"
+                message={`Are you sure you want to delete this purchase invoice? This action will affect stock levels and cannot be undone.`}
             />
         </div>
     );

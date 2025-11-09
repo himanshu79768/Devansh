@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import UnitFormModal from '../manage/UnitFormModal';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 const AddIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -11,6 +12,8 @@ const AddIcon = () => (
 const UnitOfMeasurementPage: React.FC = () => {
     const { units, addUnit, updateUnit, deleteUnit, showToast } = useAppContext();
     const [isModalOpen, setModalOpen] = useState(false);
+    const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [unitToDelete, setUnitToDelete] = useState<string | null>(null);
     const [editingUnit, setEditingUnit] = useState<{ name: string; alias?: string; } | undefined>(undefined);
 
     const handleAddNew = () => {
@@ -23,14 +26,20 @@ const UnitOfMeasurementPage: React.FC = () => {
         setModalOpen(true);
     };
 
-    const handleDelete = async (unitName: string) => {
-        if (window.confirm(`Are you sure you want to delete "${unitName}"? This will remove the unit from all associated stock items.`)) {
+    const handleDelete = (unitName: string) => {
+        setUnitToDelete(unitName);
+        setDeleteModalOpen(true);
+    };
+
+    const confirmDelete = async () => {
+        if (unitToDelete) {
             try {
-                await deleteUnit(unitName);
-                showToast(`Unit "${unitName}" deleted.`, 'success');
+                await deleteUnit(unitToDelete);
+                showToast(`Unit "${unitToDelete}" deleted.`, 'success');
             } catch (error) {
                 showToast(`Error deleting unit: ${(error as Error).message}`, 'error');
             }
+            setUnitToDelete(null);
         }
     };
     
@@ -99,6 +108,13 @@ const UnitOfMeasurementPage: React.FC = () => {
                 onClose={() => setModalOpen(false)}
                 onSave={handleSave}
                 unitToEdit={editingUnit}
+            />
+            <ConfirmDeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Unit"
+                message={`Are you sure you want to delete "${unitToDelete}"? This will remove the unit from all associated stock items.`}
             />
         </div>
     );

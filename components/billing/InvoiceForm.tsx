@@ -9,6 +9,7 @@ import CustomerFormModal from '../manage/CustomerFormModal';
 import UnitFormModal from '../manage/UnitFormModal';
 import { INDIAN_STATES } from '../../constants';
 import ItemSelectionBottomSheet from '../shared/ItemSelectionBottomSheet';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 // A custom, searchable dropdown component to replace native selects.
 interface DropdownOption {
@@ -148,6 +149,7 @@ const InvoiceForm: React.FC = () => {
     const [isInventoryModalOpen, setInventoryModalOpen] = useState(false);
     const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
     const [isUnitModalOpen, setUnitModalOpen] = useState(false);
+    const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
 
@@ -479,8 +481,15 @@ const InvoiceForm: React.FC = () => {
             navigate('/sales/create-invoice');
         }
     };
-    const handleDelete = async () => {
-        if (id && window.confirm('Are you sure you want to delete this invoice? This will restore the stock quantity.')) {
+    
+    const handleDelete = () => {
+        if (id) {
+            setDeleteModalOpen(true);
+        }
+    };
+    
+    const confirmDelete = async () => {
+        if (id) {
             try {
                 await deleteInvoice(id);
                 showToast('Invoice Deleted');
@@ -490,6 +499,7 @@ const InvoiceForm: React.FC = () => {
             }
         }
     };
+
     const handleNext = () => {
         if (currentIndex < invoices.length - 1) navigate(`/sales/invoice/view/${invoices[currentIndex + 1].id}`);
     };
@@ -735,6 +745,13 @@ const InvoiceForm: React.FC = () => {
              <UnitFormModal
                 isOpen={isUnitModalOpen}
                 onClose={() => setUnitModalOpen(false)}
+            />
+            <ConfirmDeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Invoice"
+                message={`Are you sure you want to delete Invoice #${viewedInvoice?.invoiceNumber}? This action will restore stock quantities and cannot be undone.`}
             />
         </div>
     );

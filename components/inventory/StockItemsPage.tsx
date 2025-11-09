@@ -3,11 +3,14 @@ import { useAppContext } from '../../context/AppContext';
 import { StockItem } from '../../types';
 import InventoryFormModal from './InventoryFormModal';
 import ItemActionModal from './ItemActionModal';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 const StockItemsPage: React.FC = () => {
     const { stockItems, deleteStockItemsByName, showToast } = useAppContext();
     const [isFormModalOpen, setFormModalOpen] = useState(false);
     const [isActionModalOpen, setActionModalOpen] = useState(false);
+    const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [itemNameToDelete, setItemNameToDelete] = useState<string | null>(null);
     const [selectedItem, setSelectedItem] = useState<StockItem | null>(null);
     const [editingItem, setEditingItem] = useState<StockItem | undefined>(undefined);
 
@@ -32,14 +35,20 @@ const StockItemsPage: React.FC = () => {
         }
     };
 
-    const handleDelete = async (itemName: string) => {
-        if (window.confirm(`Are you sure you want to delete all variants of "${itemName}"? This action cannot be undone.`)) {
+    const handleDelete = (itemName: string) => {
+        setItemNameToDelete(itemName);
+        setDeleteModalOpen(true);
+    };
+
+    const confirmDelete = async () => {
+        if (itemNameToDelete) {
             try {
-                await deleteStockItemsByName(itemName);
-                showToast(`"${itemName}" and all its variants have been deleted.`, 'success');
+                await deleteStockItemsByName(itemNameToDelete);
+                showToast(`"${itemNameToDelete}" and all its variants have been deleted.`, 'success');
             } catch (error) {
                 showToast(`Error deleting item: ${(error as Error).message}`, 'error');
             }
+            setItemNameToDelete(null);
         }
     };
 
@@ -92,6 +101,13 @@ const StockItemsPage: React.FC = () => {
                     setActionModalOpen(false);
                     setFormModalOpen(true);
                 }}
+            />
+            <ConfirmDeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Stock Group"
+                message={`Are you sure you want to delete "${itemNameToDelete}" and all its variants? This action cannot be undone.`}
             />
         </div>
     );

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import StockCategoryFormModal from './StockCategoryFormModal';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 const AddIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -11,6 +12,8 @@ const AddIcon = () => (
 const StockCategoriesPage: React.FC = () => {
     const { stockCategories, addStockCategory, updateStockCategory, deleteStockCategory, showToast } = useAppContext();
     const [isModalOpen, setModalOpen] = useState(false);
+    const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null);
     const [editingCategory, setEditingCategory] = useState<string | undefined>(undefined);
 
     const handleAddNew = () => {
@@ -23,14 +26,20 @@ const StockCategoriesPage: React.FC = () => {
         setModalOpen(true);
     };
 
-    const handleDelete = async (categoryName: string) => {
-        if (window.confirm(`Are you sure you want to delete "${categoryName}"? This will remove the category from all associated stock items.`)) {
+    const handleDelete = (categoryName: string) => {
+        setCategoryToDelete(categoryName);
+        setDeleteModalOpen(true);
+    };
+    
+    const confirmDelete = async () => {
+        if (categoryToDelete) {
             try {
-                await deleteStockCategory(categoryName);
-                showToast(`Category "${categoryName}" deleted.`, 'success');
+                await deleteStockCategory(categoryToDelete);
+                showToast(`Category "${categoryToDelete}" deleted.`, 'success');
             } catch (error) {
                 showToast(`Error deleting category: ${(error as Error).message}`, 'error');
             }
+            setCategoryToDelete(null);
         }
     };
     
@@ -95,6 +104,13 @@ const StockCategoriesPage: React.FC = () => {
                 onClose={() => setModalOpen(false)}
                 onSave={handleSave}
                 categoryToEdit={editingCategory}
+            />
+            <ConfirmDeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Stock Category"
+                message={`Are you sure you want to delete "${categoryToDelete}"? This will remove the category from all associated stock items.`}
             />
         </div>
     );
