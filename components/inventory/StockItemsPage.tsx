@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { StockItem } from '../../types';
@@ -53,7 +54,7 @@ const StockItemsPage: React.FC = () => {
     };
 
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
+        <div className="bg-white pt-6 rounded-xl min-h-full">
             <div className="mb-4">
                 <h1 className="text-2xl font-bold text-gray-900">Stock Groups</h1>
                  <p className="mt-1 text-gray-500">Manage unique stock groups. Actions like 'View' will show all stock items within the group.</p>

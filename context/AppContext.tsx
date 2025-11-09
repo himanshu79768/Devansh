@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails, AppSettings, PrintSettings } from '../types';
 import { db } from '../services/firebase';
@@ -60,7 +61,7 @@ interface AppContextType {
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
   updateCustomer: (customer: Customer) => Promise<void>;
   deleteCustomer: (customerId: string) => Promise<void>;
-  updateEntityDetails: (details: EntityDetails) => Promise<void>;
+  updateEntityDetails: (details: Partial<EntityDetails>) => Promise<void>;
   updateAppSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   setUserName: (name: string) => void;
   logout: () => void;
@@ -78,6 +79,13 @@ const defaultEntityDetails: EntityDetails = {
   phone: "+919216153546",
   email: "gayatritimbers@gmail.com",
   state: "Goa (GA)",
+  bankDetails: {
+    name: '',
+    branch: '',
+    accountNumber: '',
+    ifsc: ''
+  },
+  termsAndConditions: '1. Goods once sold will not be taken back or exchanged.\n2. Bills not paid on due date will attract 24% interest.',
 };
 
 const defaultAppSettings: AppSettings = {
@@ -148,7 +156,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     settingsRef.on('value', snapshot => {
         const settings = snapshot.val();
         if (settings) {
-            setEntityDetails(settings.entityDetails || defaultEntityDetails);
+            const savedEntityDetails = settings.entityDetails || {};
+            setEntityDetails({
+              ...defaultEntityDetails,
+              ...savedEntityDetails,
+              bankDetails: {
+                  ...defaultEntityDetails.bankDetails,
+                  ...(savedEntityDetails.bankDetails || {})
+              }
+            });
+
             const savedAppSettings = settings.appSettings;
             setAppSettings({
               ...defaultAppSettings,
@@ -631,7 +648,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await db.ref(`customers/${customerId}`).set(null);
   };
 
-  const updateEntityDetails = async (details: EntityDetails) => {
+  const updateEntityDetails = async (details: Partial<EntityDetails>) => {
     await db.ref('settings/entityDetails').update(details);
   };
   
@@ -661,6 +678,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       localStorage.removeItem('setupStep');
       localStorage.removeItem('userName');
+      localStorage.removeItem('hasLoggedInBefore');
       window.location.hash = '/';
       window.location.reload();
     } catch (error) {

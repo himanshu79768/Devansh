@@ -54,7 +54,7 @@ const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
             setIsAnimatingOut(false);
             // Fully reset state after the modal is gone
             setTimeout(resetState, 100);
-        }, 300); // Corresponds to animation duration
+        }, 200); // Corresponds to animation duration
     }, [onClose, resetState]);
     
     useEffect(() => {
@@ -273,8 +273,8 @@ const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
     );
 
     return (
-        <div className={`fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${modalAnimationClass}`} onClick={handleClose}>
-            <div className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-4xl max-h-[90vh] flex flex-col transition-all duration-300 ${panelAnimationClass}`} onClick={e => e.stopPropagation()}>
+        <div className={`fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 bg-black/20 backdrop-blur-xs transition-opacity duration-200 ${modalAnimationClass}`} onClick={handleClose}>
+            <div className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-4xl max-h-[90vh] flex flex-col transition-all duration-200 ${panelAnimationClass}`} onClick={e => e.stopPropagation()}>
                 {view === 'upload' ? renderUploadView() : renderPreviewView()}
             </div>
         </div>
@@ -360,7 +360,7 @@ const InventoryPage: React.FC = () => {
     }, [stockItems, searchTerm]);
 
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
+        <div className="bg-white pt-6 rounded-xl min-h-full">
             <div className="mb-4">
                 <div className="flex items-center justify-between gap-4">
                     <h1 className="text-2xl font-bold text-gray-900">Stock Status</h1>

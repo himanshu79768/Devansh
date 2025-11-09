@@ -94,14 +94,14 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
     if (!isRendered) return null;
 
     return (
-        <div onAnimationEnd={handleAnimationEnd}>
+        <div onTransitionEnd={handleAnimationEnd}>
             <div 
-                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                className={`fixed inset-0 bg-black/20 backdrop-blur-xs z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 onClick={handleClose}
             ></div>
             <div
                 ref={sheetRef}
-                className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl z-50 flex flex-col ease-in-out ${dragOffset > 0 ? '' : 'transition-transform duration-300'}`}
+                className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl z-50 flex flex-col ${dragOffset > 0 ? '' : 'transition-transform duration-250 ease-in-out'}`}
                 style={{
                     height: '85vh',
                     maxHeight: '700px',

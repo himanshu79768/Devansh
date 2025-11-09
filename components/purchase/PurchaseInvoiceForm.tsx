@@ -163,6 +163,10 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
     const [items, setItems] = useState<FormPurchaseItem[]>(initialItemsState);
     const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, igst: 0, roundingOff: 0, totalAmount: 0 });
+
+    const [dragOffset, setDragOffset] = useState(0);
+    const mobileMenuRef = useRef<HTMLDivElement>(null);
+    const touchStartY = useRef(0);
     
     const uniqueItemNames = useMemo(() => {
       return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
@@ -651,27 +655,141 @@ const PurchaseInvoiceForm: React.FC = () => {
             navigate(`/purchases/invoice/view/${purchaseInvoices[currentIndex - 1].id}`);
         }
     };
-    const handleShare = () => console.log('Share action triggered');
+    
+    const handleShare = async () => {
+        if (!viewedInvoice) {
+            showToast('Cannot share. Invoice data is not available.', 'error');
+            return;
+        }
+        const ledger = customers.find(c => c.id === viewedInvoice.customerId);
+        if (!ledger) {
+            showToast('Ledger details not found.', 'error');
+            return;
+        }
+
+        if (!navigator.share) {
+            showToast('Sharing is not supported on your browser. Downloading instead.', 'error');
+            generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'save');
+            return;
+        }
+
+        try {
+            const pdfBlob = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'blob') as Blob;
+            if (!pdfBlob) {
+                throw new Error('Failed to generate PDF blob.');
+            }
+
+            const pdfFile = new File([pdfBlob], `Purchase-${viewedInvoice.invoiceNumber}.pdf`, {
+                type: 'application/pdf',
+            });
+
+            const summary = `Purchase Invoice Summary from ${viewedInvoice.customerName}:\n` +
+                `Entry No: ${viewedInvoice.entryNumber}\n` +
+                `Supplier Inv No: ${viewedInvoice.invoiceNumber}\n` +
+                `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
+                `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
+                `Shared from Gayatri Timbers Accounting.`;
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    title: `Purchase Entry #${viewedInvoice.entryNumber}`,
+                    text: summary,
+                    files: [pdfFile],
+                });
+                showToast('Purchase invoice shared successfully!', 'success');
+            } else {
+                await navigator.share({
+                    title: `Purchase Entry #${viewedInvoice.entryNumber}`,
+                    text: summary,
+                });
+                showToast('Purchase details shared! File sharing not supported.', 'success');
+            }
+        } catch (error) {
+            if ((error as DOMException).name !== 'AbortError') {
+                console.error('Error sharing:', error);
+                showToast('Could not share the purchase invoice.', 'error');
+            }
+        }
+    };
+    
     const handlePrint = () => {
        if (viewedInvoice) {
            const ledger = customers.find(c => c.id === viewedInvoice.customerId);
            if (ledger) {
-               generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print);
-               const newCounts = { ...printCounts };
-               const count = (newCounts[viewedInvoice.id] || 0) + 1;
-               newCounts[viewedInvoice.id] = count;
-               setPrintCounts(newCounts);
-               try {
-                   localStorage.setItem('purchasePrintCounts', JSON.stringify(newCounts));
-                   showToast(`Printed! (Count: ${count})`, 'success');
-               } catch (e) {
-                   console.error("Failed to save purchase print counts to localStorage", e);
+               const pdfDataUri = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'dataurlstring') as string;
+
+               if (!pdfDataUri) {
+                   showToast('Failed to generate PDF for printing.', 'error');
+                   return;
                }
+
+               const iframe = document.createElement('iframe');
+               iframe.style.display = 'none';
+               iframe.src = pdfDataUri;
+               document.body.appendChild(iframe);
+
+               iframe.onload = () => {
+                   try {
+                       iframe.contentWindow?.focus();
+                       iframe.contentWindow?.print();
+                       const newCounts = { ...printCounts };
+                       const count = (newCounts[viewedInvoice.id] || 0) + 1;
+                       newCounts[viewedInvoice.id] = count;
+                       setPrintCounts(newCounts);
+                       try {
+                           localStorage.setItem('purchasePrintCounts', JSON.stringify(newCounts));
+                           showToast(`Printed! (Count: ${count})`, 'success');
+                       } catch (e) {
+                           console.error("Failed to save purchase print counts to localStorage", e);
+                       }
+                   } catch (error) {
+                       showToast('Printing failed. Please try downloading and printing the file.', 'error');
+                   } finally {
+                       setTimeout(() => {
+                           document.body.removeChild(iframe);
+                       }, 1000);
+                   }
+               };
            } else {
                showToast('Ledger details not found for PDF generation.', 'error');
            }
        }
     };
+
+    const handleMenuTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('.drag-handle')) {
+            touchStartY.current = e.touches[0].clientY;
+        } else {
+            touchStartY.current = 0;
+        }
+    };
+
+    const handleMenuTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+        if (touchStartY.current === 0) return;
+        const currentY = e.touches[0].clientY;
+        const deltaY = currentY - touchStartY.current;
+        if (deltaY > 0) {
+            e.preventDefault();
+            setDragOffset(deltaY);
+        }
+    };
+
+    const handleMenuTouchEnd = () => {
+        if (touchStartY.current === 0) return;
+        const sheetHeight = mobileMenuRef.current?.offsetHeight || 0;
+        if (dragOffset > sheetHeight / 4) {
+            setMobileMenuOpen(false);
+        }
+        setDragOffset(0);
+        touchStartY.current = 0;
+    };
+
+    const closeMobileMenu = () => {
+        setMobileMenuOpen(false);
+        setDragOffset(0);
+    };
+
 
     const inputStyle = `w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-200 disabled:cursor-not-allowed`;
     
@@ -682,7 +800,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const isViewOnly = mode === 'view';
 
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full flex flex-col">
+        <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col">
             <div className="flex justify-between items-center mb-6">
                  <div className="flex items-center gap-2">
                     {mode !== 'create' && (
@@ -901,20 +1019,34 @@ const PurchaseInvoiceForm: React.FC = () => {
                 </div>
             )}
             
-            {isViewOnly && isMobileMenuOpen && (
+            {isViewOnly && (
                 <>
-                    <div className="fixed inset-0 bg-black/40 backdrop-blur z-40 md:hidden" onClick={() => setMobileMenuOpen(false)}></div>
-                    <div className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm rounded-t-2xl p-4 z-50 md:hidden animate-fade-in-up">
-                        <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4"></div>
-                        <div className="grid grid-cols-3 gap-3 text-center">
-                           <button onClick={() => { handleModify(); setMobileMenuOpen(false); }} className="p-3 bg-blue-100 text-blue-700 rounded-lg font-semibold flex flex-col items-center gap-1">Modify</button>
-                           <button onClick={() => { handleDelete(); setMobileMenuOpen(false); }} className="p-3 bg-red-100 text-red-700 rounded-lg font-semibold flex flex-col items-center gap-1">Delete</button>
-                           <button onClick={() => { handleShare(); setMobileMenuOpen(false); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Share</button>
-                           <button onClick={() => { handlePrint(); setMobileMenuOpen(false); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Print</button>
-                           <button onClick={() => { handlePrevious(); setMobileMenuOpen(false); }} disabled={currentIndex <= 0} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Previous</button>
-                           <button onClick={() => { handleNext(); setMobileMenuOpen(false); }} disabled={currentIndex >= purchaseInvoices.length - 1} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Next</button>
+                    <div className={`fixed inset-0 bg-black/20 backdrop-blur-xs z-40 md:hidden transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={closeMobileMenu}></div>
+                     <div
+                        ref={mobileMenuRef}
+                        className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl p-4 z-50 md:hidden flex flex-col ${dragOffset > 0 ? '' : 'transition-transform duration-250 ease-in-out'}`}
+                        style={{
+                            maxHeight: '60vh',
+                            transform: isMobileMenuOpen ? `translateY(${dragOffset}px)` : 'translateY(100%)',
+                        }}
+                        onTouchStart={handleMenuTouchStart}
+                        onTouchMove={handleMenuTouchMove}
+                        onTouchEnd={handleMenuTouchEnd}
+                    >
+                        <div className="w-full py-2 flex-shrink-0 flex justify-center cursor-grab drag-handle">
+                            <div className="w-12 h-1.5 bg-gray-300 rounded-full"></div>
                         </div>
-                        <button onClick={() => setMobileMenuOpen(false)} className="w-full mt-4 p-3 bg-gray-200 rounded-lg font-bold text-gray-800">Cancel</button>
+                        <div className="overflow-y-auto">
+                           <div className="grid grid-cols-3 gap-3 text-center">
+                               <button onClick={() => { handleModify(); closeMobileMenu(); }} className="p-3 bg-blue-100 text-blue-700 rounded-lg font-semibold flex flex-col items-center gap-1">Modify</button>
+                               <button onClick={() => { handleDelete(); closeMobileMenu(); }} className="p-3 bg-red-100 text-red-700 rounded-lg font-semibold flex flex-col items-center gap-1">Delete</button>
+                               <button onClick={() => { handleShare(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Share</button>
+                               <button onClick={() => { handlePrint(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Print</button>
+                               <button onClick={() => { handlePrevious(); closeMobileMenu(); }} disabled={currentIndex <= 0} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Previous</button>
+                               <button onClick={() => { handleNext(); closeMobileMenu(); }} disabled={currentIndex >= purchaseInvoices.length - 1} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Next</button>
+                            </div>
+                            <button onClick={closeMobileMenu} className="w-full mt-4 p-3 bg-gray-200 rounded-lg font-bold text-gray-800">Cancel</button>
+                        </div>
                     </div>
                 </>
             )}

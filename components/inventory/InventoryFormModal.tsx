@@ -376,7 +376,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
         {formContent}
         <AddNewModal isOpen={isUnitModalOpen} onClose={() => setUnitModalOpen(false)} onSave={(v) => handleSaveNew('unit', v)} title="Add New Unit" />

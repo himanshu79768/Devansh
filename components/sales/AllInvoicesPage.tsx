@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -109,7 +110,7 @@ const AllInvoicesPage: React.FC = () => {
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up">
-            <div className="px-6">
+            <div>
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <h1 className="text-2xl font-bold text-gray-900">Sales Book</h1>
                     <div className="flex items-center gap-2">
@@ -195,4 +196,5 @@ const AllInvoicesPage: React.FC = () => {
     );
 };
 
+// FIX: Added default export for the AllInvoicesPage component.
 export default AllInvoicesPage;

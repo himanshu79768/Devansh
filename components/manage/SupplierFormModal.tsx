@@ -53,7 +53,7 @@ const SupplierFormModal: React.FC<SupplierFormModalProps> = ({ isOpen, onClose, 
     const inputStyle = "w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm" onClick={onClose}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs" onClick={onClose}>
             <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-lg" onClick={e => e.stopPropagation()}>
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">{supplier ? 'Edit Supplier' : 'Add New Supplier'}</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">

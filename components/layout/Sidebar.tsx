@@ -60,8 +60,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                       handleSectionClick(link.name, link.basePath);
                       if (window.innerWidth < 1024) setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-4 py-4 text-base rounded-lg transition-colors duration-200 text-left ${
-                      isSectionActive ? 'bg-gray-100 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
+                    className={`w-full flex items-center justify-between px-4 py-3 text-base rounded-xl transition-colors duration-200 text-left ${
+                      isSectionActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                     }`}
                   >
                     <div className="flex items-center">
@@ -80,8 +80,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                           to={subLink.path}
                           onClick={() => window.innerWidth < 1024 && setOpen(false)}
                           className={({ isActive }) => 
-                            `block px-4 py-2 text-sm rounded-md transition-colors duration-200 ${
-                              isActive ? 'text-blue-600 font-semibold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                            `block px-4 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
+                              isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                             }`
                           }
                         >
@@ -100,8 +100,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                 to={link.path!}
                 onClick={() => window.innerWidth < 1024 && setOpen(false)}
                 className={({ isActive }) => 
-                  `flex items-center px-4 py-4 text-base rounded-lg transition-colors duration-200 ${
-                    isActive ? 'bg-gray-100 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
+                  `flex items-center px-4 py-3 text-base rounded-xl transition-colors duration-200 ${
+                    isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                   }`
                 }
               >
@@ -121,8 +121,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                     to={link.path}
                     onClick={() => window.innerWidth < 1024 && setOpen(false)}
                      className={({ isActive }) => 
-                        `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
-                            isActive ? 'bg-gray-100 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
+                        `flex items-center px-3 py-1.5 text-sm rounded-xl transition-colors duration-200 ${
+                            isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                         }`
                     }
                 >
@@ -134,8 +134,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
               to="/settings"
               onClick={() => window.innerWidth < 1024 && setOpen(false)}
               className={({ isActive }) => 
-                  `flex items-center px-3 py-1.5 text-sm rounded-lg transition-colors duration-200 ${
-                    isActive ? 'bg-gray-100 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
+                  `flex items-center px-3 py-1.5 text-sm rounded-xl transition-colors duration-200 ${
+                    isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                   }`
                 }
             >
@@ -185,7 +185,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
         aria-hidden="true"
       ></div>
       <aside
-        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-300 ease-out lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

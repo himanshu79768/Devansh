@@ -75,7 +75,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
                       <div className="font-semibold">{userName}</div>
                       <div className="text-gray-500">Gayatri Timbers</div>
                   </span>
-                  <div className="h-10 w-10 rounded-full bg-black flex items-center justify-center text-white font-bold text-lg">
+                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center text-white font-bold text-lg">
                       {userInitial}
                   </div>
               </button>

@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -425,7 +426,7 @@ const LedgersPage: React.FC = () => {
     const totalActiveFilters = activeFilters.group.length + activeFilters.station.length + (activeFilters.amount && activeFilters.amount.value !== '' ? 1 : 0);
 
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full flex flex-col">
+        <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col">
             <div className="flex items-center justify-between gap-4 mb-4">
                 <h1 className="text-2xl font-bold text-gray-900">Ledger Book</h1>
                 <div className="flex items-center gap-2">

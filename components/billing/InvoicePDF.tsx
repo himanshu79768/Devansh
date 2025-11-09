@@ -8,8 +8,9 @@ export const generateInvoicePDF = (
     customer: Customer | undefined,
     entityDetails: EntityDetails,
     stockItems: StockItem[],
-    printSettings: PrintSettings
-) => {
+    printSettings: PrintSettings,
+    outputType: 'save' | 'dataurlstring' | 'blob' = 'save'
+): string | Blob | void => {
     const { jsPDF } = jspdf;
     const doc = new jsPDF({
         format: printSettings.paperSize,
@@ -17,6 +18,7 @@ export const generateInvoicePDF = (
     });
     
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 36; // 0.5 inch
 
     // --- HEADER ---
@@ -151,7 +153,7 @@ export const generateInvoicePDF = (
 
     let finalY = (doc as any).lastAutoTable.finalY;
 
-    // --- FOOTER ---
+    // --- TOTALS & AMOUNT IN WORDS ---
     const drawTotalLine = (y: number, label: string, value: string) => {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
@@ -193,19 +195,44 @@ export const generateInvoicePDF = (
     const amountInWordsLines = doc.splitTextToSize(`Rs. ${numberToWords(invoice.totalAmount || 0)} Only`, (pageWidth/2) - margin);
     doc.text(amountInWordsLines, margin, finalY + 24);
 
-    const bottomY = doc.internal.pageSize.getHeight() - 70;
+    // --- FOOTER ---
+    const footerStartY = pageHeight - 90;
+    
+    // Bank Details
+    const bank = entityDetails.bankDetails;
+    if (bank && bank.name && bank.accountNumber) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.text("Bank Details", margin, footerStartY);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.text(`Bank Name: ${bank.name}`, margin, footerStartY + 10);
+        doc.text(`A/C No.: ${bank.accountNumber}`, margin, footerStartY + 17);
+        if(bank.branch) doc.text(`Branch: ${bank.branch}`, margin, footerStartY + 24);
+        if(bank.ifsc) doc.text(`IFSC: ${bank.ifsc}`, margin, footerStartY + 31);
+    }
+
+    // Terms & Conditions
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.text("Terms & Conditions", margin, bottomY);
+    doc.setFontSize(8);
+    doc.text("Terms & Conditions", margin, footerStartY + 45);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
-    doc.text("1. Goods once sold will not be taken back or exchanged.", margin, bottomY + 10);
-    doc.text("2. Bills not paid on due date will attract 24% interest.", margin, bottomY + 17);
+    const terms = entityDetails.termsAndConditions || '1. Goods once sold will not be taken back or exchanged.\n2. Bills not paid on due date will attract 24% interest.';
+    const termsLines = doc.splitTextToSize(terms, (pageWidth / 2) - margin);
+    doc.text(termsLines, margin, footerStartY + 55);
     
+    // Signature
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    doc.text(`For ${entityDetails.name}`, pageWidth - margin, bottomY + 30, { align: 'right' });
-    doc.text("Authorised signatory", pageWidth - margin, bottomY + 50, { align: 'right' });
+    doc.text(`For ${entityDetails.name}`, pageWidth - margin, footerStartY + 40, { align: 'right' });
+    doc.text("Authorised signatory", pageWidth - margin, footerStartY + 70, { align: 'right' });
     
-    doc.save(`Invoice-${invoice.invoiceNumber}.pdf`);
+    if (outputType === 'dataurlstring') {
+        return doc.output('dataurlstring');
+    } else if (outputType === 'blob') {
+        return doc.output('blob');
+    } else {
+        doc.save(`Invoice-${invoice.invoiceNumber}.pdf`);
+    }
 };

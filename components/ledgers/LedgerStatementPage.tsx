@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -139,7 +140,7 @@ const LedgerStatementPage: React.FC = () => {
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col">
-            <header className="px-6 mb-4">
+            <header className="mb-4">
                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                          <button onClick={() => navigate(-1)} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors">
@@ -188,7 +189,7 @@ const LedgerStatementPage: React.FC = () => {
                 </div>
             </header>
 
-            <div className="px-6 mb-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="mb-4 grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-gray-50 p-3 rounded-lg">
                     <p className="text-xs text-gray-500 font-semibold">Opening</p>
                     <p className="text-lg font-bold text-gray-800">{formatBalance(statementData.openingBalance)}</p>
@@ -207,7 +208,7 @@ const LedgerStatementPage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="flex-grow overflow-auto px-6 pb-6">
+            <div className="flex-grow overflow-auto pb-6">
                 <div className="border border-gray-200 rounded-lg overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="min-w-full bg-white">

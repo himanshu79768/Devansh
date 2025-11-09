@@ -1,5 +1,5 @@
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { SalesIcon, InventoryIcon, AccountingIcon } from '../../constants';
@@ -28,7 +28,22 @@ const InfoCard: React.FC<InfoCardProps> = ({ value, label, icon: Icon, colors })
 
 
 const Dashboard: React.FC = () => {
-    const { invoices, stockItems, customers, purchaseInvoices } = useAppContext();
+    const { invoices, stockItems, customers, purchaseInvoices, userName } = useAppContext();
+    const [isFirstLogin, setIsFirstLogin] = useState(false);
+
+    useEffect(() => {
+        try {
+            const hasLoggedIn = localStorage.getItem('hasLoggedInBefore');
+            if (!hasLoggedIn) {
+                setIsFirstLogin(true);
+                localStorage.setItem('hasLoggedInBefore', 'true');
+            }
+        } catch (error) {
+            console.error("Could not access localStorage: ", error);
+            // Default to not being first login if localStorage is unavailable
+            setIsFirstLogin(false);
+        }
+    }, []);
     
     const recentActivities = useMemo(() => {
         const salesActivities = invoices.map(inv => ({
@@ -83,7 +98,10 @@ const Dashboard: React.FC = () => {
 
     return (
         <div className="space-y-6 min-h-full">
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+            <div>
+                <h1 className="text-3xl font-bold text-gray-900">Hi, {userName}</h1>
+                <p className="text-sm text-[#2b1f13]/80">{isFirstLogin ? 'Welcome' : 'Welcome back'}</p>
+            </div>
             
             <div>
                 <p className="text-sm text-[#2b1f13]/80">Today's Sales Amount (₹)</p>

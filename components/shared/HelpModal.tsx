@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -12,19 +12,30 @@ const SupportIcon: React.FC<{ className?: string }> = ({ className = 'h-12 w-12'
 );
 
 const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
+  const [isRendered, setIsRendered] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) setIsRendered(true);
+  }, [isOpen]);
+
+  const handleTransitionEnd = () => {
+    if (!isOpen) setIsRendered(false);
+  };
+
+  if (!isRendered) return null;
 
   return (
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center bg-black/30 backdrop-blur-sm animate-fade-in-up"
+      className={`fixed inset-0 z-60 flex items-center justify-center bg-black/20 backdrop-blur-xs transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="help-modal-title"
     >
       <div
-        className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm m-4 text-center"
+        className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm m-4 text-center transition-all duration-200 ease-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
         onClick={e => e.stopPropagation()}
+        onTransitionEnd={handleTransitionEnd}
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 mb-4">
             <SupportIcon className="h-10 w-10 text-blue-600" />

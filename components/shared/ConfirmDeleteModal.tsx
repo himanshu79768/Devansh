@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -15,21 +15,32 @@ const TrashIcon = () => (
 );
 
 const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ isOpen, onClose, onConfirm, title, message }) => {
-  if (!isOpen) return null;
+  const [isRendered, setIsRendered] = useState(false);
 
-  const handleConfirm = () => {
+  useEffect(() => {
+    if (isOpen) setIsRendered(true);
+  }, [isOpen]);
+
+  const handleTransitionEnd = () => {
+    if (!isOpen) setIsRendered(false);
+  };
+
+  const handleConfirmClick = () => {
     onConfirm();
     onClose();
   };
 
+  if (!isRendered) return null;
+
   return (
     <div 
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs transition-opacity duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
     >
       <div 
-        className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm m-4 text-center animate-fade-in-up"
+        className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm m-4 text-center transition-all duration-200 ease-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
         onClick={e => e.stopPropagation()}
+        onTransitionEnd={handleTransitionEnd}
       >
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100 mb-4">
             <TrashIcon />
@@ -46,7 +57,7 @@ const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ isOpen, onClose
           </button>
           <button 
             type="button" 
-            onClick={handleConfirm}
+            onClick={handleConfirmClick}
             className="w-full px-5 py-2.5 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
           >
             Delete

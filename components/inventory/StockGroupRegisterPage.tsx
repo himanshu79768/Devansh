@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -152,7 +153,7 @@ const StockGroupRegisterPage: React.FC = () => {
     
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col">
-            <header className="px-6 mb-4">
+            <header className="mb-4">
                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                          <button onClick={() => navigate(-1)} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors">
@@ -172,14 +173,14 @@ const StockGroupRegisterPage: React.FC = () => {
                 </div>
             </header>
 
-            <div className="flex-shrink-0 px-6 mb-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="flex-shrink-0 mb-4 grid grid-cols-2 md:grid-cols-4 gap-4">
                 <InfoCard value={registerData.openingStock} label="Opening Stock" className="bg-gray-100 text-gray-800" />
                 <InfoCard value={registerData.totalIn} label="Total In" className="bg-green-100 text-green-800" />
                 <InfoCard value={registerData.totalOut} label="Total Out" className="bg-red-100 text-red-800" />
                 <InfoCard value={registerData.closingStock} label="Closing Stock" className="bg-blue-100 text-blue-800" />
             </div>
 
-            <div className="flex-grow overflow-auto px-6 pb-6">
+            <div className="flex-grow overflow-auto pb-6">
                 <div className="border border-gray-200 rounded-lg overflow-hidden h-full flex flex-col">
                     <div className="flex-grow overflow-y-auto">
                         <table className="min-w-full text-sm">

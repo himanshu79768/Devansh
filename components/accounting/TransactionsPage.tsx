@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -77,7 +78,7 @@ const TransactionsPage: React.FC = () => {
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up">
-            <div className="px-6">
+            <div>
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <h1 className="text-2xl font-bold text-gray-900">All Transactions</h1>
                 </div>
@@ -100,7 +101,7 @@ const TransactionsPage: React.FC = () => {
                 </div>
             </div>
 
-            <div className="flex-grow overflow-auto mt-2 px-6 pb-6">
+            <div className="flex-grow overflow-auto mt-2 pb-6">
                 <div className="border border-gray-200 rounded-lg overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="min-w-full bg-white">

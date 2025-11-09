@@ -124,6 +124,13 @@ export interface Ledger {
   entries: LedgerEntry[];
 }
 
+export interface BankDetails {
+  name: string;
+  branch: string;
+  accountNumber: string;
+  ifsc: string;
+}
+
 export interface EntityDetails {
   name: string;
   address: string;
@@ -131,6 +138,8 @@ export interface EntityDetails {
   phone: string;
   email: string;
   state: string;
+  bankDetails?: BankDetails;
+  termsAndConditions?: string;
 }
 
 export interface PrintSettings {

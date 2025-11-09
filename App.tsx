@@ -99,7 +99,6 @@ const MainContent: React.FC = () => {
     const touchEndX = useRef(0);
     const touchStartY = useRef(0);
     const touchEndY = useRef(0);
-    const isScrollingContent = useRef(false);
     const SWIPE_THRESHOLD = 50; // Minimum distance for a swipe
     const navigate = useNavigate();
 
@@ -115,17 +114,6 @@ const MainContent: React.FC = () => {
         touchEndX.current = e.targetTouches[0].clientX; // Reset on new touch
         touchStartY.current = e.targetTouches[0].clientY;
         touchEndY.current = e.targetTouches[0].clientY;
-
-        // Check if touch starts inside a horizontally scrollable element
-        let target = e.target as HTMLElement | null;
-        isScrollingContent.current = false;
-        while (target && target !== e.currentTarget) {
-            if (target.scrollWidth > target.clientWidth) {
-                isScrollingContent.current = true;
-                break;
-            }
-            target = target.parentElement;
-        }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -134,12 +122,6 @@ const MainContent: React.FC = () => {
     };
 
     const handleTouchEnd = () => {
-        // If the touch was inside a horizontally scrollable area, don't trigger the sidebar
-        if (isScrollingContent.current) {
-            isScrollingContent.current = false; // Reset for the next touch
-            return;
-        }
-        
         const swipeDistanceX = touchEndX.current - touchStartX.current;
         const swipeDistanceY = touchEndY.current - touchStartY.current;
         
@@ -150,13 +132,11 @@ const MainContent: React.FC = () => {
                 setSidebarOpen(true);
             }
     
-            // Swipe left to close
+            // Swipe left to close from anywhere
             if (swipeDistanceX < -SWIPE_THRESHOLD && isSidebarOpen) {
                 setSidebarOpen(false);
             }
         }
-        
-        isScrollingContent.current = false; // Always reset
     };
 
     return (
@@ -244,44 +224,35 @@ const AppUI: React.FC = () => {
     }
   };
 
-  const appStyle: CSSProperties = {
-    transform: 'scale(0.9)',
-    transformOrigin: 'top left',
-    width: 'calc(100vw / 0.9)',
-    height: 'calc(100vh / 0.9)',
-  };
-
   return (
-    <div style={appStyle}>
-      <div className="relative h-full w-full overflow-hidden bg-white">
-        
-        <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-          <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
-            <div className="h-full w-1/2 shrink-0">
-              <GetStartedPage onSetupComplete={handleGetStartedComplete} />
-            </div>
-            <div className="h-full w-1/2 shrink-0">
-              <EntityDetailsPage 
-                onNext={handleEntitySetupComplete} 
-                onBack={handleGoBackToGetStarted}
-                onEditRequest={() => setIsEditModalOpen(true)}
-              />
-            </div>
+    <div className="h-full w-full overflow-hidden bg-white">
+      
+      <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
+          <div className="h-full w-1/2 shrink-0">
+            <GetStartedPage onSetupComplete={handleGetStartedComplete} />
+          </div>
+          <div className="h-full w-1/2 shrink-0">
+            <EntityDetailsPage 
+              onNext={handleEntitySetupComplete} 
+              onBack={handleGoBackToGetStarted}
+              onEditRequest={() => setIsEditModalOpen(true)}
+            />
           </div>
         </div>
-        
-        <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-          <HashRouter>
-              <MainContent />
-          </HashRouter>
-        </div>
-
-        <EntityEditModal 
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-        />
-        <Toast />
       </div>
+      
+      <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <HashRouter>
+            <MainContent />
+        </HashRouter>
+      </div>
+
+      <EntityEditModal 
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+      />
+      <Toast />
     </div>
   );
 };

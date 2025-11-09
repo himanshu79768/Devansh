@@ -3,7 +3,13 @@ import { numberToWords } from '../../services/numberToWords';
 
 declare const jspdf: any;
 
-export const generatePurchasePDF = (invoice: PurchaseInvoice, ledger: Customer, entityDetails: EntityDetails, printSettings: PrintSettings) => {
+export const generatePurchasePDF = (
+    invoice: PurchaseInvoice,
+    ledger: Customer,
+    entityDetails: EntityDetails,
+    printSettings: PrintSettings,
+    outputType: 'save' | 'dataurlstring' | 'blob' = 'save'
+): string | Blob | void => {
     const { jsPDF } = jspdf;
     const doc = new jsPDF({
         format: printSettings.paperSize
@@ -186,12 +192,45 @@ export const generatePurchasePDF = (invoice: PurchaseInvoice, ledger: Customer, 
     const amountInWordsLines = doc.splitTextToSize(numberToWords(invoice.totalAmount || 0) + " Only", pageWidth - 100);
     doc.text(amountInWordsLines, 20, finalY + 21);
 
-    // Footer
-    const footerY = pageHeight - 20;
+    // --- PDF FOOTER ---
+    let footerY = pageHeight - 50;
+
+    // Bank Details
+    const bank = entityDetails.bankDetails;
+    if (bank && bank.name && bank.accountNumber) {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.text("Bank Details for Payment", 20, footerY);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.text(`Bank: ${bank.name}, ${bank.branch || ''} | A/C No.: ${bank.accountNumber} | IFSC: ${bank.ifsc || ''}`, 20, footerY + 7);
+        footerY += 20;
+    }
+
+    // Terms & Conditions
+    const termsText = entityDetails.termsAndConditions || '';
+    if (termsText) {
+        const termsLines = doc.splitTextToSize(termsText, pageWidth - 40);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.text("Terms & Conditions", 20, footerY);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.text(termsLines, 20, footerY + 7);
+    }
+    
+    // Generated document text
+    const finalFooterY = pageHeight - 15;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(textColor);
-    doc.text("This is a computer-generated document.", pageWidth / 2, footerY, { align: "center" });
+    doc.text("This is a computer-generated document.", pageWidth / 2, finalFooterY, { align: "center" });
     
-    doc.save(`Purchase-${invoice.invoiceNumber}.pdf`);
+    if (outputType === 'dataurlstring') {
+        return doc.output('dataurlstring');
+    } else if (outputType === 'blob') {
+        return doc.output('blob');
+    } else {
+        doc.save(`Purchase-${invoice.invoiceNumber}.pdf`);
+    }
 };

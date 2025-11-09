@@ -1,8 +1,9 @@
+
 import React from 'react';
 
 const TermsPage: React.FC = () => {
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
+        <div className="bg-white pt-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Terms & Conditions</h1>
             <p className="text-sm text-gray-500 mb-6">(Provided by Himanshu to Gayatri Timber)</p>
             

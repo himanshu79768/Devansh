@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { Customer } from '../../types';
@@ -146,7 +147,7 @@ const ManagementPage: React.FC = () => {
     );
 
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
+        <div className="bg-white pt-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">Manage Masters</h1>
             
             <div className="mb-4">

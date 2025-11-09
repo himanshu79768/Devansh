@@ -1,8 +1,9 @@
+
 import React from 'react';
 
 const PrivacyPage: React.FC = () => {
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
+        <div className="bg-white pt-6 rounded-xl min-h-full">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">Privacy Policy Statement</h1>
             <div className="space-y-4 text-gray-700 max-w-4xl">
                 <p>

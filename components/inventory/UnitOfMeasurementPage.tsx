@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import UnitFormModal from '../manage/UnitFormModal';
@@ -58,7 +59,7 @@ const UnitOfMeasurementPage: React.FC = () => {
     };
 
     return (
-        <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
+        <div className="bg-white pt-6 rounded-xl min-h-full">
             <div className="mb-4">
                  <div className="flex items-center justify-between gap-4">
                     <h1 className="text-2xl font-bold text-gray-900">Unit of Measurement</h1>

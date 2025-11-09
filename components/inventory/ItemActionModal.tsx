@@ -192,7 +192,7 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs" onClick={onClose}>
       <div
         className="bg-white rounded-xl shadow-xl p-6 w-full max-w-xs animate-fade-in-up"
         onClick={e => e.stopPropagation()}
