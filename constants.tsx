@@ -122,7 +122,6 @@ export const NAV_LINKS = [
     subLinks: [
       { name: 'All Transactions', path: '/ledgers/transactions' },
       { name: 'Ledger Book', path: '/sales/ledger-book' },
-      { name: 'Ledger Statement', path: '/sales/ledger-statement' },
       { name: 'Manage Ledgers', path: '/manage/ledgers' },
     ]
   },

@@ -25,6 +25,7 @@ import PurchaseBookPage from './components/purchase/PurchaseBookPage';
 import StockCategoriesPage from './components/inventory/StockCategoriesPage';
 import UnitOfMeasurementPage from './components/inventory/UnitOfMeasurementPage';
 import TransactionsPage from './components/accounting/TransactionsPage';
+import LedgerStatementPage from './components/ledgers/LedgerStatementPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -50,7 +51,6 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/sales/create-invoice" element={<InvoiceForm />} />
         <Route path="/sales/invoice/view/:id" element={<InvoiceForm />} />
         <Route path="/sales/invoices" element={<AllInvoicesPage />} />
-        <Route path="/sales/ledger-statement" element={<PlaceholderPage title="Ledger Statement" />} />
         <Route path="/sales/ledger-book" element={<LedgersPage />} />
         <Route path="/manage/ledgers" element={<ManagementPage />} />
 
@@ -71,6 +71,7 @@ const AnimatedRoutes: React.FC = () => {
           {/* Ledger Routes */}
         <Route path="/ledgers" element={<LedgerOverviewPage />} />
         <Route path="/ledgers/transactions" element={<TransactionsPage />} />
+        <Route path="/ledgers/statement/:id" element={<LedgerStatementPage />} />
         
         {/* Reports Routes */}
         <Route path="/reports" element={<ReportsOverviewPage />} />
@@ -89,7 +90,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/sales/add-ledger" element={<Navigate to="/manage/ledgers" replace />} />
         <Route path="/purchases/suppliers" element={<Navigate to="/sales/ledger-book" replace />} />
         <Route path="/purchases/add-supplier" element={<Navigate to="/manage/ledgers" replace />} />
-        <Route path="/purchases/supplier-statement" element={<Navigate to="/sales/ledger-statement" replace />} />
+        <Route path="/purchases/supplier-statement" element={<Navigate to="/sales/ledger-book" replace />} />
       </Routes>
     </div>
   );
@@ -99,11 +100,23 @@ const MainContent: React.FC = () => {
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     const touchStartX = useRef(0);
     const touchEndX = useRef(0);
+    const isScrollingContent = useRef(false);
     const SWIPE_THRESHOLD = 50; // Minimum distance for a swipe
 
     const handleTouchStart = (e: TouchEvent) => {
         touchStartX.current = e.targetTouches[0].clientX;
         touchEndX.current = e.targetTouches[0].clientX; // Reset on new touch
+
+        // Check if touch starts inside a horizontally scrollable element
+        let target = e.target as HTMLElement | null;
+        isScrollingContent.current = false;
+        while (target && target !== e.currentTarget) {
+            if (target.scrollWidth > target.clientWidth) {
+                isScrollingContent.current = true;
+                break;
+            }
+            target = target.parentElement;
+        }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -111,6 +124,12 @@ const MainContent: React.FC = () => {
     };
 
     const handleTouchEnd = () => {
+        // If the touch was inside a horizontally scrollable area, don't trigger the sidebar
+        if (isScrollingContent.current) {
+            isScrollingContent.current = false; // Reset for the next touch
+            return;
+        }
+        
         const swipeDistance = touchEndX.current - touchStartX.current;
         
         // Swipe right to open
@@ -122,6 +141,8 @@ const MainContent: React.FC = () => {
         if (swipeDistance < -SWIPE_THRESHOLD && isSidebarOpen) {
             setSidebarOpen(false);
         }
+        
+        isScrollingContent.current = false; // Always reset
     };
 
     return (

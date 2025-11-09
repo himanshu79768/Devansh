@@ -19,7 +19,7 @@ const LedgerOverviewPage: React.FC = () => {
   const ledgerNavLinks = NAV_LINKS.find(link => link.name === 'Ledgers')?.subLinks || [];
   
   const transactionLinks = ledgerNavLinks.filter(l => ['All Transactions'].includes(l.name));
-  const bookLinks = ledgerNavLinks.filter(l => ['Ledger Book', 'Ledger Statement', 'Manage Ledgers'].includes(l.name));
+  const bookLinks = ledgerNavLinks.filter(l => ['Ledger Book', 'Manage Ledgers'].includes(l.name));
 
 
   return (
