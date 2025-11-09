@@ -23,7 +23,6 @@ interface AppContextType {
   customers: Customer[];
   invoices: Invoice[];
   purchaseInvoices: PurchaseInvoice[];
-  stockGroups: string[];
   stockCategories: string[];
   units: string[];
   stations: string[];
@@ -31,15 +30,15 @@ interface AppContextType {
   entityDetails: EntityDetails;
   userName: string;
   nextInvoiceNumber: string;
+  nextPurchaseEntryNumber: string;
   isInvoiceNumberTaken: (invNo: string) => boolean;
-  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<void>;
+  addStockItem: (item: Omit<StockItem, 'id'>) => Promise<string>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItemsByName: (name: string) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
   addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<Invoice>;
   deleteInvoice: (invoiceId: string) => Promise<void>;
   deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
-  addStockGroup: (group: string) => Promise<void>;
   addStockCategory: (category: string) => Promise<void>;
   addUnit: (unit: string) => Promise<void>;
   addStation: (station: string) => Promise<void>;
@@ -68,13 +67,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>([]);
-  const [stockGroups, setStockGroups] = useState<string[]>([]);
   const [stockCategories, setStockCategories] = useState<string[]>([]);
   const [units, setUnits] = useState<string[]>([]);
   const [stations, setStations] = useState<string[]>([]);
   const [customerGroups, setCustomerGroups] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
+  const [nextPurchaseEntryNumber, setNextPurchaseEntryNumber] = useState('P001');
   const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
   
   const [userName, setUserNameState] = useState<string>(() => {
@@ -120,7 +119,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const settings = snapshot.val();
         if (settings) {
             setEntityDetails(settings.entityDetails || defaultEntityDetails);
-            setStockGroups(settings.stockGroups || []);
             setStockCategories(settings.stockCategories || []);
             setUnits(settings.units || []);
             setStations(settings.stations || []);
@@ -129,8 +127,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
              // If no settings exist, create with default
             settingsRef.set({ 
                 entityDetails: defaultEntityDetails,
-                stockGroups: ['Plywood', 'Laminates', 'Hardware'],
-                stockCategories: ['Commercial', 'Waterproof', 'Decorative'],
+                stockCategories: ['Plywood', 'Laminates', 'Hardware'],
                 units: ['CFT', 'CBM', 'MTR', 'PCS', 'NOS'],
                 stations: ['Mapusa', 'Panjim', 'Margao'],
                 customerGroups: ['Sundry Debtors', 'Sundry Creditors']
@@ -144,11 +141,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, []);
 
+  // Effect for SALES invoice number
   useEffect(() => {
-    const allInvoiceNumbers = [
-        ...invoices.map(inv => inv.invoiceNumber),
-        ...purchaseInvoices.map(pInv => pInv.invoiceNumber)
-    ].filter(invNo => invNo);
+    const allInvoiceNumbers = invoices.map(inv => inv.invoiceNumber).filter(invNo => invNo);
 
     // Filter for invoices in the new format (numeric only)
     const newFormatInvoices = allInvoiceNumbers.filter(invNo => /^\d+$/.test(invNo));
@@ -168,15 +163,29 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const nextInvoiceNumberStr = String(nextNum).padStart(3, '0');
     setNextInvoiceNumber(nextInvoiceNumberStr);
+  }, [invoices]);
+  
+  // Effect for PURCHASE entry number
+  useEffect(() => {
+    if (purchaseInvoices.length > 0) {
+        const entryNumbers = purchaseInvoices
+            .map(pInv => pInv.entryNumber)
+            .filter(entryNo => entryNo && /^[P]\d+$/.test(entryNo));
 
-  }, [invoices, purchaseInvoices]);
+        let nextNum = 1;
+        if (entryNumbers.length > 0) {
+            const maxNum = Math.max(...entryNumbers.map(e => parseInt(e.substring(1), 10)));
+            nextNum = maxNum + 1;
+        }
+        setNextPurchaseEntryNumber('P' + String(nextNum).padStart(3, '0'));
+    } else {
+        setNextPurchaseEntryNumber('P001');
+    }
+  }, [purchaseInvoices]);
 
   const isInvoiceNumberTaken = (invNo: string): boolean => {
     if (!invNo) return false;
-    const allInvoiceNumbers = [
-        ...invoices.map(inv => inv.invoiceNumber),
-        ...purchaseInvoices.map(pInv => pInv.invoiceNumber)
-    ].filter(Boolean);
+    const allInvoiceNumbers = invoices.map(inv => inv.invoiceNumber).filter(Boolean);
 
     return allInvoiceNumbers.some(existingInvNo => 
         existingInvNo && existingInvNo.toLowerCase() === invNo.toLowerCase()
@@ -184,8 +193,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
 
-  const addStockItem = async (item: Omit<StockItem, 'id'>) => {
-    await db.ref('stockItems').push(item);
+  const addStockItem = async (item: Omit<StockItem, 'id'>): Promise<string> => {
+    const newRef = db.ref('stockItems').push();
+    await newRef.set(item);
+    if (!newRef.key) {
+        throw new Error("Failed to get new key for stock item");
+    }
+    return newRef.key;
   };
 
   const updateStockItem = async (updatedItem: StockItem) => {
@@ -292,19 +306,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await db.ref().update(updates);
   };
 
-  const addStockGroup = async (group: string) => {
-    if (group && !stockGroups.includes(group)) {
-       const ref = db.ref('settings/stockGroups');
-       await ref.transaction(currentGroups => {
-           if (currentGroups === null) return [group];
-           if (!currentGroups.includes(group)) currentGroups.push(group);
-           return currentGroups;
-       });
-    }
-  };
-
   const addStockCategory = async (category: string) => {
-     if (category && !stockCategories.includes(category)) {
+    if (category && !stockCategories.includes(category)) {
        const ref = db.ref('settings/stockCategories');
        await ref.transaction(currentCategories => {
            if (currentCategories === null) return [category];
@@ -365,10 +368,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }
 
   const contextValue = {
-    stockItems, customers, invoices, purchaseInvoices, stockGroups, stockCategories, units, stations, customerGroups,
-    entityDetails, userName, nextInvoiceNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
-    addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockGroup,
-    addStockCategory, addUnit, addStation, addCustomerGroup, addCustomer, updateEntityDetails, setUserName,
+    stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, customerGroups,
+    entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
+    addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
+    addUnit, addStation, addCustomerGroup, addCustomer, updateEntityDetails, setUserName,
     toast, showToast, hideToast,
   };
 

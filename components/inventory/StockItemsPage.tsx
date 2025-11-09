@@ -46,15 +46,15 @@ const StockItemsPage: React.FC = () => {
     return (
         <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
             <div className="mb-4">
-                <h1 className="text-2xl font-bold text-gray-900">Stock Items</h1>
-                 <p className="mt-1 text-gray-500">Manage unique stock items. Actions like 'View' will show all size variants.</p>
+                <h1 className="text-2xl font-bold text-gray-900">Stock Groups</h1>
+                 <p className="mt-1 text-gray-500">Manage unique stock groups. Actions like 'View' will show all stock items within the group.</p>
             </div>
             <div className="border border-gray-200 rounded-lg overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="min-w-full bg-white">
                         <thead className="bg-gray-50">
                             <tr>
-                                <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item Name</th>
+                                <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Group</th>
                                 <th className="py-3 px-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                             </tr>
                         </thead>

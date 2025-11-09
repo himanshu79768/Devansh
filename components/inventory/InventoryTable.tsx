@@ -13,7 +13,7 @@ const InventoryTable: React.FC<InventoryTableProps> = ({ items, onRowClick }) =>
         <table className="min-w-full bg-white">
           <thead className="bg-gray-50">
             <tr>
-              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item Name</th>
+              <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Group</th>
               <th className="py-3 px-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Stock Qty</th>
             </tr>
           </thead>

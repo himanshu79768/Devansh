@@ -54,7 +54,9 @@ const Dashboard: React.FC = () => {
     );
 
     const totalStockGroups = useMemo(() => 
-        new Set(stockItems.map(item => item.stockGroup)).size, 
+        // FIX: Property 'stockGroup' does not exist on type 'StockItem'.
+        // In this app, "Stock Group" refers to the `name` of a stock item, which groups variants.
+        new Set(stockItems.map(item => item.name)).size, 
         [stockItems]
     );
 

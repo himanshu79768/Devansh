@@ -3,7 +3,7 @@ import { useAppContext } from '../../context/AppContext';
 import { Customer } from '../../types';
 import { INDIAN_STATES } from '../../constants';
 
-type Tab = 'customers' | 'groups' | 'categories';
+type Tab = 'customers' | 'categories';
 
 const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
 const buttonStyle = "w-full px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors";
@@ -113,7 +113,7 @@ const StringListForm: React.FC<{ title: string, onAdd: (value: string) => void }
 
 const ManagementPage: React.FC = () => {
     const [activeTab, setActiveTab] = useState<Tab>('customers');
-    const { customers, stockGroups, stockCategories, addStockGroup, addStockCategory } = useAppContext();
+    const { customers, stockCategories, addStockCategory } = useAppContext();
 
     const renderContent = () => {
         switch (activeTab) {
@@ -129,22 +129,12 @@ const ManagementPage: React.FC = () => {
                         <LedgerForm />
                     </div>
                 );
-            case 'groups':
+            case 'categories':
                 return (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg overflow-y-auto">
-                            <h3 className="font-semibold text-lg text-gray-800 mb-2">Existing Stock Groups</h3>
-                            <ul className="divide-y">{stockGroups.map(g => <li key={g} className="p-2">{g}</li>)}</ul>
-                        </div>
-                        <StringListForm title="Add New Stock Group" onAdd={addStockGroup} />
-                    </div>
-                );
-            case 'categories':
-                 return (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="md:col-span-2 bg-gray-50 p-4 rounded-lg overflow-y-auto">
                             <h3 className="font-semibold text-lg text-gray-800 mb-2">Existing Stock Categories</h3>
-                            <ul className="divide-y">{stockCategories.map(c => <li key={c} className="p-2">{c}</li>)}</ul>
+                            <ul className="divide-y">{stockCategories.map(g => <li key={g} className="p-2">{g}</li>)}</ul>
                         </div>
                         <StringListForm title="Add New Stock Category" onAdd={addStockCategory} />
                     </div>
@@ -172,7 +162,6 @@ const ManagementPage: React.FC = () => {
             <div className="mb-4">
                 <nav className="-mb-px flex space-x-4 border-b border-gray-200">
                     <TabButton tabId="customers">Ledgers</TabButton>
-                    <TabButton tabId="groups">Stock Groups</TabButton>
                     <TabButton tabId="categories">Stock Categories</TabButton>
                 </nav>
             </div>

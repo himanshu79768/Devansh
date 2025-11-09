@@ -26,7 +26,6 @@ const TAX_SLABS = [
 
 const initialFormState: Omit<StockItem, 'id'> = {
   name: '',
-  stockGroup: '',
   stockCategory: '',
   unit: '',
   size: '',
@@ -187,12 +186,12 @@ const InputField = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
 
 const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose, item, isFullScreen = false }) => {
   const [formData, setFormData] = useState<Omit<StockItem, 'id'>>(initialFormState);
-  const { addStockItem, updateStockItem, stockGroups, units, addStockGroup, addUnit } = useAppContext();
+  const { addStockItem, updateStockItem, stockCategories, units, addStockCategory, addUnit } = useAppContext();
 
   // Local state for dynamic HSN codes
   const [localHsnCodes, setLocalHsnCodes] = useState<string[]>(HSN_CODES);
   const [isUnitModalOpen, setUnitModalOpen] = useState(false);
-  const [isGroupModalOpen, setGroupModalOpen] = useState(false);
+  const [isCategoryModalOpen, setCategoryModalOpen] = useState(false);
   const [isHsnModalOpen, setHsnModalOpen] = useState(false);
 
   useEffect(() => {
@@ -236,20 +235,20 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
     onClose();
   };
   
-  const handleAddNew = (type: 'unit' | 'group' | 'hsn') => {
+  const handleAddNew = (type: 'unit' | 'category' | 'hsn') => {
       if (type === 'unit') setUnitModalOpen(true);
-      if (type === 'group') setGroupModalOpen(true);
+      if (type === 'category') setCategoryModalOpen(true);
       if (type === 'hsn') setHsnModalOpen(true);
   };
   
-  const handleSaveNew = (type: 'unit' | 'group' | 'hsn', value: string) => {
+  const handleSaveNew = (type: 'unit' | 'category' | 'hsn', value: string) => {
       if (type === 'unit') {
           addUnit(value);
           handleSelectChange('unit', value);
       }
-      if (type === 'group') {
-          addStockGroup(value);
-          handleSelectChange('stockGroup', value);
+      if (type === 'category') {
+          addStockCategory(value);
+          handleSelectChange('stockCategory', value);
       }
       if (type === 'hsn') {
           if (!localHsnCodes.includes(value)) {
@@ -263,7 +262,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
   if (!isOpen) return null;
   
   const unitOptions: DropdownOption[] = units.map(u => ({ value: u, label: u }));
-  const stockGroupOptions: DropdownOption[] = stockGroups.map(g => ({ value: g, label: g }));
+  const stockCategoryOptions: DropdownOption[] = stockCategories.map(g => ({ value: g, label: g }));
   const hsnCodeOptions: DropdownOption[] = localHsnCodes.map(h => ({ value: h, label: h }));
   
   const formContent = (
@@ -273,19 +272,19 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
            <button type="button" onClick={onClose} className="p-2 text-gray-600 hover:text-gray-900">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
           </button>
-          <h2 className="text-xl font-bold text-gray-900">{item ? 'Edit Item' : 'Add New Item'}</h2>
+          <h2 className="text-xl font-bold text-gray-900">{item ? 'Edit Stock Item' : 'Add New Stock Item'}</h2>
           <div className="w-10"></div>
         </header>
       )}
 
       <div className={`flex-grow overflow-y-auto ${isFullScreen ? 'p-6' : ''}`}>
         {!isFullScreen && (
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">{item ? 'Edit Item' : 'Add New Item'}</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">{item ? 'Edit Stock Item' : 'Add New Stock Item'}</h2>
         )}
         {/* Adhering to the user's specified layout */}
         <div className="grid grid-cols-12 gap-x-4 gap-y-4">
             <div className="col-span-12">
-                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Name</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Group</label>
                 <InputField name="name" value={formData.name} onChange={handleChange} placeholder="e.g., Century Plywood" required />
             </div>
             {/* Line 1 */}
@@ -299,8 +298,8 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
             </div>
             {/* Line 2 */}
             <div className="col-span-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Group</label>
-                <CustomDropdown options={stockGroupOptions} value={formData.stockGroup} onChange={(val) => handleSelectChange('stockGroup', val)} placeholder="Select Group" searchable={false} onAddNew={() => handleAddNew('group')} />
+                <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Category</label>
+                <CustomDropdown options={stockCategoryOptions} value={formData.stockCategory} onChange={(val) => handleSelectChange('stockCategory', val)} placeholder="Select Category" searchable={false} onAddNew={() => handleAddNew('category')} />
             </div>
             <div className="col-span-6">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">HSN</label>
@@ -370,7 +369,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
       <div className="fixed inset-0 z-40 bg-white flex flex-col animate-fade-in-up">
         {formContent}
         <AddNewModal isOpen={isUnitModalOpen} onClose={() => setUnitModalOpen(false)} onSave={(v) => handleSaveNew('unit', v)} title="Add New Unit" />
-        <AddNewModal isOpen={isGroupModalOpen} onClose={() => setGroupModalOpen(false)} onSave={(v) => handleSaveNew('group', v)} title="Add New Stock Group" />
+        <AddNewModal isOpen={isCategoryModalOpen} onClose={() => setCategoryModalOpen(false)} onSave={(v) => handleSaveNew('category', v)} title="Add New Stock Category" />
         <AddNewModal isOpen={isHsnModalOpen} onClose={() => setHsnModalOpen(false)} onSave={(v) => handleSaveNew('hsn', v)} title="Add New HSN Code" />
       </div>
     );
@@ -381,7 +380,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
       <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
         {formContent}
         <AddNewModal isOpen={isUnitModalOpen} onClose={() => setUnitModalOpen(false)} onSave={(v) => handleSaveNew('unit', v)} title="Add New Unit" />
-        <AddNewModal isOpen={isGroupModalOpen} onClose={() => setGroupModalOpen(false)} onSave={(v) => handleSaveNew('group', v)} title="Add New Stock Group" />
+        <AddNewModal isOpen={isCategoryModalOpen} onClose={() => setCategoryModalOpen(false)} onSave={(v) => handleSaveNew('category', v)} title="Add New Stock Category" />
         <AddNewModal isOpen={isHsnModalOpen} onClose={() => setHsnModalOpen(false)} onSave={(v) => handleSaveNew('hsn', v)} title="Add New HSN Code" />
       </div>
     </div>

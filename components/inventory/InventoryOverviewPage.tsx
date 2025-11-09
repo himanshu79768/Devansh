@@ -18,8 +18,8 @@ const NavLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, chil
 const InventoryOverviewPage: React.FC = () => {
   const inventoryLinks = NAV_LINKS.find(link => link.name === 'Inventory')?.subLinks || [];
   
-  const managementLinks = inventoryLinks.filter(l => ['Stock Status', 'Stock Items', 'Stock Reports'].includes(l.name));
-  const configLinks = inventoryLinks.filter(l => ['Stock Groups', 'Unit of Measurement'].includes(l.name));
+  const managementLinks = inventoryLinks.filter(l => ['Stock Status', 'Stock Groups', 'Stock Reports'].includes(l.name));
+  const configLinks = inventoryLinks.filter(l => ['Stock Categories', 'Unit of Measurement'].includes(l.name));
 
 
   return (

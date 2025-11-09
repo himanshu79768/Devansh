@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { PurchaseInvoiceItem, PurchaseInvoice, Customer, StockItem } from '../../types';
 import { generatePurchasePDF } from './PurchaseInvoicePDF';
-import InventoryFormModal from '../inventory/InventoryFormModal';
 import CustomerFormModal from '../manage/CustomerFormModal';
 import UnitFormModal from '../manage/UnitFormModal';
 import { numberToWords } from '../../services/numberToWords';
+import StockGroupFormModal from '../inventory/StockGroupFormModal';
+import ItemSelectionBottomSheet from '../shared/ItemSelectionBottomSheet';
 
 
 // A custom, searchable dropdown component to replace native selects.
@@ -27,7 +28,7 @@ interface CustomDropdownProps {
   addNewLabel?: string;
 }
 
-const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New Item" }) => {
+const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New Stock Group" }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -64,7 +65,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
         <span className={selectedOption ? 'text-gray-900' : 'text-gray-500'}>
           {selectedOption ? selectedOption.label : placeholder || 'Select...'}
         </span>
-        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0_0_24_24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </div>
@@ -118,147 +119,6 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
   );
 };
 
-
-// --- MOBILE ITEM SELECTION BOTTOM SHEET ---
-interface ItemSelectionBottomSheetProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSelectItem: (item: StockItem) => void;
-  onAddNew: () => void;
-}
-
-const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isOpen, onClose, onSelectItem, onAddNew }) => {
-    const { stockItems } = useAppContext();
-    const [view, setView] = useState<'list' | 'variants'>('list');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
-    const [isRendered, setIsRendered] = useState(false);
-    
-    const sheetRef = useRef<HTMLDivElement>(null);
-    const touchStartY = useRef(0);
-    const [dragOffset, setDragOffset] = useState(0);
-
-    useEffect(() => {
-        if (isOpen) {
-            setIsRendered(true);
-            document.body.style.overflow = 'hidden';
-        }
-        // Robust cleanup to restore scroll on close or component unmount
-        return () => {
-            document.body.style.overflow = '';
-        };
-    }, [isOpen]);
-
-    const handleClose = useCallback(() => {
-        setTimeout(() => {
-            setView('list');
-            setSearchTerm('');
-            setSelectedItemName(null);
-        }, 300); // Reset state after animation
-        onClose();
-    }, [onClose]);
-    
-    const handleAnimationEnd = () => {
-        if (!isOpen) setIsRendered(false);
-    };
-    
-    const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-        const scrollable = (e.target as HTMLElement).closest('.overflow-y-auto');
-        if (scrollable && scrollable.scrollTop > 0) {
-            touchStartY.current = 0; // Don't drag if content is scrolled
-            return;
-        }
-        touchStartY.current = e.touches[0].clientY;
-    };
-
-    const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-        if (touchStartY.current === 0) return;
-        const currentY = e.touches[0].clientY;
-        const deltaY = currentY - touchStartY.current;
-        if (deltaY > 0) { // Only allow dragging down
-            e.preventDefault();
-            setDragOffset(deltaY);
-        }
-    };
-
-    const handleTouchEnd = () => {
-        if (touchStartY.current === 0) return;
-        const sheetHeight = sheetRef.current?.offsetHeight || 0;
-        if (dragOffset > sheetHeight / 4) { // Close if dragged > 25%
-            handleClose();
-        }
-        setDragOffset(0);
-        touchStartY.current = 0;
-    };
-
-
-    const uniqueItemNames = useMemo(() => {
-        const lowerCaseSearchTerm = searchTerm.toLowerCase();
-        const names = [...new Set(stockItems.map(i => i.name).filter(Boolean) as string[])].sort();
-        if (!searchTerm) return names;
-        return names.filter(name => (name || '').toLowerCase().includes(lowerCaseSearchTerm));
-    }, [stockItems, searchTerm]);
-
-    const variants = useMemo(() => {
-        if (!selectedItemName) return [];
-        return stockItems.filter(i => i.name === selectedItemName);
-    }, [stockItems, selectedItemName]);
-
-    if (!isRendered) return null;
-
-    return (
-        <div onAnimationEnd={handleAnimationEnd}>
-            <div 
-                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-                onClick={handleClose}
-            ></div>
-            <div
-                ref={sheetRef}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl z-50 flex flex-col ease-in-out ${dragOffset > 0 ? '' : 'transition-transform duration-300'}`}
-                style={{
-                    height: '85vh',
-                    maxHeight: '700px',
-                    transform: isOpen ? `translateY(${dragOffset}px)` : 'translateY(100%)',
-                }}
-            >
-                <div className="flex-shrink-0 p-4">
-                    <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
-                </div>
-
-                <div className="flex-1 relative overflow-hidden">
-                    <div className={`absolute inset-0 transition-transform duration-300 ease-in-out ${view === 'list' ? 'translate-x-0' : '-translate-x-full'}`}>
-                        <div className="p-4"><input type="text" placeholder="Search for an item..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/></div>
-                        <ul className="h-[calc(100%-150px)] overflow-y-auto px-4">
-                            {uniqueItemNames.map(name => (
-                                <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
-                                    <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
-                                </li>
-                            ))}
-                        </ul>
-                         <div className="p-4 absolute bottom-0 w-full bg-white border-t">
-                             <button onClick={onAddNew} className="w-full py-3 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100">Create New Item</button>
-                        </div>
-                    </div>
-
-                    <div className={`absolute inset-0 transition-transform duration-300 ease-in-out flex flex-col ${view === 'variants' ? 'translate-x-0' : 'translate-x-full'}`}>
-                        <div className="flex-shrink-0 p-4 flex items-center"><button onClick={() => setView('list')} className="p-2 -ml-2 text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button><h3 className="font-bold text-lg text-center flex-1">{selectedItemName}</h3></div>
-                        <div className="flex-1 overflow-y-auto">
-                            <table className="w-full text-sm text-left"><thead className="sticky top-0 bg-gray-50"><tr><th className="px-4 py-2">Size</th><th className="px-4 py-2 text-right">Stock</th><th className="px-4 py-2 text-right">Rate</th><th className="px-4 py-2 text-right">MRP</th></tr></thead>
-                                <tbody>{variants.map(variant => (<tr key={variant.id} onClick={() => { onSelectItem(variant); handleClose(); }} className="border-b hover:bg-gray-50 cursor-pointer"><td className="px-4 py-3 font-semibold">{variant.size}</td><td className="px-4 py-3 text-right">{variant.quantity}</td><td className="px-4 py-3 text-right">₹{variant.rateA.toFixed(2)}</td><td className="px-4 py-3 text-right">₹{variant.mrp?.toFixed(2)}</td></tr>))}</tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-
 interface FormDiscount {
   value: number | '';
   type: 'percentage' | 'amount';
@@ -268,27 +128,31 @@ type FormPurchaseItem = Omit<PurchaseInvoiceItem, 'quantity' | 'purchasePrice' |
   unit: string;
   quantity: number | '';
   purchasePrice: number | '';
+  rateA: number | '';
   mrp?: number | '';
   discount: FormDiscount;
 };
 
-const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
+const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', rateA: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
 
 const PurchaseInvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
-    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units } = useAppContext();
+    const location = useLocation();
+    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, updateStockItem } = useAppContext();
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<PurchaseInvoice | null>(null);
     const [currentIndex, setCurrentIndex] = useState(-1);
     const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [isItemSheetOpen, setItemSheetOpen] = useState(false);
-    const [isInventoryModalOpen, setInventoryModalOpen] = useState(false);
     const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
     const [isUnitModalOpen, setUnitModalOpen] = useState(false);
+    const [isStockGroupModalOpen, setStockGroupModalOpen] = useState(false);
+    const [isItemSheetOpen, setItemSheetOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
-
+    const [currentItemIndexForCreation, setCurrentItemIndexForCreation] = useState<number | null>(null);
+    
     const [customerId, setCustomerId] = useState('');
+    const [entryNumber, setEntryNumber] = useState('');
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [billDate, setBillDate] = useState(new Date().toISOString().split('T')[0]);
     const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
@@ -301,28 +165,39 @@ const PurchaseInvoiceForm: React.FC = () => {
 
     const selectedLedger = useMemo(() => customers.find(s => s.id === customerId), [customers, customerId]);
 
-    const isMobile = window.innerWidth < 768;
-
     const resetForm = useCallback(() => {
         setCustomerId('');
+        setEntryNumber(nextPurchaseEntryNumber);
         setInvoiceNumber('');
         setBillDate(new Date().toISOString().split('T')[0]);
         setEntryDate(new Date().toISOString().split('T')[0]);
         setItems(initialItemsState);
-    }, []);
+    }, [nextPurchaseEntryNumber]);
 
     const populateForm = useCallback((invoice: PurchaseInvoice) => {
         setViewedInvoice(invoice);
         setCustomerId(invoice.customerId);
+        setEntryNumber(invoice.entryNumber);
         setInvoiceNumber(invoice.invoiceNumber);
         setBillDate(invoice.billDate || invoice.date);
         setEntryDate(invoice.date);
-        setItems(invoice.items.map(item => ({...item, quantity: item.quantity, purchasePrice: item.purchasePrice, mrp: item.mrp, discount: {...item.discount, value: item.discount.value } })));
-    }, []);
+        setItems(invoice.items.map(item => ({
+            ...item,
+            quantity: item.quantity,
+            purchasePrice: item.purchasePrice,
+            rateA: stockItems.find(si => si.id === item.stockItemId)?.rateA || '',
+            mrp: item.mrp,
+            discount: {...item.discount, value: item.discount.value }
+        })));
+    }, [stockItems]);
 
     useEffect(() => {
         if (id) {
-            const invoiceToView = purchaseInvoices.find(inv => inv.id === id);
+            const passedInvoice = location.state?.invoice as PurchaseInvoice | undefined;
+            const invoiceToView = (passedInvoice && passedInvoice.id === id)
+                ? passedInvoice
+                : purchaseInvoices.find(inv => inv.id === id);
+
             if (invoiceToView) {
                 populateForm(invoiceToView);
                 setMode('view');
@@ -338,7 +213,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             resetForm();
             setCurrentIndex(-1);
         }
-    }, [id, purchaseInvoices, navigate, resetForm, showToast, populateForm]);
+    }, [id, purchaseInvoices, navigate, resetForm, showToast, populateForm, location.state]);
     
      useEffect(() => {
       const handleEsc = (event: KeyboardEvent) => {
@@ -402,50 +277,89 @@ const PurchaseInvoiceForm: React.FC = () => {
 
 
     const handleItemFieldChange = (index: number, field: keyof FormPurchaseItem, value: any) => {
-        const newItems = items.map((item, i) => {
-            if (i !== index) return item;
-            const updatedItem = { ...item, [field]: value };
-            return updatedItem;
-        });
+        const newItems = [...items];
+        const currentItem = { ...newItems[index], [field]: value };
+    
+        // If item name changes, reset variant-specific fields
+        if (field === 'description' && value !== newItems[index].description) {
+            currentItem.size = '';
+            currentItem.mrp = '';
+            currentItem.stockItemId = '';
+            currentItem.unit = '';
+            currentItem.purchasePrice = '';
+            currentItem.rateA = '';
+            currentItem.gstPercentage = 18;
+        }
+        
+        newItems[index] = currentItem;
+    
+        // Auto-fill logic when name, size, or MRP are present/changed
+        if (currentItem.description && currentItem.size && (currentItem.mrp || currentItem.mrp === 0)) {
+            const matchedItem = stockItems.find(si =>
+                si.name === currentItem.description &&
+                si.size === currentItem.size &&
+                si.mrp === parseFloat(String(currentItem.mrp))
+            );
+    
+            if (matchedItem) {
+                // Exact match found, fill all details and set stockItemId
+                newItems[index] = {
+                    ...currentItem,
+                    stockItemId: matchedItem.id,
+                    unit: matchedItem.unit,
+                    purchasePrice: matchedItem.purchaseRate || currentItem.purchasePrice, // Keep entered price if exists
+                    rateA: matchedItem.rateA || '',
+                    gstPercentage: matchedItem.gstPercentage || 18,
+                };
+            } else {
+                // New variant, try to fill from a representative item
+                const representativeItem = stockItems.find(si => si.name === currentItem.description);
+                newItems[index] = {
+                    ...currentItem,
+                    stockItemId: '', // Explicitly clear stockItemId for new variants
+                    unit: representativeItem?.unit || currentItem.unit,
+                    gstPercentage: representativeItem?.gstPercentage || currentItem.gstPercentage,
+                };
+            }
+        } else if (field === 'description') {
+            // Just the name changed, pre-fill some defaults if a representative exists
+            const representativeItem = stockItems.find(si => si.name === currentItem.description);
+            if (representativeItem) {
+                newItems[index] = {
+                    ...currentItem,
+                    unit: representativeItem.unit,
+                    gstPercentage: representativeItem.gstPercentage,
+                };
+            }
+        }
+    
         setItems(newItems);
     };
     
     const handleNameChange = (index: number, name: string) => {
-        const newItems = [...items];
-        newItems[index] = { ...initialItemsState[0], description: name, };
-        setItems(newItems);
+        handleItemFieldChange(index, 'description', name);
     };
 
-    const handleSizeChange = (index: number, size: string) => {
+    const handleItemSelect = (selectedStockItem: StockItem) => {
+        if (currentItemIndex === null) return;
+      
         const newItems = [...items];
-        const currentItem = newItems[index];
-        currentItem.size = size;
-        currentItem.mrp = '';
-        currentItem.purchasePrice = '';
-        currentItem.stockItemId = '';
-        currentItem.unit = '';
-        currentItem.gstPercentage = 18;
-        setItems(newItems);
+        const item = newItems[currentItemIndex];
 
-        const relevantItems = stockItems.filter(si => si.name === currentItem.description && si.size === size);
-        const uniqueMRPs = [...new Set(relevantItems.map(si => si.mrp).filter(mrp => mrp !== undefined))];
-        if (uniqueMRPs.length === 1) {
-            handleMrpChange(index, size, uniqueMRPs[0] as number);
-        }
-    };
-
-    const handleMrpChange = (index: number, size: string, mrp: number) => {
-        const newItems = [...items];
-        const currentItem = newItems[index];
-        currentItem.mrp = mrp;
-        const selectedStockItem = stockItems.find(si => si.name === currentItem.description && si.size === size && si.mrp === mrp);
-        if (selectedStockItem) {
-            currentItem.stockItemId = selectedStockItem.id;
-            currentItem.purchasePrice = selectedStockItem.rateA || '';
-            currentItem.unit = selectedStockItem.unit;
-            currentItem.gstPercentage = selectedStockItem.gstPercentage ?? 18;
-        }
+        item.stockItemId = selectedStockItem.id;
+        item.description = selectedStockItem.name;
+        item.size = selectedStockItem.size;
+        item.unit = selectedStockItem.unit;
+        item.purchasePrice = selectedStockItem.purchaseRate || selectedStockItem.rateA || ''; 
+        item.rateA = selectedStockItem.rateA || '';
+        item.gstPercentage = selectedStockItem.gstPercentage ?? 18;
+        item.mrp = selectedStockItem.mrp || '';
+        item.quantity = 1; 
+        item.discount = { value: '', type: 'percentage' };
+        
         setItems(newItems);
+        setItemSheetOpen(false);
+        setCurrentItemIndex(null);
     };
 
     const handleDiscountValueChange = (index: number, type: 'percentage' | 'amount', value: string) => {
@@ -459,26 +373,8 @@ const PurchaseInvoiceForm: React.FC = () => {
         setItems(newItems);
     };
 
-    const handleItemSelect = (selectedStockItem: StockItem) => {
-        if (currentItemIndex === null) return;
-
-        const newItems = [...items];
-        const item = newItems[currentItemIndex];
-
-        item.stockItemId = selectedStockItem.id;
-        item.description = selectedStockItem.name;
-        item.size = selectedStockItem.size;
-        item.unit = selectedStockItem.unit;
-        item.purchasePrice = selectedStockItem.rateA || '';
-        item.gstPercentage = selectedStockItem.gstPercentage ?? 18;
-        item.mrp = selectedStockItem.mrp || '';
-        
-        setItems(newItems);
-        setItemSheetOpen(false);
-    };
-
     const addItem = () => {
-        setItems([...items, { stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
+        setItems([...items, { stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', rateA: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
     };
     
     const removeItem = (index: number) => {
@@ -489,7 +385,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         e.preventDefault();
         
         if (totals.totalAmount <= 0) {
-            alert('Cannot save a purchase with zero or negative total amount.');
+            showToast('Cannot save a purchase with zero or negative total amount.', 'error');
             return;
         }
         
@@ -498,45 +394,111 @@ const PurchaseInvoiceForm: React.FC = () => {
             return;
         }
 
-        const finalItems: PurchaseInvoiceItem[] = items.map(item => ({
-            stockItemId: item.stockItemId,
-            description: item.description,
-            size: item.size,
-            unit: item.unit,
-            quantity: parseFloat(String(item.quantity)) || 0,
-            purchasePrice: parseFloat(String(item.purchasePrice)) || 0,
-            gstPercentage: item.gstPercentage,
-            mrp: parseFloat(String(item.mrp)) || 0,
-            discount: {
-                type: item.discount.type,
-                value: parseFloat(String(item.discount.value)) || 0,
-            },
-        }));
-        
-        const newPurchaseData: Omit<PurchaseInvoice, 'id'> = {
-            customerId,
-            customerName: selectedLedger?.name || 'N/A',
-            customerGstin: selectedLedger?.gstin,
-            customerAddress: selectedLedger?.address,
-            customerState: selectedLedger?.state,
-            invoiceNumber,
-            date: entryDate,
-            billDate,
-            items: finalItems,
-            subTotal: totals.subTotal,
-            totalDiscount: totals.totalDiscount,
-            cgst: totals.cgst,
-            sgst: totals.sgst,
-            igst: totals.igst,
-            roundingOff: totals.roundingOff,
-            totalAmount: totals.totalAmount
-        };
+        try {
+            const finalItems: PurchaseInvoiceItem[] = [];
+            for (const item of items) {
+                if (!item.description || !item.purchasePrice || (parseFloat(String(item.quantity)) || 0) <= 0) {
+                    continue;
+                }
 
-        const savedPurchase = await addPurchaseInvoice(newPurchaseData);
-        showToast('Purchase Invoice Saved!');
-        navigate(`/purchases/invoice/view/${savedPurchase.id}`);
+                let stockItemId = item.stockItemId;
+
+                if (!stockItemId) {
+                    const representativeItem = stockItems.find(si => si.name === item.description);
+                    const newItemData: Omit<StockItem, 'id'> = {
+                        name: item.description,
+                        size: item.size,
+                        unit: item.unit || 'PCS',
+                        mrp: parseFloat(String(item.mrp)) || 0,
+                        purchaseRate: parseFloat(String(item.purchasePrice)) || 0,
+                        rateA: parseFloat(String(item.rateA)) || 0,
+                        rateB: 0,
+                        rateC: 0,
+                        gstPercentage: item.gstPercentage,
+                        quantity: 0,
+                        stockCategory: representativeItem?.stockCategory || '',
+                        hsnCode: representativeItem?.hsnCode || '',
+                        volumeDiscount: 0,
+                        purchaseDiscount: 0,
+                    };
+                    stockItemId = await addStockItem(newItemData);
+                } else {
+                    const existingItem = stockItems.find(si => si.id === stockItemId);
+                    if (existingItem) {
+                        const formRateA = parseFloat(String(item.rateA)) || 0;
+                        const formPurchaseRate = parseFloat(String(item.purchasePrice)) || 0;
+                        
+                        const needsUpdate = (formRateA > 0 && existingItem.rateA !== formRateA) || 
+                                          (formPurchaseRate > 0 && existingItem.purchaseRate !== formPurchaseRate);
+                        
+                        if (needsUpdate) {
+                            await updateStockItem({
+                                ...existingItem,
+                                rateA: formRateA > 0 ? formRateA : existingItem.rateA,
+                                purchaseRate: formPurchaseRate > 0 ? formPurchaseRate : existingItem.purchaseRate,
+                            });
+                        }
+                    }
+                }
+
+                finalItems.push({
+                    stockItemId: stockItemId,
+                    description: item.description,
+                    size: item.size,
+                    unit: item.unit,
+                    quantity: parseFloat(String(item.quantity)) || 0,
+                    purchasePrice: parseFloat(String(item.purchasePrice)) || 0,
+                    gstPercentage: item.gstPercentage,
+                    mrp: parseFloat(String(item.mrp)) || 0,
+                    discount: {
+                        type: item.discount.type,
+                        value: parseFloat(String(item.discount.value)) || 0,
+                    },
+                });
+            }
+        
+            if (finalItems.length === 0) {
+                showToast('Cannot save an invoice with no valid items.', 'error');
+                return;
+            }
+            
+            const newPurchaseData: Omit<PurchaseInvoice, 'id'> = {
+                entryNumber,
+                invoiceNumber,
+                customerId,
+                customerName: selectedLedger?.name || 'N/A',
+                customerGstin: selectedLedger?.gstin,
+                customerAddress: selectedLedger?.address,
+                customerState: selectedLedger?.state,
+                date: entryDate,
+                billDate,
+                items: finalItems,
+                subTotal: totals.subTotal,
+                totalDiscount: totals.totalDiscount,
+                cgst: totals.cgst,
+                sgst: totals.sgst,
+                igst: totals.igst,
+                roundingOff: totals.roundingOff,
+                totalAmount: totals.totalAmount
+            };
+
+            const savedPurchase = await addPurchaseInvoice(newPurchaseData);
+            showToast('Purchase Invoice Saved!');
+            navigate(`/purchases/invoice/view/${savedPurchase.id}`, { state: { invoice: savedPurchase } });
+        } catch (error) {
+            console.error("Failed to save purchase invoice:", error);
+            showToast(`Error saving purchase: ${(error as Error).message}`, 'error');
+        }
     };
     
+    const handleAddNewStockGroup = (name: string) => {
+        if (currentItemIndexForCreation !== null) {
+            handleNameChange(currentItemIndexForCreation, name);
+        }
+        setCurrentItemIndexForCreation(null);
+        setStockGroupModalOpen(false);
+    };
+
     const handleModify = () => setMode('edit');
     const handleCancel = () => {
         if (mode === 'edit' && viewedInvoice) {
@@ -593,26 +555,26 @@ const PurchaseInvoiceForm: React.FC = () => {
                  <div className="flex items-center gap-2">
                     {mode !== 'create' && (
                         <button onClick={() => navigate('/purchases/add-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0_0_24_24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
                         </button>
                     )}
                     <h1 className="text-2xl font-bold text-gray-900">
                         {mode === 'create' && 'New Purchase'}
-                        {mode === 'view' && `View Purchase #${viewedInvoice?.invoiceNumber}`}
-                        {mode === 'edit' && `Modify Purchase #${viewedInvoice?.invoiceNumber}`}
+                        {mode === 'view' && `View Purchase #${viewedInvoice?.entryNumber}`}
+                        {mode === 'edit' && `Modify Purchase #${viewedInvoice?.entryNumber}`}
                     </h1>
                 </div>
                 {isViewOnly && (
                     <div className="relative md:hidden">
                         <button onClick={() => setMobileMenuOpen(o => !o)} className="p-2 text-gray-600 hover:text-gray-900">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0_0_24_24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
                         </button>
                     </div>
                 )}
             </div>
             
             <form onSubmit={handleSubmit} className="space-y-6 flex-grow flex flex-col">
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
                     <div className="md:col-span-2">
                          <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Ledger</label>
                          <CustomDropdown
@@ -626,8 +588,12 @@ const PurchaseInvoiceForm: React.FC = () => {
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Invoice No.</label>
-                        <input type="text" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="Invoice Number" required className={inputStyle} disabled={isViewOnly} />
+                        <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Entry No.</label>
+                        <input type="text" value={entryNumber} readOnly className={`${inputStyle} bg-gray-200 cursor-not-allowed`} />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Supplier Inv No.</label>
+                        <input type="text" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} placeholder="Supplier Invoice" required className={inputStyle} disabled={isViewOnly} />
                     </div>
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Bill Date</label>
@@ -642,13 +608,14 @@ const PurchaseInvoiceForm: React.FC = () => {
                 <div className="space-y-4">
                     <h2 className="text-lg font-semibold text-gray-800">Items</h2>
                     {/* DESKTOP HEADERS */}
-                     <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
-                        <div>Item</div>
+                     <div className="hidden md:grid grid-cols-[2.5fr_1.5fr_1.5fr_1fr_1fr_1.2fr_1.2fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
+                        <div>Stock Group</div>
                         <div className="text-center">Size</div>
                         <div className="text-center">MRP</div>
                         <div className="text-center">Qty</div>
                         <div className="text-center">Unit</div>
-                        <div className="text-center">Price</div>
+                        <div className="text-center">P.Rate</div>
+                        <div className="text-center">Rate A</div>
                         <div className="text-center">Disc %</div>
                         <div className="text-center">Disc ₹</div>
                         <div className="text-center">Amount</div>
@@ -664,64 +631,61 @@ const PurchaseInvoiceForm: React.FC = () => {
                            const discountAmount = item.discount.type === 'percentage' ? (gross * (discountVal / 100)) : discountVal;
                            const lineTotal = gross - discountAmount;
                            
-                           const selectedName = item.description;
-                           const availableSizes = stockItems
-                                .filter(si => si.name === selectedName)
-                                .reduce((acc, si) => {
-                                    if (!acc[si.size]) acc[si.size] = { stock: 0 };
-                                    acc[si.size].stock += si.quantity;
-                                    return acc;
-                                }, {} as Record<string, { stock: number }>);
-                           
-                           const sizeOptions = Object.entries(availableSizes).map(([size, { stock }]) => ({ value: size, label: `${size} (${stock} pcs)` }));
-
-                           const relevantMRPItems = stockItems.filter(si => si.name === selectedName && si.size === item.size);
-                           const availableMRPs = [...new Set(relevantMRPItems.map(si => si.mrp).filter(mrp => mrp !== undefined))];
-                           const mrpOptions = availableMRPs.map(mrp => ({ value: String(mrp), label: `₹${mrp?.toFixed(2)}` }));
-                           const showMrpDropdown = mrpOptions.length > 1;
-
                            return (
                             <div key={index} className="item-row-animation">
                                 {/* MOBILE VIEW */}
                                 <div className="md:hidden p-4 border rounded-lg space-y-3 bg-white shadow-subtle">
-                                    <div><label className="text-sm font-medium text-gray-700 block mb-1">Item</label>
-                                       <button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>{item.description ? `${item.description} (${item.size})` : "Select Item"}</button>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-700 block mb-1">Stock Group</label>
+                                         <button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>
+                                            {item.description ? `${item.description} ${item.size ? `(${item.size})` : ''}` : "Select Stock Group"}
+                                        </button>
                                     </div>
-                                    <div className="grid grid-cols-3 gap-3">
+                                    <div className="grid grid-cols-2 gap-3">
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
                                         <div>
                                           <label className="text-sm font-medium text-gray-700 block mb-1">Unit</label>
                                           <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
                                         </div>
-                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Price</label><input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
-                                      <div><label className="text-sm font-medium text-gray-700 block mb-1">MRP</label><input type="number" value={item.mrp || ''} onFocus={onFocusSelect} className={`${inputStyle} text-right`} disabled={true} /></div>
-                                      <div>
-                                          <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
-                                          <div className="flex">
-                                              <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} rounded-r-none text-right`} disabled={isViewOnly} />
-                                              <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} rounded-l-none border-l-0 text-right`} disabled={isViewOnly} />
-                                          </div>
-                                      </div>
+                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">P.Rate</label><input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
+                                        <div><label className="text-sm font-medium text-gray-700 block mb-1">Rate A</label><input type="number" value={item.rateA} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rateA', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-700 block mb-1">Discount</label>
+                                        <div className="flex">
+                                            <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} rounded-r-none text-right`} disabled={isViewOnly} />
+                                            <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} rounded-l-none border-l-0 text-right`} disabled={isViewOnly} />
+                                        </div>
                                     </div>
                                     <div><label className="text-sm font-medium text-gray-700 block mb-1">Total</label><div className="text-right font-semibold text-lg text-gray-800 p-2 h-10 flex items-center justify-end bg-gray-100 border border-gray-300 rounded-lg">₹{lineTotal.toFixed(2)}</div></div>
-                                    {!isViewOnly && (<div className="flex justify-end border-t pt-2 mt-2"><button type="button" onClick={() => removeItem(index)} className="flex items-center gap-1 text-sm text-red-600 hover:text-red-800 font-semibold p-1"><svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>Remove Item</button></div>)}
+                                    {!isViewOnly && (<div className="flex justify-end border-t pt-2 mt-2"><button type="button" onClick={() => removeItem(index)} className="flex items-center gap-1 text-sm text-red-600 hover:text-red-800 font-semibold p-1"><svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0_0_24_24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>Remove Item</button></div>)}
                                 </div>
                                 
                                 {/* DESKTOP VIEW */}
-                                <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
-                                    <CustomDropdown options={uniqueItemNames} value={selectedName} onChange={val => handleNameChange(index, val)} placeholder="Select Item" disabled={isViewOnly} onAddNew={() => setInventoryModalOpen(true)} />
-                                    <div className="min-w-[8rem]">{selectedName && <CustomDropdown options={sizeOptions} value={item.size} onChange={val => handleSizeChange(index, val)} placeholder="Size" disabled={isViewOnly} searchable={false} />}</div>
-                                    <div className="min-w-[8rem]">{item.size && showMrpDropdown && <CustomDropdown options={mrpOptions} value={String(item.mrp)} onChange={val => handleMrpChange(index, item.size, parseFloat(val))} placeholder="MRP" disabled={isViewOnly} searchable={false} />}
-                                    {item.size && !showMrpDropdown && <input className={inputStyle} value={item.mrp ? `₹${item.mrp}`: ''} disabled />}</div>
+                                <div className="hidden md:grid grid-cols-[2.5fr_1.5fr_1.5fr_1fr_1fr_1.2fr_1.2fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
+                                    <CustomDropdown 
+                                        options={uniqueItemNames} 
+                                        value={item.description} 
+                                        onChange={val => handleNameChange(index, val)} 
+                                        placeholder="Select Stock Group" 
+                                        disabled={isViewOnly} 
+                                        onAddNew={() => {
+                                            setCurrentItemIndexForCreation(index);
+                                            setStockGroupModalOpen(true);
+                                        }}
+                                    />
+                                    <input type="text" value={item.size} onChange={e => handleItemFieldChange(index, 'size', e.target.value)} placeholder="Size" className={inputStyle} disabled={isViewOnly || !item.description} />
+                                    <input type="number" value={item.mrp || ''} onChange={e => handleItemFieldChange(index, 'mrp', e.target.value)} placeholder="MRP" className={`${inputStyle} text-right`} disabled={isViewOnly || !item.description} onFocus={onFocusSelect} />
                                     <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
-                                    <input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} placeholder="Price" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} placeholder="P.Rate" className={`${inputStyle} text-right`} disabled={isViewOnly} />
+                                    <input type="number" value={item.rateA} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rateA', e.target.value)} placeholder="Rate A" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'amount' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'amount', e.target.value)} placeholder="₹" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <div className="text-right font-medium text-gray-800 pr-2">₹{lineTotal.toFixed(2)}</div>
-                                    <div className="text-center">{!isViewOnly && (<button type="button" onClick={() => removeItem(index)} className="text-gray-400 hover:text-red-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>)}</div>
+                                    <div className="text-center">{!isViewOnly && (<button type="button" onClick={() => removeItem(index)} className="text-gray-400 hover:text-red-500 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mx-auto" fill="none" viewBox="0_0_24_24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>)}</div>
                                 </div>
                             </div>
                         )})}
@@ -753,7 +717,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                         <div className={`mt-4 w-full flex items-center gap-4 ${mode === 'create' ? 'justify-end' : 'justify-between'}`}>
                             {mode === 'edit' && (
                                 <button type="button" onClick={handleCancel} className="flex items-center gap-1.5 text-gray-700 font-semibold hover:text-gray-900 transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0_0_24_24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
                                     Back
                                 </button>
                             )}
@@ -795,16 +759,23 @@ const PurchaseInvoiceForm: React.FC = () => {
                     </div>
                 </>
             )}
-             <ItemSelectionBottomSheet 
-                isOpen={isItemSheetOpen} 
-                onClose={() => setItemSheetOpen(false)} 
+            <ItemSelectionBottomSheet
+                isOpen={isItemSheetOpen}
+                onClose={() => setItemSheetOpen(false)}
                 onSelectItem={handleItemSelect}
-                onAddNew={() => { setItemSheetOpen(false); setInventoryModalOpen(true); }}
+                onAddNew={() => {
+                    setItemSheetOpen(false);
+                    setCurrentItemIndexForCreation(currentItemIndex);
+                    setStockGroupModalOpen(true);
+                }}
             />
-            <InventoryFormModal 
-                isOpen={isInventoryModalOpen}
-                onClose={() => setInventoryModalOpen(false)}
-                isFullScreen
+            <StockGroupFormModal
+                isOpen={isStockGroupModalOpen}
+                onClose={() => {
+                    setStockGroupModalOpen(false);
+                    setCurrentItemIndexForCreation(null);
+                }}
+                onSave={handleAddNewStockGroup}
             />
             <CustomerFormModal
                 isOpen={isCustomerModalOpen}

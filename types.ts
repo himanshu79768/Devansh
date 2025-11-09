@@ -3,7 +3,6 @@
 export interface StockItem {
   id: string;
   name: string;
-  stockGroup: string;
   stockCategory: string;
   unit: string;
   size: string; // e.g., "8x4 ft"
@@ -90,7 +89,8 @@ export interface PurchaseInvoiceItem {
 
 export interface PurchaseInvoice {
   id: string;
-  invoiceNumber: string;
+  entryNumber: string; // Our internal entry number
+  invoiceNumber: string; // Supplier's bill number
   date: string; // Entry Date
   billDate?: string; // Supplier's Bill Date
   customerId: string;

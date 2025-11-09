@@ -8,6 +8,7 @@ interface ItemActionModalProps {
   onClose: () => void;
   item: StockItem | null;
   onEdit: (item: StockItem) => void;
+  onAddNewItem: (item: StockItem) => void;
 }
 
 // Helper to get current financial year dates
@@ -29,8 +30,14 @@ const getCurrentFinancialYear = () => {
     return { fromDate, toDate };
 };
 
+const AddIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    </svg>
+);
 
-const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item, onEdit }) => {
+
+const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item, onEdit, onAddNewItem }) => {
   const [view, setView] = useState<'main' | 'register' | 'stockStatus'>('main');
   const [previousView, setPreviousView] = useState<'main' | 'stockStatus'>('main');
   const { stockItems } = useAppContext();
@@ -116,14 +123,20 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
   if (view === 'stockStatus') {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col animate-fade-in-up">
-        <header className="flex-shrink-0 flex items-center justify-between p-4">
+        <header className="flex-shrink-0 flex items-center justify-between p-4 bg-white border-b">
           <button onClick={handleBackFromStatus} className="p-2 text-gray-600 hover:text-gray-900">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <h3 className="font-bold text-lg text-gray-800 text-center">{item.name} - Stock Status</h3>
-          <div className="w-10"></div> {/* Spacer to keep title centered */}
+          <h3 className="font-bold text-lg text-gray-800 text-center">{item.name} - Stock Items</h3>
+          <button
+              onClick={() => onAddNewItem(item)}
+              className="bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center p-2"
+              aria-label="Add new stock item"
+          >
+              <AddIcon />
+          </button>
         </header>
         <div className="flex-grow p-4">
           <div className="border border-gray-200 rounded-lg overflow-hidden h-full flex flex-col">
@@ -206,7 +219,7 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
                 onClick={() => setView('stockStatus')}
                 className="w-full px-4 py-3 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors"
               >
-                Stock Status
+                Stock Items
               </button>
           </div>
           
@@ -220,7 +233,7 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
                         </svg>
                     </button>
                     <h3 className="font-bold text-lg text-gray-800">
-                      {selectedVariantForContext ? 'Variant Register' : 'Item Register'}
+                      {selectedVariantForContext ? 'Stock Item Register' : 'Stock Group Register'}
                     </h3>
                     <div className="w-6"></div> {/* Spacer */}
                 </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { InvoiceType, InvoiceItem, Invoice, StockItem } from '../../types';
 import { useAppContext } from '../../context/AppContext';
 import { generateInvoicePDF } from './InvoicePDF';
@@ -8,6 +8,7 @@ import InventoryFormModal from '../inventory/InventoryFormModal';
 import CustomerFormModal from '../manage/CustomerFormModal';
 import UnitFormModal from '../manage/UnitFormModal';
 import { INDIAN_STATES } from '../../constants';
+import ItemSelectionBottomSheet from '../shared/ItemSelectionBottomSheet';
 
 // A custom, searchable dropdown component to replace native selects.
 interface DropdownOption {
@@ -27,7 +28,7 @@ interface CustomDropdownProps {
   addNewLabel?: string;
 }
 
-const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New Item" }) => {
+const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New Stock Group" }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -118,145 +119,6 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
   );
 };
 
-// --- MOBILE ITEM SELECTION BOTTOM SHEET ---
-interface ItemSelectionBottomSheetProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSelectItem: (item: StockItem) => void;
-  onAddNew: () => void;
-}
-
-const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isOpen, onClose, onSelectItem, onAddNew }) => {
-    const { stockItems } = useAppContext();
-    const [view, setView] = useState<'list' | 'variants'>('list');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedItemName, setSelectedItemName] = useState<string | null>(null);
-    const [isRendered, setIsRendered] = useState(false);
-
-    const sheetRef = useRef<HTMLDivElement>(null);
-    const touchStartY = useRef(0);
-    const [dragOffset, setDragOffset] = useState(0);
-
-    useEffect(() => {
-        if (isOpen) {
-            setIsRendered(true);
-            document.body.style.overflow = 'hidden';
-        }
-        // Robust cleanup to restore scroll on close or component unmount
-        return () => {
-            document.body.style.overflow = '';
-        };
-    }, [isOpen]);
-
-    const handleClose = useCallback(() => {
-        setTimeout(() => {
-            setView('list');
-            setSearchTerm('');
-            setSelectedItemName(null);
-        }, 300); // Reset state after animation
-        onClose();
-    }, [onClose]);
-    
-    const handleAnimationEnd = () => {
-        if (!isOpen) setIsRendered(false);
-    };
-    
-    const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-        const scrollable = (e.target as HTMLElement).closest('.overflow-y-auto');
-        if (scrollable && scrollable.scrollTop > 0) {
-            touchStartY.current = 0; // Don't drag if content is scrolled
-            return;
-        }
-        touchStartY.current = e.touches[0].clientY;
-    };
-
-    const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-        if (touchStartY.current === 0) return;
-        const currentY = e.touches[0].clientY;
-        const deltaY = currentY - touchStartY.current;
-        if (deltaY > 0) { // Only allow dragging down
-            e.preventDefault();
-            setDragOffset(deltaY);
-        }
-    };
-
-    const handleTouchEnd = () => {
-        if (touchStartY.current === 0) return;
-        const sheetHeight = sheetRef.current?.offsetHeight || 0;
-        if (dragOffset > sheetHeight / 4) { // Close if dragged > 25%
-            handleClose();
-        }
-        setDragOffset(0);
-        touchStartY.current = 0;
-    };
-
-
-    const uniqueItemNames = useMemo(() => {
-        const lowerCaseSearchTerm = searchTerm.toLowerCase();
-        const names = [...new Set(stockItems.map(i => i.name).filter(Boolean) as string[])].sort();
-        if (!searchTerm) return names;
-        return names.filter(name => (name || '').toLowerCase().includes(lowerCaseSearchTerm));
-    }, [stockItems, searchTerm]);
-
-    const variants = useMemo(() => {
-        if (!selectedItemName) return [];
-        return stockItems.filter(i => i.name === selectedItemName);
-    }, [stockItems, selectedItemName]);
-
-    if (!isRendered) return null;
-
-    return (
-        <div onAnimationEnd={handleAnimationEnd}>
-            <div 
-                className={`fixed inset-0 bg-black/30 backdrop-blur-sm z-40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-                onClick={handleClose}
-            ></div>
-            <div
-                ref={sheetRef}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
-                className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl z-50 flex flex-col ease-in-out ${dragOffset > 0 ? '' : 'transition-transform duration-300'}`}
-                style={{
-                    height: '85vh',
-                    maxHeight: '700px',
-                    transform: isOpen ? `translateY(${dragOffset}px)` : 'translateY(100%)',
-                }}
-            >
-                <div className="flex-shrink-0 p-4">
-                    <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto"></div>
-                </div>
-
-                <div className="flex-1 relative overflow-hidden">
-                    <div className={`absolute inset-0 transition-transform duration-300 ease-in-out ${view === 'list' ? 'translate-x-0' : '-translate-x-full'}`}>
-                        <div className="p-4"><input type="text" placeholder="Search for an item..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full px-4 py-3 bg-gray-100 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"/></div>
-                        <ul className="h-[calc(100%-150px)] overflow-y-auto px-4">
-                            {uniqueItemNames.map(name => (
-                                <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
-                                    <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
-                                </li>
-                            ))}
-                        </ul>
-                         <div className="p-4 absolute bottom-0 w-full bg-white border-t">
-                             <button onClick={onAddNew} className="w-full py-3 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100">Create New Item</button>
-                        </div>
-                    </div>
-
-                    <div className={`absolute inset-0 transition-transform duration-300 ease-in-out flex flex-col ${view === 'variants' ? 'translate-x-0' : 'translate-x-full'}`}>
-                        <div className="flex-shrink-0 p-4 flex items-center"><button onClick={() => setView('list')} className="p-2 -ml-2 text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg></button><h3 className="font-bold text-lg text-center flex-1">{selectedItemName}</h3></div>
-                        <div className="flex-1 overflow-y-auto">
-                            <table className="w-full text-sm text-left"><thead className="sticky top-0 bg-gray-50"><tr><th className="px-4 py-2">Size</th><th className="px-4 py-2 text-right">Stock</th><th className="px-4 py-2 text-right">Rate</th><th className="px-4 py-2 text-right">MRP</th></tr></thead>
-                                <tbody>{variants.map(variant => (<tr key={variant.id} onClick={() => { onSelectItem(variant); handleClose(); }} className="border-b hover:bg-gray-50 cursor-pointer"><td className="px-4 py-3 font-semibold">{variant.size}</td><td className="px-4 py-3 text-right">{variant.quantity}</td><td className="px-4 py-3 text-right">₹{variant.rateA.toFixed(2)}</td><td className="px-4 py-3 text-right">₹{variant.mrp?.toFixed(2)}</td></tr>))}</tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
 interface FormDiscount {
   value: number | '';
   type: 'percentage' | 'amount';
@@ -275,6 +137,7 @@ const initialItemsState: FormInvoiceItem[] = [{ stockItemId: '', description: ''
 const InvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
+    const location = useLocation();
     const { stockItems, customers, addInvoice, nextInvoiceNumber, isInvoiceNumberTaken, invoices, showToast, deleteInvoice, entityDetails, units } = useAppContext();
     
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
@@ -351,24 +214,28 @@ const InvoiceForm: React.FC = () => {
 
     useEffect(() => {
         if (id) {
-          const invoiceToView = invoices.find(inv => inv.id === id);
-          if (invoiceToView) {
-            populateForm(invoiceToView);
-            setMode('view');
-            const index = invoices.findIndex(inv => inv.id === id);
-            setCurrentIndex(index);
-          } else {
-            showToast('Invoice not found.', 'error');
-            navigate('/sales');
-          }
+            const passedInvoice = location.state?.invoice as Invoice | undefined;
+            const invoiceToView = (passedInvoice && passedInvoice.id === id)
+                ? passedInvoice
+                : invoices.find(inv => inv.id === id);
+
+            if (invoiceToView) {
+                populateForm(invoiceToView);
+                setMode('view');
+                const index = invoices.findIndex(inv => inv.id === id);
+                setCurrentIndex(index);
+            } else {
+                showToast('Invoice not found.', 'error');
+                navigate('/sales');
+            }
         } else {
-          setMode('create');
-          setViewedInvoice(null);
-          setCurrentInvoiceType('credit');
-          resetForm();
-          setCurrentIndex(-1);
+            setMode('create');
+            setViewedInvoice(null);
+            setCurrentInvoiceType('credit');
+            resetForm();
+            setCurrentIndex(-1);
         }
-    }, [id, invoices, navigate, resetForm, showToast, populateForm]);
+    }, [id, invoices, navigate, resetForm, showToast, populateForm, location.state]);
     
     useEffect(() => {
       const handleEsc = (event: KeyboardEvent) => {
@@ -532,28 +399,39 @@ const InvoiceForm: React.FC = () => {
 
     const handleSubmit = async (e: React.SyntheticEvent) => {
         e.preventDefault();
-
+    
         if (mode === 'edit') {
             showToast('Update functionality is not yet implemented.', 'error');
             return;
         }
-
+    
         if (isInvoiceNumberTaken(invoiceNumber)) {
             setInvoiceNumberError('This invoice number is already in use.');
-            alert('This invoice number is already in use. Please choose another one.');
+            showToast('This invoice number is already in use. Please choose another one.', 'error');
             return;
         }
         if (!invoiceNumber.trim()) {
-            alert('Invoice number cannot be empty.');
+            showToast('Invoice number cannot be empty.', 'error');
             return;
         }
-
+    
         if (totals.totalAmount <= 0) {
-            alert('Cannot save an invoice with zero or negative total amount.');
+            showToast('Cannot save an invoice with zero or negative total amount.', 'error');
             return;
         }
-
-        const finalItems: InvoiceItem[] = items.map(item => ({
+    
+        const validItems = items.filter(item => 
+            item.stockItemId && 
+            item.description && 
+            (parseFloat(String(item.quantity)) || 0) > 0
+        );
+    
+        if (validItems.length === 0) {
+            showToast('Cannot save an invoice with no valid items.', 'error');
+            return;
+        }
+    
+        const finalItems: InvoiceItem[] = validItems.map(item => ({
             stockItemId: item.stockItemId,
             description: item.description,
             size: item.size,
@@ -570,10 +448,14 @@ const InvoiceForm: React.FC = () => {
         
         const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: 'credit', customerId, customerName, customerGstin, customerAddress, customerState, items: finalItems, ...totals };
         
-        const savedInvoice = await addInvoice(invoiceData);
-
-        showToast('Invoice Saved!');
-        navigate(`/sales/invoice/view/${savedInvoice.id}`);
+        try {
+            const savedInvoice = await addInvoice(invoiceData);
+            showToast('Invoice Saved!');
+            navigate(`/sales/invoice/view/${savedInvoice.id}`, { state: { invoice: savedInvoice } });
+        } catch (error) {
+            console.error("Failed to save invoice:", error);
+            showToast(`Error saving invoice: ${(error as Error).message}`, 'error');
+        }
     };
 
     const handleModify = () => setMode('edit');
@@ -659,7 +541,7 @@ const InvoiceForm: React.FC = () => {
                 <div>
                     {/* DESKTOP HEADERS */}
                      <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
-                        <div>Item</div>
+                        <div>Stock Group</div>
                         <div className="text-center">Size</div>
                         <div className="text-center">MRP</div>
                         <div className="text-center">Qty</div>
@@ -701,7 +583,7 @@ const InvoiceForm: React.FC = () => {
                             <div key={index} className="item-row-animation">
                                 {/* MOBILE VIEW */}
                                 <div className="md:hidden p-4 border rounded-lg space-y-3 bg-white shadow-subtle">
-                                    <div><label className="text-sm font-medium text-gray-700 block mb-1">Item</label><button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>{item.description ? `${item.description} (${item.size})` : "Select Item"}</button></div>
+                                    <div><label className="text-sm font-medium text-gray-700 block mb-1">Stock Group</label><button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>{item.description ? `${item.description} (${item.size})` : "Select Stock Group"}</button></div>
                                     <div className="grid grid-cols-3 gap-3">
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
                                         <div>
@@ -725,7 +607,7 @@ const InvoiceForm: React.FC = () => {
                                 </div>
                                 {/* DESKTOP VIEW */}
                                 <div className="hidden md:grid grid-cols-[3fr_1.5fr_1.5fr_1fr_1fr_1.5fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
-                                    <CustomDropdown options={uniqueItemNames} value={selectedName} onChange={val => handleNameChange(index, val)} placeholder="Select Item" disabled={isViewOnly} onAddNew={() => setInventoryModalOpen(true)} />
+                                    <CustomDropdown options={uniqueItemNames} value={selectedName} onChange={val => handleNameChange(index, val)} placeholder="Select Stock Group" disabled={isViewOnly} onAddNew={() => setInventoryModalOpen(true)} />
                                     <div className="min-w-[8rem]">{selectedName && <CustomDropdown options={sizeOptions} value={item.size} onChange={val => handleSizeChange(index, val)} placeholder="Size" disabled={isViewOnly} searchable={false} />}</div>
                                     <div className="min-w-[8rem]">
                                         {item.size && showMrpDropdown && <CustomDropdown options={mrpOptions} value={String(item.mrp)} onChange={val => handleMrpChange(index, item.size, parseFloat(val))} placeholder="MRP" disabled={isViewOnly} searchable={false} />}

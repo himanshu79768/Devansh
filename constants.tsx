@@ -139,8 +139,8 @@ export const NAV_LINKS = [
     subLinks: [
       { name: 'Stock Status', path: '/inventory/stock-status' },
       { name: 'Stock Reports', path: '/inventory/stock-reports' },
+      { name: 'Stock Categories', path: '/inventory/stock-categories' },
       { name: 'Stock Groups', path: '/inventory/stock-groups' },
-      { name: 'Stock Items', path: '/inventory/stock-items' },
       { name: 'Unit of Measurement', path: '/inventory/uom' },
     ]
   },

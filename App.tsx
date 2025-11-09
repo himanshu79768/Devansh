@@ -61,8 +61,8 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory" element={<InventoryOverviewPage />} />
         <Route path="/inventory/stock-status" element={<InventoryPage />} />
         <Route path="/inventory/stock-reports" element={<PlaceholderPage title="Stock Reports" />} />
-        <Route path="/inventory/stock-groups" element={<ManagementPage />} />
-        <Route path="/inventory/stock-items" element={<StockItemsPage />} />
+        <Route path="/inventory/stock-categories" element={<ManagementPage />} />
+        <Route path="/inventory/stock-groups" element={<StockItemsPage />} />
         <Route path="/inventory/uom" element={<PlaceholderPage title="Unit of Measurement" />} />
 
           {/* Accounting Routes */}

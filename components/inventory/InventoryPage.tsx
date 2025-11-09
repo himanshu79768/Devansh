@@ -4,6 +4,7 @@ import { useAppContext } from '../../context/AppContext';
 import InventoryFormModal from './InventoryFormModal';
 import { StockItem } from '../../types';
 import ItemActionModal from './ItemActionModal';
+import StockGroupFormModal from './StockGroupFormModal';
 
 const CsvIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -19,9 +20,10 @@ const AddIcon = () => (
 
 
 const InventoryPage: React.FC = () => {
-    const { stockItems } = useAppContext();
+    const { stockItems, showToast } = useAppContext();
     const [searchTerm, setSearchTerm] = useState('');
-    const [isModalOpen, setModalOpen] = useState(false);
+    const [isItemFormModalOpen, setItemFormModalOpen] = useState(false);
+    const [isGroupFormModalOpen, setGroupFormModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<StockItem | undefined>(undefined);
     const [isActionModalOpen, setActionModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState<StockItem | null>(null);
@@ -36,7 +38,7 @@ const InventoryPage: React.FC = () => {
 
     const handleEdit = (item: StockItem) => {
         setEditingItem(item);
-        setModalOpen(true);
+        setItemFormModalOpen(true);
     }
 
     const handleRowClick = (item: StockItem) => {
@@ -44,9 +46,30 @@ const InventoryPage: React.FC = () => {
         setActionModalOpen(true);
     };
     
-    const handleAddNew = () => {
+    const handleAddNewGroup = () => {
         setEditingItem(undefined);
-        setModalOpen(true);
+        setGroupFormModalOpen(true);
+    };
+
+    const handleAddNewItemToGroup = (groupItem: StockItem) => {
+        const newItemPrototype = {
+            ...groupItem,
+            id: '', // no id signifies a new item
+            size: '',
+            mrp: 0,
+            rateA: 0,
+            rateB: 0,
+            rateC: 0,
+            quantity: 0,
+            purchaseRate: 0,
+        } as StockItem;
+        setEditingItem(newItemPrototype);
+        setItemFormModalOpen(true);
+    };
+
+    const handleGroupSave = (name: string) => {
+        setGroupFormModalOpen(false);
+        showToast(`Stock Group "${name}" created.`, 'success');
     };
 
     const filteredAndGroupedItems = useMemo(() => {
@@ -54,7 +77,6 @@ const InventoryPage: React.FC = () => {
         
         const filtered = stockItems.filter(item =>
             (item.name || '').toLowerCase().includes(lowerCaseSearchTerm) ||
-            (item.stockGroup || '').toLowerCase().includes(lowerCaseSearchTerm) ||
             (item.stockCategory || '').toLowerCase().includes(lowerCaseSearchTerm)
         );
 
@@ -93,11 +115,11 @@ const InventoryPage: React.FC = () => {
                             <input type="file" className="hidden" accept=".csv" onChange={handleFileChange} />
                         </label>
                         <button
-                            onClick={handleAddNew}
+                            onClick={handleAddNewGroup}
                             className="bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
                         >
                             <AddIcon />
-                            <span className="hidden sm:inline sm:ml-2">Add New Item</span>
+                            <span className="hidden sm:inline sm:ml-2">Add New Stock Group</span>
                         </button>
                     </div>
                 </div>
@@ -109,7 +131,7 @@ const InventoryPage: React.FC = () => {
                     </span>
                     <input
                         type="text"
-                        placeholder="Search items..."
+                        placeholder="Search stock groups..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -120,10 +142,16 @@ const InventoryPage: React.FC = () => {
             <InventoryTable items={filteredAndGroupedItems} onRowClick={handleRowClick} />
             
             <InventoryFormModal
-                isOpen={isModalOpen}
-                onClose={() => setModalOpen(false)}
+                isOpen={isItemFormModalOpen}
+                onClose={() => setItemFormModalOpen(false)}
                 item={editingItem}
                 isFullScreen
+            />
+
+            <StockGroupFormModal
+                isOpen={isGroupFormModalOpen}
+                onClose={() => setGroupFormModalOpen(false)}
+                onSave={handleGroupSave}
             />
 
             <ItemActionModal 
@@ -132,6 +160,10 @@ const InventoryPage: React.FC = () => {
                 item={selectedItem}
                 onEdit={(itemToEdit) => {
                     handleEdit(itemToEdit);
+                    setActionModalOpen(false);
+                }}
+                onAddNewItem={(groupItem) => {
+                    handleAddNewItemToGroup(groupItem);
                     setActionModalOpen(false);
                 }}
             />
