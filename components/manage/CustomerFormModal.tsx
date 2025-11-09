@@ -8,7 +8,7 @@ import GroupFormModal from './GroupFormModal';
 interface CustomerFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  customer?: Customer;
+  customer?: Customer | null;
   isFullScreen?: boolean;
 }
 
@@ -140,7 +140,7 @@ const initialFormState: FormState = {
 };
 
 const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, customer, isFullScreen = false }) => {
-    const { addCustomer, stations, ledgerGroups } = useAppContext();
+    const { addCustomer, updateCustomer, stations, ledgerGroups } = useAppContext();
     const [formState, setFormState] = useState<FormState>(initialFormState);
     const [isStationModalOpen, setIsStationModalOpen] = useState(false);
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -160,13 +160,18 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
         setFormState(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const customerData: Omit<Customer, 'id'> = {
             ...formState,
             openingBalance: parseFloat(String(formState.openingBalance)) || 0,
         };
-        addCustomer(customerData);
+
+        if (customer) {
+            await updateCustomer({ ...customerData, id: customer.id });
+        } else {
+            await addCustomer(customerData);
+        }
         onClose();
     };
 
@@ -185,14 +190,14 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
               <button type="button" onClick={onClose} className="p-2 text-gray-600 hover:text-gray-900">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
               </button>
-              <h2 className="text-xl font-bold text-gray-900">Create New Ledger</h2>
+              <h2 className="text-xl font-bold text-gray-900">{customer ? 'Edit Ledger' : 'Create New Ledger'}</h2>
               <div className="w-10"></div> {/* Spacer */}
             </header>
           )}
           
           <div className={`flex-grow overflow-y-auto ${isFullScreen ? 'p-6' : ''}`}>
                {!isFullScreen && (
-                  <h2 className="text-2xl font-bold text-gray-900 mb-6">Create New Ledger</h2>
+                  <h2 className="text-2xl font-bold text-gray-900 mb-6">{customer ? 'Edit Ledger' : 'Create New Ledger'}</h2>
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
@@ -287,7 +292,7 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
 
           <div className={`flex-shrink-0 flex justify-end gap-4 ${isFullScreen ? 'p-4 border-t bg-white' : 'pt-8'}`}>
               <button type="button" onClick={onClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
-              <button type="submit" className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">Save Ledger</button>
+              <button type="submit" className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">{customer ? 'Update Ledger' : 'Save Ledger'}</button>
           </div>
         </form>
         <StationFormModal isOpen={isStationModalOpen} onClose={() => setIsStationModalOpen(false)} />

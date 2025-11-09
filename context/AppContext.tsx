@@ -54,6 +54,8 @@ interface AppContextType {
   addStation: (station: string) => Promise<void>;
   addLedgerGroup: (group: string) => Promise<void>;
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
+  updateCustomer: (customer: Customer) => Promise<void>;
+  deleteCustomer: (customerId: string) => Promise<void>;
   updateEntityDetails: (details: EntityDetails) => Promise<void>;
   setUserName: (name: string) => void;
   toast: ToastState;
@@ -500,6 +502,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addCustomer = async (customer: Omit<Customer, 'id'>) => {
     await db.ref('customers').push(customer);
   };
+  
+  const updateCustomer = async (customer: Customer) => {
+    const { id, ...customerData } = customer;
+    await db.ref(`customers/${id}`).update(customerData);
+  };
+  
+  const deleteCustomer = async (customerId: string) => {
+    const hasInvoices = invoices.some(inv => inv.customerId === customerId);
+    const hasPurchases = purchaseInvoices.some(inv => inv.customerId === customerId);
+    if (hasInvoices || hasPurchases) {
+        throw new Error("Cannot delete ledger with existing transactions.");
+    }
+    await db.ref(`customers/${customerId}`).set(null);
+  };
 
   const updateEntityDetails = async (details: EntityDetails) => {
     await db.ref('settings/entityDetails').update(details);
@@ -519,7 +535,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
-    addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateEntityDetails, setUserName,
+    addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
+    updateEntityDetails, setUserName,
     toast, showToast, hideToast,
   };
 
