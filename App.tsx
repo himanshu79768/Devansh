@@ -104,12 +104,11 @@ const MainContent: React.FC = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const sessionStarted = sessionStorage.getItem('app_session_started');
-        if (!sessionStarted) {
-            sessionStorage.setItem('app_session_started', 'true');
-            navigate('/dashboard', { replace: true });
-        }
-    }, [navigate]);
+        // On app start/restart, always navigate to the dashboard.
+        // This is a one-time action when the component mounts.
+        navigate('/dashboard', { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const handleTouchStart = (e: TouchEvent) => {
         touchStartX.current = e.targetTouches[0].clientX;
