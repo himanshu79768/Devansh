@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import InventoryTable from './InventoryTable';
 import { useAppContext } from '../../context/AppContext';
 import InventoryFormModal from './InventoryFormModal';
@@ -18,24 +18,280 @@ const AddIcon = () => (
     </svg>
 );
 
+const UploadIcon: React.FC<{ className?: string }> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+    </svg>
+);
+
+// --- CSV Import Modal Component ---
+interface CsvImportModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
+    const { addMultipleStockItems, showToast } = useAppContext();
+    const [csvFile, setCsvFile] = useState<File | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [view, setView] = useState<'upload' | 'preview'>('upload');
+    const [parsedData, setParsedData] = useState<Omit<StockItem, 'id'>[]>([]);
+    const [isAnimatingOut, setIsAnimatingOut] = useState(false);
+
+    const resetState = useCallback(() => {
+        setCsvFile(null);
+        setIsLoading(false);
+        setIsDragging(false);
+        setView('upload');
+        setParsedData([]);
+    }, []);
+
+    const handleClose = useCallback(() => {
+        setIsAnimatingOut(true);
+        setTimeout(() => {
+            onClose();
+            setIsAnimatingOut(false);
+            // Fully reset state after the modal is gone
+            setTimeout(resetState, 100);
+        }, 300); // Corresponds to animation duration
+    }, [onClose, resetState]);
+    
+    useEffect(() => {
+        if (isOpen) {
+            setIsAnimatingOut(false);
+        }
+    }, [isOpen]);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            setCsvFile(e.target.files[0]);
+        }
+    };
+
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDragging(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDragging(false);
+    };
+
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setIsDragging(false);
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            setCsvFile(e.dataTransfer.files[0]);
+        }
+    };
+
+    const handlePreview = () => {
+        if (!csvFile) {
+            showToast('Please select a file to import.', 'error');
+            return;
+        }
+
+        setIsLoading(true);
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            try {
+                const text = e.target?.result as string;
+                const lines = text.split(/\r\n|\n/).filter(line => line.trim() !== '');
+
+                if (lines.length < 2) {
+                    throw new Error('CSV file is empty or has no data rows.');
+                }
+
+                const header = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/\s+/g, ''));
+                const expectedHeader = ['name', 'stockcategory', 'unit', 'size', 'mrp', 'ratea', 'rateb', 'ratec', 'hsncode', 'gstpercentage', 'quantity', 'purchaserate'];
+                
+                if (JSON.stringify(header) !== JSON.stringify(expectedHeader)) {
+                    throw new Error('CSV headers do not match the required format or order. Please check the instructions.');
+                }
+
+                const newItems: Omit<StockItem, 'id'>[] = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const values = lines[i].split(',');
+                    if (values.length !== expectedHeader.length) {
+                        throw new Error(`Error on row ${i + 1}: Incorrect number of columns. Expected ${expectedHeader.length}, found ${values.length}.`);
+                    }
+                    
+                    const [name, stockCategory, unit, size, mrp, rateA, rateB, rateC, hsnCode, gstPercentage, quantity, purchaseRate] = values.map(v => v.trim());
+
+                    if (!name || !size || !unit) {
+                        throw new Error(`Error on row ${i + 1}: 'name', 'size', and 'unit' are required fields.`);
+                    }
+
+                    const item: Omit<StockItem, 'id'> = {
+                        name,
+                        stockCategory,
+                        unit,
+                        size,
+                        mrp: parseFloat(mrp),
+                        rateA: parseFloat(rateA),
+                        rateB: parseFloat(rateB) || 0,
+                        rateC: parseFloat(rateC) || 0,
+                        hsnCode: hsnCode || '',
+                        gstPercentage: parseFloat(gstPercentage),
+                        quantity: parseInt(quantity, 10),
+                        purchaseRate: parseFloat(purchaseRate) || 0,
+                        volumeDiscount: 0,
+                        purchaseDiscount: 0,
+                    };
+
+                    if (isNaN(item.mrp) || isNaN(item.rateA) || isNaN(item.gstPercentage) || isNaN(item.quantity)) {
+                         throw new Error(`Error on row ${i + 1}: One or more required numeric fields (mrp, rateA, gstPercentage, quantity) are invalid.`);
+                    }
+
+                    newItems.push(item);
+                }
+                setParsedData(newItems);
+                setView('preview');
+            } catch (error) {
+                showToast((error as Error).message, 'error');
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        reader.onerror = () => {
+            showToast('Failed to read the file.', 'error');
+            setIsLoading(false);
+        };
+
+        reader.readAsText(csvFile);
+    };
+    
+    const handleConfirmAndInsert = async () => {
+        if (parsedData.length === 0) {
+            showToast('No data to import.', 'error');
+            return;
+        }
+        setIsLoading(true);
+        try {
+            await addMultipleStockItems(parsedData);
+            handleClose();
+            // Show toast after modal is closed to ensure it's visible
+            setTimeout(() => {
+                showToast(`${parsedData.length} items imported successfully!`, 'success');
+            }, 350);
+        } catch (error) {
+            showToast('An error occurred during final import.', 'error');
+            setIsLoading(false);
+        }
+    };
+
+    if (!isOpen && !isAnimatingOut) return null;
+
+    const modalAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100' : 'opacity-0';
+    const panelAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100 scale-100' : 'opacity-0 scale-95';
+
+    const renderUploadView = () => (
+        <>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Import Stock Items from CSV</h2>
+            <div className="flex-grow overflow-y-auto pr-4 space-y-6">
+                <div>
+                    <label htmlFor="csv-upload" className="w-full">
+                        <div
+                            onDragOver={handleDragOver}
+                            onDragLeave={handleDragLeave}
+                            onDrop={handleDrop}
+                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
+                        >
+                            <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
+                            <p className="font-semibold text-gray-700">
+                                {csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}
+                            </p>
+                            <p className="text-sm text-gray-500">or click to browse</p>
+                        </div>
+                    </label>
+                    <input type="file" id="csv-upload" accept=".csv" className="hidden" onChange={handleFileChange} />
+                </div>
+                <div>
+                    <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
+                    <p className="text-sm text-gray-600 mb-3">Your CSV file must contain a header row with the following columns in this exact order. All text should be without quotes.</p>
+                    <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
+                        name,stockCategory,unit,size,mrp,rateA,rateB,rateC,hsnCode,gstPercentage,quantity,purchaseRate
+                    </div>
+                    <div className="mt-4 text-sm space-y-1 text-gray-600">
+                        <p><strong className="font-semibold text-gray-800">Required Columns:</strong> name, unit, size, mrp, rateA, gstPercentage, quantity.</p>
+                        <p><strong className="font-semibold text-gray-800">Numeric Columns:</strong> mrp, rateA, rateB, rateC, gstPercentage, quantity, purchaseRate.</p>
+                        <p><strong className="font-semibold text-gray-800">Example Row:</strong></p>
+                        <p className="font-mono text-xs bg-gray-100 p-2 rounded">Century Plywood,Plywood,PCS,8x4 ft,1250,900,850,800,4412,18,50,750</p>
+                    </div>
+                </div>
+            </div>
+            <div className="flex-shrink-0 flex justify-end gap-4 pt-6 border-t mt-4">
+                <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
+                    {isLoading ? 'Parsing...' : 'Preview & Import'}
+                </button>
+            </div>
+        </>
+    );
+
+    const renderPreviewView = () => (
+        <>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Confirm Import ({parsedData.length} Items)</h2>
+            <p className="text-sm text-gray-600 mb-4">Please review the parsed data below before inserting it into your inventory.</p>
+            <div className="flex-grow overflow-y-auto my-4 border rounded-lg bg-gray-50">
+                <table className="min-w-full text-sm">
+                    <thead className="bg-gray-100 sticky top-0">
+                        <tr>
+                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Name</th>
+                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Size</th>
+                            <th className="py-2 px-3 text-right font-semibold text-gray-600">Qty</th>
+                            <th className="py-2 px-3 text-right font-semibold text-gray-600">MRP</th>
+                            <th className="py-2 px-3 text-right font-semibold text-gray-600">Rate A</th>
+                            <th className="py-2 px-3 text-right font-semibold text-gray-600">GST%</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 bg-white">
+                        {parsedData.map((item, index) => (
+                            <tr key={index}>
+                                <td className="py-2 px-3 font-medium text-gray-800">{item.name}</td>
+                                <td className="py-2 px-3 text-gray-600">{item.size}</td>
+                                <td className="py-2 px-3 text-right text-gray-800">{item.quantity}</td>
+                                <td className="py-2 px-3 text-right text-gray-800">{item.mrp.toFixed(2)}</td>
+                                <td className="py-2 px-3 text-right text-gray-800">{item.rateA.toFixed(2)}</td>
+                                <td className="py-2 px-3 text-right text-gray-800">{item.gstPercentage}%</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <div className="flex-shrink-0 flex justify-between items-center gap-4 pt-6 border-t mt-4">
+                <button onClick={() => setView('upload')} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Back</button>
+                <button onClick={handleConfirmAndInsert} disabled={isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
+                    {isLoading ? 'Inserting...' : `Insert ${parsedData.length} Items`}
+                </button>
+            </div>
+        </>
+    );
+
+    return (
+        <div className={`fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${modalAnimationClass}`} onClick={handleClose}>
+            <div className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-4xl max-h-[90vh] flex flex-col transition-all duration-300 ${panelAnimationClass}`} onClick={e => e.stopPropagation()}>
+                {view === 'upload' ? renderUploadView() : renderPreviewView()}
+            </div>
+        </div>
+    );
+};
+
 
 const InventoryPage: React.FC = () => {
     const { stockItems, showToast } = useAppContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [isItemFormModalOpen, setItemFormModalOpen] = useState(false);
     const [isGroupFormModalOpen, setGroupFormModalOpen] = useState(false);
+    const [isCsvModalOpen, setCsvModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<StockItem | undefined>(undefined);
     const [isActionModalOpen, setActionModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState<StockItem | null>(null);
     
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        if (event.target.files && event.target.files[0]) {
-            const file = event.target.files[0];
-            // Here you would implement CSV parsing logic
-            alert(`CSV Import: ${file.name}`);
-        }
-    };
-
     const handleEdit = (item: StockItem) => {
         setEditingItem(item);
         setItemFormModalOpen(true);
@@ -109,11 +365,13 @@ const InventoryPage: React.FC = () => {
                 <div className="flex items-center justify-between gap-4">
                     <h1 className="text-2xl font-bold text-gray-900">Stock Status</h1>
                     <div className="flex items-center gap-2">
-                        <label className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2">
+                        <button
+                            onClick={() => setCsvModalOpen(true)}
+                            className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
+                        >
                             <CsvIcon />
                             <span className="hidden sm:inline sm:ml-2">Import CSV</span>
-                            <input type="file" className="hidden" accept=".csv" onChange={handleFileChange} />
-                        </label>
+                        </button>
                         <button
                             onClick={handleAddNewGroup}
                             className="bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
@@ -166,6 +424,11 @@ const InventoryPage: React.FC = () => {
                     handleAddNewItemToGroup(groupItem);
                     setActionModalOpen(false);
                 }}
+            />
+
+            <CsvImportModal
+                isOpen={isCsvModalOpen}
+                onClose={() => setCsvModalOpen(false)}
             />
         </div>
     );

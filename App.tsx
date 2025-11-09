@@ -7,7 +7,6 @@ import InventoryPage from './components/inventory/InventoryPage';
 import PurchaseInvoiceForm from './components/purchase/PurchaseInvoiceForm';
 import InvoiceForm from './components/billing/InvoiceForm';
 import LedgersPage from './components/ledgers/LedgersPage';
-import ReportsPage from './components/reports/ReportsPage';
 import { AppProvider } from './context/AppContext';
 import ManagementPage from './components/manage/ManagementPage';
 import GetStartedPage from './components/setup/GetStartedPage';
@@ -16,7 +15,6 @@ import SalesOverviewPage from './components/sales/SalesOverviewPage';
 import PurchaseOverviewPage from './components/purchase/PurchaseOverviewPage';
 import InventoryOverviewPage from './components/inventory/InventoryOverviewPage';
 import LedgerOverviewPage from './components/accounting/AccountingOverviewPage';
-import ReportsOverviewPage from './components/reports/ReportsOverviewPage';
 import EntityEditModal from './components/setup/EntityEditModal';
 import Toast from './components/shared/Toast';
 import StockItemsPage from './components/inventory/StockItemsPage';
@@ -28,17 +26,12 @@ import TransactionsPage from './components/accounting/TransactionsPage';
 import LedgerStatementPage from './components/ledgers/LedgerStatementPage';
 import StockGroupRegisterPage from './components/inventory/StockGroupRegisterPage';
 import StockItemRegisterPage from './components/inventory/StockItemRegisterPage';
+import PrivacyPage from './components/privacy/PrivacyPage';
+import TermsPage from './components/terms/TermsPage';
+import HelpModal from './components/shared/HelpModal';
+import SettingsPage from './components/settings/SettingsPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
-
-const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
-  <div className="flex items-center justify-center h-full text-center bg-white p-6 rounded-xl">
-    <div>
-      <h1 className="text-3xl font-bold text-gray-800">{title}</h1>
-      <p className="mt-2 text-gray-500">This page is under construction.</p>
-    </div>
-  </div>
-);
 
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
@@ -65,7 +58,6 @@ const AnimatedRoutes: React.FC = () => {
         {/* Inventory Routes */}
         <Route path="/inventory" element={<InventoryOverviewPage />} />
         <Route path="/inventory/stock-status" element={<InventoryPage />} />
-        <Route path="/inventory/stock-reports" element={<PlaceholderPage title="Stock Reports" />} />
         <Route path="/inventory/stock-categories" element={<StockCategoriesPage />} />
         <Route path="/inventory/stock-groups" element={<StockItemsPage />} />
         <Route path="/inventory/uom" element={<UnitOfMeasurementPage />} />
@@ -77,14 +69,14 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/ledgers/transactions" element={<TransactionsPage />} />
         <Route path="/ledgers/statement/:id" element={<LedgerStatementPage />} />
         
-        {/* Reports Routes */}
-        <Route path="/reports" element={<ReportsOverviewPage />} />
-        <Route path="/reports/sales" element={<ReportsPage />} />
-        <Route path="/reports/purchase" element={<ReportsPage />} />
-        <Route path="/reports/stock" element={<ReportsPage />} />
-        
         {/* Settings Route */}
-        <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+        <Route path="/settings" element={<SettingsPage />} />
+
+        {/* Privacy Route */}
+        <Route path="/privacy" element={<PrivacyPage />} />
+
+        {/* Terms Route */}
+        <Route path="/terms" element={<TermsPage />} />
 
         {/* Old route redirects for bookmark compatibility */}
         <Route path="/purchase" element={<Navigate to="/purchases/add-invoice" replace />} />
@@ -102,6 +94,7 @@ const AnimatedRoutes: React.FC = () => {
 
 const MainContent: React.FC = () => {
     const [isSidebarOpen, setSidebarOpen] = useState(false);
+    const [isHelpModalOpen, setHelpModalOpen] = useState(false);
     const touchStartX = useRef(0);
     const touchEndX = useRef(0);
     const isScrollingContent = useRef(false);
@@ -156,7 +149,11 @@ const MainContent: React.FC = () => {
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
         >
-            <Sidebar isOpen={isSidebarOpen} setOpen={setSidebarOpen} />
+            <Sidebar 
+                isOpen={isSidebarOpen} 
+                setOpen={setSidebarOpen} 
+                onHelpClick={() => setHelpModalOpen(true)}
+            />
             <div className="flex-1 flex flex-col overflow-y-auto lg:ml-64">
                 <Header 
                   isOpen={isSidebarOpen} 
@@ -166,6 +163,10 @@ const MainContent: React.FC = () => {
                     <AnimatedRoutes />
                 </main>
             </div>
+             <HelpModal 
+                isOpen={isHelpModalOpen} 
+                onClose={() => setHelpModalOpen(false)} 
+            />
         </div>
     );
 };

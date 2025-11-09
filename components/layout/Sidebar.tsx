@@ -5,9 +5,10 @@ import { NAV_LINKS, SECONDARY_NAV_LINKS } from '../../constants';
 interface SidebarProps {
   isOpen: boolean;
   setOpen: (isOpen: boolean) => void;
+  onHelpClick: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
+const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const location = useLocation();
   const navigate = useNavigate();
@@ -142,16 +143,31 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen }) => {
             </NavLink>
             
             <div className="flex items-center justify-start text-xs text-gray-600 pt-4 gap-x-4">
-                <a href="#" className="flex-grow bg-white border border-gray-300/80 text-center px-3 py-2 rounded-full hover:bg-gray-100 font-semibold text-gray-800 transition-colors flex items-center justify-center gap-2">
+                <button
+                   onClick={onHelpClick}
+                   className="flex-grow bg-white border border-gray-300/80 text-center px-3 py-2 rounded-full hover:bg-gray-100 font-semibold text-gray-800 transition-colors flex items-center justify-center gap-2"
+                >
                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.79 4 4s-1.79 4-4 4-4-1.79-4-4a4.006 4.006 0 011.522-3.163z" />
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v3m0 9v-3m-4.018-5.018L7.982 7.982m8.036 8.036L16.018 16.018m3.982-5.036h-3M3.982 12h3m-3.018-5.018l2.036 2.036m10.018 10.018l2.036-2.036M12 21a9 9 0 110-18 9 9 0 010 18z" />
                    </svg>
                    Help
-                </a>
-                <a href="#" className="hover:underline flex-shrink-0">Terms</a>
+                </button>
+                <NavLink 
+                  to="/terms"
+                  onClick={() => window.innerWidth < 1024 && setOpen(false)}
+                  className="hover:underline flex-shrink-0"
+                >
+                  Terms
+                </NavLink>
                 <span className='text-gray-400'>-</span>
-                <a href="#" className="hover:underline flex-shrink-0">Privacy</a>
+                <NavLink 
+                  to="/privacy" 
+                  onClick={() => window.innerWidth < 1024 && setOpen(false)} 
+                  className="hover:underline flex-shrink-0"
+                >
+                  Privacy
+                </NavLink>
             </div>
         </div>
     </div>

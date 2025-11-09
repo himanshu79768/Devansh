@@ -39,6 +39,7 @@ interface AppContextType {
   isInvoiceNumberTaken: (invNo: string) => boolean;
   isPurchaseEntryNumberTaken: (entryNo: string) => boolean;
   addStockItem: (item: Omit<StockItem, 'id'>) => Promise<string>;
+  addMultipleStockItems: (items: Omit<StockItem, 'id'>[]) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItemsByName: (name: string) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
@@ -247,6 +248,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         throw new Error("Failed to get new key for stock item");
     }
     return newRef.key;
+  };
+
+  const addMultipleStockItems = async (items: Omit<StockItem, 'id'>[]) => {
+    if (items.length === 0) return;
+
+    const updates: { [key: string]: any } = {};
+    items.forEach(item => {
+        const newKey = db.ref('stockItems').push().key;
+        if (newKey) {
+            updates[`/stockItems/${newKey}`] = item;
+        }
+    });
+
+    await db.ref().update(updates);
   };
 
   const updateStockItem = async (updatedItem: StockItem) => {
@@ -532,7 +547,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
-    entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
+    entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
