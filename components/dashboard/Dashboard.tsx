@@ -116,7 +116,7 @@ const Dashboard: React.FC = () => {
                     <h2 className="text-lg font-semibold text-[#2b1f13]/90">
                         Recent Activity
                     </h2>
-                    <Link to="#" className="group flex items-center text-sm font-semibold text-[#154712] hover:underline">
+                    <Link to="/ledgers/transactions" className="group flex items-center text-sm font-semibold text-[#154712] hover:underline">
                         See Details
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 ml-1 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

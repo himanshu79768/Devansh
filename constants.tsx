@@ -116,12 +116,11 @@ export const NAV_LINKS = [
     ]
   },
    { 
-    name: 'Accounting', 
+    name: 'Ledgers', 
     icon: AccountingIcon, 
-    basePath: '/accounting',
+    basePath: '/ledgers',
     subLinks: [
-      { name: 'Transactions', path: '/accounting/transactions' },
-      { name: 'Chart of Accounts', path: '/accounting/chart-of-accounts' },
+      { name: 'All Transactions', path: '/ledgers/transactions' },
       { name: 'Ledger Book', path: '/sales/ledger-book' },
       { name: 'Ledger Statement', path: '/sales/ledger-statement' },
       { name: 'Manage Ledgers', path: '/manage/ledgers' },

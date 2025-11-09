@@ -15,7 +15,7 @@ import EntityDetailsPage from './components/setup/EntityDetailsPage';
 import SalesOverviewPage from './components/sales/SalesOverviewPage';
 import PurchaseOverviewPage from './components/purchase/PurchaseOverviewPage';
 import InventoryOverviewPage from './components/inventory/InventoryOverviewPage';
-import AccountingOverviewPage from './components/accounting/AccountingOverviewPage';
+import LedgerOverviewPage from './components/accounting/AccountingOverviewPage';
 import ReportsOverviewPage from './components/reports/ReportsOverviewPage';
 import EntityEditModal from './components/setup/EntityEditModal';
 import Toast from './components/shared/Toast';
@@ -24,6 +24,7 @@ import AllInvoicesPage from './components/sales/AllInvoicesPage';
 import PurchaseBookPage from './components/purchase/PurchaseBookPage';
 import StockCategoriesPage from './components/inventory/StockCategoriesPage';
 import UnitOfMeasurementPage from './components/inventory/UnitOfMeasurementPage';
+import TransactionsPage from './components/accounting/TransactionsPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -67,10 +68,9 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory/stock-groups" element={<StockItemsPage />} />
         <Route path="/inventory/uom" element={<UnitOfMeasurementPage />} />
 
-          {/* Accounting Routes */}
-        <Route path="/accounting" element={<AccountingOverviewPage />} />
-        <Route path="/accounting/chart-of-accounts" element={<PlaceholderPage title="Charts of Accounts" />} />
-        <Route path="/accounting/transactions" element={<PlaceholderPage title="Transactions" />} />
+          {/* Ledger Routes */}
+        <Route path="/ledgers" element={<LedgerOverviewPage />} />
+        <Route path="/ledgers/transactions" element={<TransactionsPage />} />
         
         {/* Reports Routes */}
         <Route path="/reports" element={<ReportsOverviewPage />} />
@@ -85,7 +85,6 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/purchase" element={<Navigate to="/purchases/add-invoice" replace />} />
         <Route path="/billing/cash" element={<Navigate to="/sales/create-invoice" replace />} />
         <Route path="/billing/credit" element={<Navigate to="/sales/create-invoice" replace />} />
-        <Route path="/ledgers" element={<Navigate to="/sales/ledger-book" replace />} />
         <Route path="/manage" element={<Navigate to="/manage/ledgers" replace />} />
         <Route path="/sales/add-ledger" element={<Navigate to="/manage/ledgers" replace />} />
         <Route path="/purchases/suppliers" element={<Navigate to="/sales/ledger-book" replace />} />

@@ -15,25 +15,25 @@ const NavLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, chil
   </Link>
 );
 
-const AccountingOverviewPage: React.FC = () => {
-  const accountingLinks = NAV_LINKS.find(link => link.name === 'Accounting')?.subLinks || [];
+const LedgerOverviewPage: React.FC = () => {
+  const ledgerNavLinks = NAV_LINKS.find(link => link.name === 'Ledgers')?.subLinks || [];
   
-  const coreLinks = accountingLinks.filter(l => ['Transactions', 'Chart of Accounts'].includes(l.name));
-  const ledgerLinks = accountingLinks.filter(l => ['Ledger Book', 'Ledger Statement', 'Manage Ledgers'].includes(l.name));
+  const transactionLinks = ledgerNavLinks.filter(l => ['All Transactions'].includes(l.name));
+  const bookLinks = ledgerNavLinks.filter(l => ['Ledger Book', 'Ledger Statement', 'Manage Ledgers'].includes(l.name));
 
 
   return (
     <div className="max-w-md min-h-full">
-      <h1 className="text-3xl font-bold text-gray-800 mb-8">Accounting</h1>
+      <h1 className="text-3xl font-bold text-gray-800 mb-8">Ledgers</h1>
       
       <div className="space-y-8">
 
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-gray-800 mb-2">
-            Core Accounting
+            Transactions
           </h2>
           <div className="flex flex-col">
-            {coreLinks.map(link => (
+            {transactionLinks.map(link => (
                 <NavLink key={link.path} to={link.path}>{link.name}</NavLink>
             ))}
           </div>
@@ -41,10 +41,10 @@ const AccountingOverviewPage: React.FC = () => {
         
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-gray-800 mb-2">
-            Ledgers
+            Books & Management
           </h2>
           <div className="flex flex-col">
-            {ledgerLinks.map(link => (
+            {bookLinks.map(link => (
                 <NavLink key={link.path} to={link.path}>{link.name}</NavLink>
             ))}
           </div>
@@ -55,4 +55,4 @@ const AccountingOverviewPage: React.FC = () => {
   );
 };
 
-export default AccountingOverviewPage;
+export default LedgerOverviewPage;
