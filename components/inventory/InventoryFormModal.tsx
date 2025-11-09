@@ -243,7 +243,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
   
   const handleSaveNew = (type: 'unit' | 'category' | 'hsn', value: string) => {
       if (type === 'unit') {
-          addUnit(value);
+          addUnit({ name: value, alias: '' });
           handleSelectChange('unit', value);
       }
       if (type === 'category') {
@@ -261,7 +261,7 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
 
   if (!isOpen) return null;
   
-  const unitOptions: DropdownOption[] = units.map(u => ({ value: u, label: u }));
+  const unitOptions: DropdownOption[] = units.map(u => ({ value: u.name, label: u.name }));
   const stockCategoryOptions: DropdownOption[] = stockCategories.map(g => ({ value: g, label: g }));
   const hsnCodeOptions: DropdownOption[] = localHsnCodes.map(h => ({ value: h, label: h }));
   

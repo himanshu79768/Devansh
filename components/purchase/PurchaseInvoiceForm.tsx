@@ -765,7 +765,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
                                         <div>
                                           <label className="text-sm font-medium text-gray-700 block mb-1">Unit</label>
-                                          <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
+                                          <CustomDropdown options={units.map(u => ({ value: u.name, label: u.name }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
@@ -800,7 +800,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                                     <input type="text" value={item.hsnCode} onChange={e => handleItemFieldChange(index, 'hsnCode', e.target.value)} placeholder="HSN" className={inputStyle} disabled={isViewOnly} />
                                     <input type="number" value={item.mrp || ''} onChange={e => handleItemFieldChange(index, 'mrp', e.target.value)} placeholder="MRP" className={`${inputStyle} text-right`} disabled={isViewOnly || !item.description} onFocus={onFocusSelect} />
                                     <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} text-right`} disabled={isViewOnly} />
-                                    <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
+                                    <CustomDropdown options={units.map(u => ({ value: u.name, label: u.name }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
                                     <input type="number" value={item.purchasePrice} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'purchasePrice', e.target.value)} placeholder="P.Rate" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.rateA} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'rateA', e.target.value)} placeholder="Rate A" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <input type="number" value={item.discount.type === 'percentage' ? item.discount.value : ''} onFocus={onFocusSelect} onChange={e => handleDiscountValueChange(index, 'percentage', e.target.value)} placeholder="%" className={`${inputStyle} text-right`} disabled={isViewOnly} />

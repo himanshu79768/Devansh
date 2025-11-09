@@ -18,13 +18,18 @@ interface ToastState {
   type: 'success' | 'error';
 }
 
+interface Unit {
+  name: string;
+  alias?: string;
+}
+
 interface AppContextType {
   stockItems: StockItem[];
   customers: Customer[];
   invoices: Invoice[];
   purchaseInvoices: PurchaseInvoice[];
   stockCategories: string[];
-  units: string[];
+  units: Unit[];
   stations: string[];
   ledgerGroups: string[];
   entityDetails: EntityDetails;
@@ -43,7 +48,9 @@ interface AppContextType {
   addStockCategory: (category: string) => Promise<void>;
   updateStockCategory: (oldCategory: string, newCategory: string) => Promise<void>;
   deleteStockCategory: (category: string) => Promise<void>;
-  addUnit: (unit: string) => Promise<void>;
+  addUnit: (unit: Unit) => Promise<void>;
+  updateUnit: (oldUnitName: string, newUnit: Unit) => Promise<void>;
+  deleteUnit: (unitName: string) => Promise<void>;
   addStation: (station: string) => Promise<void>;
   addLedgerGroup: (group: string) => Promise<void>;
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
@@ -71,7 +78,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [purchaseInvoices, setPurchaseInvoices] = useState<PurchaseInvoice[]>([]);
   const [stockCategories, setStockCategories] = useState<string[]>([]);
-  const [units, setUnits] = useState<string[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [stations, setStations] = useState<string[]>([]);
   const [ledgerGroups, setLedgerGroups] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
@@ -123,7 +130,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (settings) {
             setEntityDetails(settings.entityDetails || defaultEntityDetails);
             setStockCategories(settings.stockCategories || []);
-            setUnits(settings.units || []);
+            
+            const dbUnits = settings.units || [];
+            // Migration logic for old string array format for units
+            if (dbUnits.length > 0 && typeof dbUnits[0] === 'string') {
+                const aliasMap: { [key: string]: string } = {
+                    'CFT': 'Cubic Feet', 'CBM': 'Cubic Meter', 'MTR': 'Meter',
+                    'PCS': 'Pieces', 'NOS': 'Numbers', 'SQFT': 'Square Feet',
+                    'BOX': 'Box', 'SET': 'Set',
+                };
+                const migratedUnits = dbUnits.map((u: string) => ({ name: u, alias: aliasMap[u.toUpperCase()] || '' }));
+                setUnits(migratedUnits);
+                db.ref('settings/units').set(migratedUnits); // Write back migrated data
+            } else {
+                setUnits(dbUnits);
+            }
+
             setStations(settings.stations || []);
             setLedgerGroups(settings.ledgerGroups || []);
         } else {
@@ -131,7 +153,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             settingsRef.set({ 
                 entityDetails: defaultEntityDetails,
                 stockCategories: ['Plywood', 'Laminates', 'Hardware'],
-                units: ['CFT', 'CBM', 'MTR', 'PCS', 'NOS'],
+                units: [
+                    { name: 'CFT', alias: 'Cubic Feet' },
+                    { name: 'CBM', alias: 'Cubic Meter' },
+                    { name: 'MTR', alias: 'Meter' },
+                    { name: 'PCS', alias: 'Pieces' },
+                    { name: 'NOS', alias: 'Numbers' },
+                ],
                 stations: ['Mapusa', 'Panjim', 'Margao'],
                 ledgerGroups: ['Sundry Debtors', 'Sundry Creditors']
             });
@@ -374,15 +402,77 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
   };
 
-  const addUnit = async (unit: string) => {
-     if (unit && !units.includes(unit)) {
+  const addUnit = async (unit: Unit) => {
+     if (unit.name && !units.some(u => u.name.toLowerCase() === unit.name.toLowerCase())) {
        const ref = db.ref('settings/units');
+       const newUnit = { name: unit.name, alias: unit.alias || '' };
        await ref.transaction(currentUnits => {
-           if (currentUnits === null) return [unit];
-           if (!currentUnits.includes(unit)) currentUnits.push(unit);
+           if (currentUnits === null) return [newUnit];
+           if (!currentUnits.some((u: Unit) => u.name.toLowerCase() === newUnit.name.toLowerCase())) {
+               currentUnits.push(newUnit);
+           }
            return currentUnits;
        });
     }
+  };
+
+  const updateUnit = async (oldUnitName: string, newUnit: Unit) => {
+    if (!newUnit.name) return;
+
+    // If name is not changing, just update the alias
+    if (oldUnitName === newUnit.name) {
+        const unitsRef = db.ref('settings/units');
+        await unitsRef.transaction(currentUnits => {
+            if (!currentUnits) return [];
+            const unitToUpdate = currentUnits.find((u: Unit) => u.name === oldUnitName);
+            if (unitToUpdate) {
+                unitToUpdate.alias = newUnit.alias || '';
+            }
+            return currentUnits;
+        });
+        return; // Done
+    }
+
+    // If name is changing, check if new name already exists
+    if (units.some(u => u.name.toLowerCase() === newUnit.name.toLowerCase())) {
+        throw new Error(`Unit name "${newUnit.name}" already exists.`);
+    }
+
+    const unitsRef = db.ref('settings/units');
+    await unitsRef.transaction(currentUnits => {
+        if (!currentUnits) return [];
+        const index = currentUnits.findIndex((u: Unit) => u.name === oldUnitName);
+        if (index > -1) {
+            currentUnits[index] = { name: newUnit.name, alias: newUnit.alias || '' };
+        }
+        return currentUnits;
+    });
+
+    const itemsToUpdate = stockItems.filter(item => item.unit === oldUnitName);
+    if (itemsToUpdate.length > 0) {
+        const updates: { [key: string]: any } = {};
+        itemsToUpdate.forEach(item => {
+            updates[`/stockItems/${item.id}/unit`] = newUnit.name;
+        });
+        await db.ref().update(updates);
+    }
+  };
+
+  const deleteUnit = async (unitName: string) => {
+      const unitsRef = db.ref('settings/units');
+      await unitsRef.transaction(currentUnits => {
+          if (currentUnits === null) return [];
+          return currentUnits.filter((u: Unit) => u.name !== unitName);
+      });
+
+      const itemsToUpdate = stockItems.filter(item => item.unit === unitName);
+      if (itemsToUpdate.length > 0) {
+          const updates: { [key: string]: any } = {};
+          itemsToUpdate.forEach(item => {
+              updates[`/stockItems/${item.id}/unit`] = ''; // Clear the unit
+          });
+          await db.ref().update(updates);
+      }
   };
   
   const addStation = async (station: string) => {
@@ -429,7 +519,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
-    addUnit, addStation, addLedgerGroup, addCustomer, updateEntityDetails, setUserName,
+    addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateEntityDetails, setUserName,
     toast, showToast, hideToast,
   };
 

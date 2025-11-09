@@ -23,6 +23,7 @@ import StockItemsPage from './components/inventory/StockItemsPage';
 import AllInvoicesPage from './components/sales/AllInvoicesPage';
 import PurchaseBookPage from './components/purchase/PurchaseBookPage';
 import StockCategoriesPage from './components/inventory/StockCategoriesPage';
+import UnitOfMeasurementPage from './components/inventory/UnitOfMeasurementPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -64,7 +65,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory/stock-reports" element={<PlaceholderPage title="Stock Reports" />} />
         <Route path="/inventory/stock-categories" element={<StockCategoriesPage />} />
         <Route path="/inventory/stock-groups" element={<StockItemsPage />} />
-        <Route path="/inventory/uom" element={<PlaceholderPage title="Unit of Measurement" />} />
+        <Route path="/inventory/uom" element={<UnitOfMeasurementPage />} />
 
           {/* Accounting Routes */}
         <Route path="/accounting" element={<AccountingOverviewPage />} />

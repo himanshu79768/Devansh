@@ -246,7 +246,8 @@ const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClo
   
   const handleSaveNew = (type: 'unit' | 'category' | 'hsn', value: string) => {
       if (type === 'unit') {
-          addUnit(value);
+          // FIX: The `addUnit` function expects an object of type `Unit`, not a string.
+          addUnit({ name: value, alias: '' });
           handleSelectChange('unit', value);
       }
       if (type === 'category') {
@@ -263,7 +264,8 @@ const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClo
 
   if (!isOpen) return null;
   
-  const unitOptions: DropdownOption[] = units.map(u => ({ value: u, label: u }));
+  // FIX: `units` is an array of `Unit` objects. We need to map `u.name` to the value and label properties.
+  const unitOptions: DropdownOption[] = units.map(u => ({ value: u.name, label: u.name }));
   const stockCategoryOptions: DropdownOption[] = stockCategories.map(g => ({ value: g, label: g }));
   const hsnCodeOptions: DropdownOption[] = localHsnCodes.map(h => ({ value: h, label: h }));
   
