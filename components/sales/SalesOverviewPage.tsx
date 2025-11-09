@@ -28,20 +28,7 @@ const SalesOverviewPage: React.FC = () => {
           </h2>
           <div className="flex flex-col">
             <NavLink to="/sales/create-invoice">Create Invoice</NavLink>
-            <NavLink to="/sales/invoices">All Invoices</NavLink>
-            <NavLink to="/sales/credit-notes">Credit Notes</NavLink>
-          </div>
-        </div>
-
-        {/* Ledgers Section */}
-        <div className="space-y-1">
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">
-            Ledgers
-          </h2>
-          <div className="flex flex-col">
-            <NavLink to="/sales/ledger-statement">Ledger Statement</NavLink>
-            <NavLink to="/sales/ledger-book">Ledger Book</NavLink>
-            <NavLink to="/sales/add-ledger">Manage Ledgers</NavLink>
+            <NavLink to="/sales/invoices">Sales Book</NavLink>
           </div>
         </div>
 

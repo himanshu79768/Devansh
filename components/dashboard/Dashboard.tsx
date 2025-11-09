@@ -60,7 +60,7 @@ const Dashboard: React.FC = () => {
         [stockItems]
     );
 
-    const totalParties = useMemo(() => 
+    const totalLedgers = useMemo(() => 
         customers.length, 
         [customers]
     );
@@ -92,12 +92,12 @@ const Dashboard: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 sm:gap-4">
                 <InfoCard value={totalStockQuantity} label="Stock Items" bgStyle={cardBgStyle} />
                 <InfoCard value={totalStockGroups} label="Stock Groups" bgStyle={cardBgStyle} />
-                <InfoCard value={totalParties} label="Total Parties" bgStyle={cardBgStyle} />
+                <InfoCard value={totalLedgers} label="Total Ledgers" bgStyle={cardBgStyle} />
             </div>
 
             <div className="flex justify-start gap-4">
                 <Link 
-                    to="/sales/credit-invoice" 
+                    to="/sales/create-invoice" 
                     className="text-center bg-[#154712] text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 text-sm"
                     style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.2)' }}
                 >
@@ -119,7 +119,7 @@ const Dashboard: React.FC = () => {
                     <Link to="#" className="group flex items-center text-sm font-semibold text-[#154712] hover:underline">
                         See Details
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 ml-1 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7-7" />
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                     </Link>
                 </div>

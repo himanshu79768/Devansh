@@ -1,0 +1,198 @@
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAppContext } from '../../context/AppContext';
+
+const AddIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    </svg>
+);
+
+type SortByType = 'date' | 'partyName' | 'station';
+
+const AllInvoicesPage: React.FC = () => {
+    const { invoices, customers } = useAppContext();
+    const navigate = useNavigate();
+
+    const [searchTerm, setSearchTerm] = useState('');
+    const [sortBy, setSortBy] = useState<SortByType>('date');
+    const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
+
+    useEffect(() => {
+        try {
+            const storedCounts = localStorage.getItem('invoicePrintCounts');
+            if (storedCounts) {
+                setPrintCounts(JSON.parse(storedCounts));
+            }
+        } catch (e) {
+            console.error("Failed to load print counts from localStorage", e);
+        }
+    }, []);
+
+    const sortedInvoices = useMemo(() => {
+        const customerMap = new Map(customers.map(c => [c.id, c]));
+        const enrichedInvoices = invoices.map(inv => ({
+            ...inv,
+            station: customerMap.get(inv.customerId)?.station || 'N/A'
+        }));
+
+        return [...enrichedInvoices].sort((a, b) => {
+            switch(sortBy) {
+                case 'partyName':
+                    return a.customerName.localeCompare(b.customerName);
+                case 'station':
+                    return a.station.localeCompare(b.station);
+                case 'date':
+                default:
+                    const dateComparison = b.date.localeCompare(a.date);
+                    if (dateComparison !== 0) return dateComparison;
+                    return (parseInt(b.invoiceNumber, 10) || 0) - (parseInt(a.invoiceNumber, 10) || 0);
+            }
+        });
+    }, [invoices, customers, sortBy]);
+
+    const filteredInvoices = useMemo(() => {
+        if (!searchTerm) return sortedInvoices;
+        const lowerCaseSearchTerm = searchTerm.toLowerCase();
+        return sortedInvoices.filter(inv =>
+            inv.customerName.toLowerCase().includes(lowerCaseSearchTerm) ||
+            inv.invoiceNumber.toLowerCase().includes(lowerCaseSearchTerm)
+        );
+    }, [sortedInvoices, searchTerm]);
+
+    const SortControl: React.FC = () => {
+        const sortOptions: { id: SortByType, label: string }[] = [
+            { id: 'date', label: 'Date' },
+            { id: 'partyName', label: 'Ledger' },
+            { id: 'station', label: 'Station' }
+        ];
+
+        const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
+        const [pillStyle, setPillStyle] = useState({});
+
+        useEffect(() => {
+            const activeIndex = sortOptions.findIndex(opt => opt.id === sortBy);
+            const activeButton = buttonsRef.current[activeIndex];
+            
+            if (activeButton) {
+                setPillStyle({
+                    left: activeButton.offsetLeft,
+                    width: activeButton.offsetWidth,
+                    height: activeButton.offsetHeight,
+                });
+            }
+        }, [sortBy]);
+
+        return (
+            <div className="relative bg-gray-100 p-1 rounded-full flex items-center">
+                {sortOptions.map((option, index) => (
+                    <button
+                        key={option.id}
+                        ref={el => buttonsRef.current[index] = el}
+                        onClick={() => setSortBy(option.id)}
+                        className={`relative z-10 px-4 py-1.5 text-sm font-semibold rounded-full transition-colors duration-300 outline-none ${
+                            sortBy === option.id 
+                            ? 'text-blue-600' 
+                            : 'text-gray-600 hover:text-gray-800'
+                        }`}
+                    >
+                        {option.label}
+                    </button>
+                ))}
+                <div 
+                    className="absolute bg-white rounded-full shadow-sm transition-all duration-300 ease-in-out"
+                    style={pillStyle}
+                />
+            </div>
+        );
+    };
+
+    return (
+        <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up">
+            <div className="px-6">
+                <div className="flex items-center justify-between gap-4 mb-4">
+                    <h1 className="text-2xl font-bold text-gray-900">Sales Book</h1>
+                    <div className="flex items-center gap-2">
+                        <Link to="/sales/create-invoice" className="flex items-center gap-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 active:scale-95 px-4 py-2">
+                            <AddIcon />
+                            <span className="hidden sm:inline">Add Invoice</span>
+                        </Link>
+                    </div>
+                </div>
+
+                <div className="relative mb-2">
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    </span>
+                    <input
+                        type="text"
+                        placeholder="Search by ledger name or invoice number..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
+                
+                <div className="flex items-center justify-between gap-2 py-2">
+                    <span className="text-sm font-semibold text-gray-600">Sort By:</span>
+                    <SortControl />
+                </div>
+            </div>
+
+            <div className="flex-grow overflow-auto mt-2 px-6 pb-6">
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full bg-white">
+                            <thead className="bg-gray-50 sticky top-0 z-10">
+                                <tr>
+                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Inv No.</th>
+                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ledger</th>
+                                    <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Station</th>
+                                    <th className="py-3 px-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                    <th className="py-3 px-4 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Prints</th>
+                                </tr>
+                            </thead>
+                            <tbody key={sortBy + searchTerm} className="divide-y divide-gray-200">
+                                {filteredInvoices.map((invoice, index) => (
+                                    <tr 
+                                        key={invoice.id} 
+                                        onClick={() => navigate(`/sales/invoice/view/${invoice.id}`)} 
+                                        className="hover:bg-gray-50 transition-colors cursor-pointer item-row-animation"
+                                        style={{ animationDelay: `${index * 25}ms` }}
+                                    >
+                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-600">{new Date(invoice.date + 'T00:00:00').toLocaleDateString('en-GB')}</td>
+                                        <td className="py-3 px-4 whitespace-nowrap text-sm font-medium text-gray-800">{invoice.invoiceNumber}</td>
+                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-800 font-semibold">{invoice.customerName}</td>
+                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-600">{invoice.station}</td>
+                                        <td className="py-3 px-4 whitespace-nowrap text-right text-sm font-bold text-gray-900">
+                                            {invoice.totalAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                                        </td>
+                                        <td className="py-3 px-4 whitespace-nowrap text-center">
+                                            <span
+                                                className="inline-block w-8 text-center px-2 py-1 text-sm font-bold text-gray-700 bg-gray-100 rounded-full"
+                                                aria-label={`Prints: ${printCounts[invoice.id] || 0}`}
+                                            >
+                                                {printCounts[invoice.id] || '-'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        {filteredInvoices.length === 0 && (
+                            <div className="text-center py-16 px-6">
+                                <h3 className="text-lg font-medium text-gray-800">No Invoices Found</h3>
+                                <p className="mt-1 text-sm text-gray-500">
+                                    {searchTerm ? `No results for "${searchTerm}". Try a different search.` : 'Create a new invoice to see it here.'}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default AllInvoicesPage;

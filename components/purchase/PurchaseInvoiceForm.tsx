@@ -151,6 +151,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [isItemSheetOpen, setItemSheetOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [currentItemIndexForCreation, setCurrentItemIndexForCreation] = useState<number | null>(null);
+    const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
     
     const [customerId, setCustomerId] = useState('');
     const [entryNumber, setEntryNumber] = useState('');
@@ -222,6 +223,17 @@ const PurchaseInvoiceForm: React.FC = () => {
             setCurrentIndex(-1);
         }
     }, [id, purchaseInvoices, navigate, resetForm, showToast, populateForm, location.state]);
+
+    useEffect(() => {
+        try {
+            const storedCounts = localStorage.getItem('purchasePrintCounts');
+            if (storedCounts) {
+                setPrintCounts(JSON.parse(storedCounts));
+            }
+        } catch (e) {
+            console.error("Failed to load purchase print counts from localStorage", e);
+        }
+    }, []);
     
      useEffect(() => {
       const handleEsc = (event: KeyboardEvent) => {
@@ -443,7 +455,7 @@ const PurchaseInvoiceForm: React.FC = () => {
         }
 
         if (!customerId) {
-            showToast('Please select a supplier ledger.', 'error');
+            showToast('Please select a ledger.', 'error');
             return;
         }
 
@@ -608,6 +620,16 @@ const PurchaseInvoiceForm: React.FC = () => {
            const ledger = customers.find(c => c.id === viewedInvoice.customerId);
            if (ledger) {
                generatePurchasePDF(viewedInvoice, ledger, entityDetails);
+               const newCounts = { ...printCounts };
+               const count = (newCounts[viewedInvoice.id] || 0) + 1;
+               newCounts[viewedInvoice.id] = count;
+               setPrintCounts(newCounts);
+               try {
+                   localStorage.setItem('purchasePrintCounts', JSON.stringify(newCounts));
+                   showToast(`Printed! (Count: ${count})`, 'success');
+               } catch (e) {
+                   console.error("Failed to save purchase print counts to localStorage", e);
+               }
            } else {
                showToast('Ledger details not found for PDF generation.', 'error');
            }
@@ -627,7 +649,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             <div className="flex justify-between items-center mb-6">
                  <div className="flex items-center gap-2">
                     {mode !== 'create' && (
-                        <button onClick={() => navigate('/purchases/add-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
+                        <button onClick={() => navigate(-1)} className="text-gray-900 hover:text-blue-600 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0_0_24_24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
                         </button>
                     )}
@@ -835,6 +857,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                         <button onClick={handleModify} className="px-4 py-3.5 text-sm font-semibold text-blue-600 bg-blue-100 border border-transparent rounded-lg hover:bg-blue-200">Modify</button>
                         <button onClick={handleDelete} className="px-4 py-3.5 text-sm font-semibold text-red-600 bg-red-100 border border-transparent rounded-lg hover:bg-red-200">Delete</button>
                         <button onClick={handleShare} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Share</button>
+                        <button onClick={handlePrint} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print</button>
                         <button onClick={handleCancel} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Cancel</button>
                     </div>
                     <button onClick={handleNext} disabled={currentIndex >= purchaseInvoices.length - 1} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>

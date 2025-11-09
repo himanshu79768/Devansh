@@ -1,11 +1,9 @@
-
-
-import { Invoice } from '../../types';
+import { Invoice, EntityDetails } from '../../types';
 import { numberToWords } from '../../services/numberToWords';
 
 declare const jspdf: any;
 
-export const generateInvoicePDF = (invoice: Invoice) => {
+export const generateInvoicePDF = (invoice: Invoice, entityDetails: EntityDetails) => {
     const { jsPDF } = jspdf;
     const doc = new jsPDF();
     const pageHeight = doc.internal.pageSize.height || doc.internal.pageSize.getHeight();
@@ -20,13 +18,13 @@ export const generateInvoicePDF = (invoice: Invoice) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(24);
     doc.setTextColor(primaryColor);
-    doc.text("GAYATRI TIMBERS", 20, 25);
+    doc.text(entityDetails.name.toUpperCase(), 20, 25);
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(textColor);
-    doc.text("123 Timber Market, City, State - 123456", 20, 32);
-    doc.text("GSTIN: YOUR_GSTIN_HERE | Email: contact@gayatritimbers.com", 20, 37);
+    doc.text(entityDetails.address, 20, 32);
+    doc.text(`GSTIN: ${entityDetails.gstin} | Email: ${entityDetails.email}`, 20, 37);
 
     doc.setFontSize(18);
     doc.setFont("helvetica", "bold");

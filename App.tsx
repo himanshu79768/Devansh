@@ -20,6 +20,9 @@ import ReportsOverviewPage from './components/reports/ReportsOverviewPage';
 import EntityEditModal from './components/setup/EntityEditModal';
 import Toast from './components/shared/Toast';
 import StockItemsPage from './components/inventory/StockItemsPage';
+import AllInvoicesPage from './components/sales/AllInvoicesPage';
+import PurchaseBookPage from './components/purchase/PurchaseBookPage';
+import StockCategoriesPage from './components/inventory/StockCategoriesPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -44,24 +47,22 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/sales" element={<SalesOverviewPage />} />
         <Route path="/sales/create-invoice" element={<InvoiceForm />} />
         <Route path="/sales/invoice/view/:id" element={<InvoiceForm />} />
-        <Route path="/sales/invoices" element={<PlaceholderPage title="Invoices" />} />
-        <Route path="/sales/credit-notes" element={<PlaceholderPage title="Credit Notes" />} />
+        <Route path="/sales/invoices" element={<AllInvoicesPage />} />
         <Route path="/sales/ledger-statement" element={<PlaceholderPage title="Ledger Statement" />} />
         <Route path="/sales/ledger-book" element={<LedgersPage />} />
-        <Route path="/sales/add-ledger" element={<ManagementPage />} />
+        <Route path="/manage/ledgers" element={<ManagementPage />} />
 
         {/* Purchase Routes */}
         <Route path="/purchases" element={<PurchaseOverviewPage />} />
         <Route path="/purchases/add-invoice" element={<PurchaseInvoiceForm />} />
         <Route path="/purchases/invoice/view/:id" element={<PurchaseInvoiceForm />} />
-        <Route path="/purchases/purchase-book" element={<PlaceholderPage title="Purchase Book" />} />
-        <Route path="/purchases/debit-notes" element={<PlaceholderPage title="Debit Notes" />} />
+        <Route path="/purchases/purchase-book" element={<PurchaseBookPage />} />
         
         {/* Inventory Routes */}
         <Route path="/inventory" element={<InventoryOverviewPage />} />
         <Route path="/inventory/stock-status" element={<InventoryPage />} />
         <Route path="/inventory/stock-reports" element={<PlaceholderPage title="Stock Reports" />} />
-        <Route path="/inventory/stock-categories" element={<ManagementPage />} />
+        <Route path="/inventory/stock-categories" element={<StockCategoriesPage />} />
         <Route path="/inventory/stock-groups" element={<StockItemsPage />} />
         <Route path="/inventory/uom" element={<PlaceholderPage title="Unit of Measurement" />} />
 
@@ -84,9 +85,10 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/billing/cash" element={<Navigate to="/sales/create-invoice" replace />} />
         <Route path="/billing/credit" element={<Navigate to="/sales/create-invoice" replace />} />
         <Route path="/ledgers" element={<Navigate to="/sales/ledger-book" replace />} />
-        <Route path="/manage" element={<Navigate to="/sales/add-ledger" replace />} />
+        <Route path="/manage" element={<Navigate to="/manage/ledgers" replace />} />
+        <Route path="/sales/add-ledger" element={<Navigate to="/manage/ledgers" replace />} />
         <Route path="/purchases/suppliers" element={<Navigate to="/sales/ledger-book" replace />} />
-        <Route path="/purchases/add-supplier" element={<Navigate to="/sales/add-ledger" replace />} />
+        <Route path="/purchases/add-supplier" element={<Navigate to="/manage/ledgers" replace />} />
         <Route path="/purchases/supplier-statement" element={<Navigate to="/sales/ledger-statement" replace />} />
       </Routes>
     </div>

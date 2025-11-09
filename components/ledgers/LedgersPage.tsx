@@ -8,11 +8,11 @@ const LedgersPage: React.FC = () => {
 
     return (
         <div className="bg-white pt-6 px-6 rounded-xl min-h-full">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Customer & Supplier Ledgers</h1>
+            <h1 className="text-2xl font-bold text-gray-900 mb-6">Ledgers</h1>
             <div className="text-center py-16">
                 <p className="text-gray-600">Ledger functionality is under development.</p>
                 <p className="text-sm text-gray-500 mt-2">
-                    Select a customer or supplier to view their detailed transaction history,
+                    Select a ledger to view their detailed transaction history,
                     opening/closing balances, and outstanding amounts.
                 </p>
             </div>

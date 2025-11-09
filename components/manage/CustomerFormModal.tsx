@@ -140,7 +140,7 @@ const initialFormState: FormState = {
 };
 
 const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, customer, isFullScreen = false }) => {
-    const { addCustomer, stations, customerGroups } = useAppContext();
+    const { addCustomer, stations, ledgerGroups } = useAppContext();
     const [formState, setFormState] = useState<FormState>(initialFormState);
     const [isStationModalOpen, setIsStationModalOpen] = useState(false);
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -174,7 +174,7 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({ isOpen, onClose, 
     
     const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
     const stationOptions = stations.map(s => ({ value: s, label: s }));
-    const groupOptions = customerGroups.map(g => ({ value: g, label: g }));
+    const groupOptions = ledgerGroups.map(g => ({ value: g, label: g }));
     const stateOptions = INDIAN_STATES.map(s => ({ value: s, label: s }));
 
     const formContent = (

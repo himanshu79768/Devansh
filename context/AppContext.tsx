@@ -26,7 +26,7 @@ interface AppContextType {
   stockCategories: string[];
   units: string[];
   stations: string[];
-  customerGroups: string[];
+  ledgerGroups: string[];
   entityDetails: EntityDetails;
   userName: string;
   nextInvoiceNumber: string;
@@ -41,9 +41,11 @@ interface AppContextType {
   deleteInvoice: (invoiceId: string) => Promise<void>;
   deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
   addStockCategory: (category: string) => Promise<void>;
+  updateStockCategory: (oldCategory: string, newCategory: string) => Promise<void>;
+  deleteStockCategory: (category: string) => Promise<void>;
   addUnit: (unit: string) => Promise<void>;
   addStation: (station: string) => Promise<void>;
-  addCustomerGroup: (group: string) => Promise<void>;
+  addLedgerGroup: (group: string) => Promise<void>;
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
   updateEntityDetails: (details: EntityDetails) => Promise<void>;
   setUserName: (name: string) => void;
@@ -71,7 +73,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [stockCategories, setStockCategories] = useState<string[]>([]);
   const [units, setUnits] = useState<string[]>([]);
   const [stations, setStations] = useState<string[]>([]);
-  const [customerGroups, setCustomerGroups] = useState<string[]>([]);
+  const [ledgerGroups, setLedgerGroups] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
   const [nextPurchaseEntryNumber, setNextPurchaseEntryNumber] = useState('001');
@@ -123,7 +125,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             setStockCategories(settings.stockCategories || []);
             setUnits(settings.units || []);
             setStations(settings.stations || []);
-            setCustomerGroups(settings.customerGroups || []);
+            setLedgerGroups(settings.ledgerGroups || []);
         } else {
              // If no settings exist, create with default
             settingsRef.set({ 
@@ -131,7 +133,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 stockCategories: ['Plywood', 'Laminates', 'Hardware'],
                 units: ['CFT', 'CBM', 'MTR', 'PCS', 'NOS'],
                 stations: ['Mapusa', 'Panjim', 'Margao'],
-                customerGroups: ['Sundry Debtors', 'Sundry Creditors']
+                ledgerGroups: ['Sundry Debtors', 'Sundry Creditors']
             });
         }
     });
@@ -331,6 +333,46 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
        });
     }
   };
+  
+  const updateStockCategory = async (oldCategory: string, newCategory: string) => {
+      if (!newCategory || oldCategory === newCategory) return;
+
+      const categoriesRef = db.ref('settings/stockCategories');
+      await categoriesRef.transaction(currentCategories => {
+          if (currentCategories === null) return [newCategory];
+          const index = currentCategories.indexOf(oldCategory);
+          if (index > -1) {
+              currentCategories[index] = newCategory;
+          }
+          return currentCategories;
+      });
+
+      const itemsToUpdate = stockItems.filter(item => item.stockCategory === oldCategory);
+      if (itemsToUpdate.length > 0) {
+          const updates: { [key: string]: any } = {};
+          itemsToUpdate.forEach(item => {
+              updates[`/stockItems/${item.id}/stockCategory`] = newCategory;
+          });
+          await db.ref().update(updates);
+      }
+  };
+
+  const deleteStockCategory = async (category: string) => {
+      const categoriesRef = db.ref('settings/stockCategories');
+      await categoriesRef.transaction(currentCategories => {
+          if (currentCategories === null) return [];
+          return currentCategories.filter((c: string) => c !== category);
+      });
+
+      const itemsToUpdate = stockItems.filter(item => item.stockCategory === category);
+       if (itemsToUpdate.length > 0) {
+          const updates: { [key: string]: any } = {};
+          itemsToUpdate.forEach(item => {
+              updates[`/stockItems/${item.id}/stockCategory`] = ''; // Clear the category
+          });
+          await db.ref().update(updates);
+      }
+  };
 
   const addUnit = async (unit: string) => {
      if (unit && !units.includes(unit)) {
@@ -354,9 +396,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const addCustomerGroup = async (group: string) => {
-     if (group && !customerGroups.includes(group)) {
-       const ref = db.ref('settings/customerGroups');
+  const addLedgerGroup = async (group: string) => {
+     if (group && !ledgerGroups.includes(group)) {
+       const ref = db.ref('settings/ledgerGroups');
        await ref.transaction(currentGroups => {
            if (currentGroups === null) return [group];
            if (!currentGroups.includes(group)) currentGroups.push(group);
@@ -383,10 +425,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }
 
   const contextValue = {
-    stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, customerGroups,
+    stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
     entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
-    addUnit, addStation, addCustomerGroup, addCustomer, updateEntityDetails, setUserName,
+    updateStockCategory, deleteStockCategory,
+    addUnit, addStation, addLedgerGroup, addCustomer, updateEntityDetails, setUserName,
     toast, showToast, hideToast,
   };
 

@@ -103,11 +103,7 @@ export const NAV_LINKS = [
     basePath: '/sales',
     subLinks: [
       { name: 'Create Invoice', path: '/sales/create-invoice' },
-      { name: 'Invoices', path: '/sales/invoices' },
-      { name: 'Credit Notes', path: '/sales/credit-notes' },
-      { name: 'Ledger Statement', path: '/sales/ledger-statement' },
-      { name: 'Ledger Book', path: '/sales/ledger-book' },
-      { name: 'Add Ledger', path: '/sales/add-ledger' },
+      { name: 'Sales Book', path: '/sales/invoices' },
     ]
   },
   { 
@@ -117,10 +113,6 @@ export const NAV_LINKS = [
     subLinks: [
       { name: 'Add Invoice', path: '/purchases/add-invoice' },
       { name: 'Purchase Book', path: '/purchases/purchase-book' },
-      { name: 'Debit Notes', path: '/purchases/debit-notes' },
-      { name: 'Ledger Statement', path: '/sales/ledger-statement' },
-      { name: 'Ledger Book', path: '/sales/ledger-book' },
-      { name: 'Add Ledger', path: '/sales/add-ledger' },
     ]
   },
    { 
@@ -130,6 +122,9 @@ export const NAV_LINKS = [
     subLinks: [
       { name: 'Transactions', path: '/accounting/transactions' },
       { name: 'Chart of Accounts', path: '/accounting/chart-of-accounts' },
+      { name: 'Ledger Book', path: '/sales/ledger-book' },
+      { name: 'Ledger Statement', path: '/sales/ledger-statement' },
+      { name: 'Manage Ledgers', path: '/manage/ledgers' },
     ]
   },
   { 

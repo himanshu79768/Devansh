@@ -149,6 +149,7 @@ const InvoiceForm: React.FC = () => {
     const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
     const [isUnitModalOpen, setUnitModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
+    const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
 
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [invoiceNumberError, setInvoiceNumberError] = useState('');
@@ -236,6 +237,17 @@ const InvoiceForm: React.FC = () => {
             setCurrentIndex(-1);
         }
     }, [id, invoices, navigate, resetForm, showToast, populateForm, location.state]);
+
+    useEffect(() => {
+        try {
+            const storedCounts = localStorage.getItem('invoicePrintCounts');
+            if (storedCounts) {
+                setPrintCounts(JSON.parse(storedCounts));
+            }
+        } catch (e) {
+            console.error("Failed to load print counts from localStorage", e);
+        }
+    }, []);
     
     useEffect(() => {
       const handleEsc = (event: KeyboardEvent) => {
@@ -486,7 +498,19 @@ const InvoiceForm: React.FC = () => {
     };
     const handleShare = () => console.log('Share action triggered');
     const handlePrint = () => {
-       if (viewedInvoice) generateInvoicePDF(viewedInvoice);
+       if (viewedInvoice) {
+           generateInvoicePDF(viewedInvoice, entityDetails);
+           const newCounts = { ...printCounts };
+           const count = (newCounts[viewedInvoice.id] || 0) + 1;
+           newCounts[viewedInvoice.id] = count;
+           setPrintCounts(newCounts);
+           try {
+               localStorage.setItem('invoicePrintCounts', JSON.stringify(newCounts));
+               showToast(`Printed! (Count: ${count})`, 'success');
+           } catch (e) {
+               console.error("Failed to save print counts to localStorage", e);
+           }
+       }
     };
 
     const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-200 disabled:cursor-not-allowed";
@@ -503,7 +527,7 @@ const InvoiceForm: React.FC = () => {
             <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center gap-2">
                     {mode !== 'create' && (
-                        <button onClick={() => navigate('/sales/create-invoice')} className="text-gray-900 hover:text-blue-600 transition-colors">
+                        <button onClick={() => navigate(-1)} className="text-gray-900 hover:text-blue-600 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
                         </button>
                     )}
@@ -519,7 +543,7 @@ const InvoiceForm: React.FC = () => {
             <form className="space-y-8 flex-grow flex flex-col" onSubmit={handleSubmit}>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-4">
                     <div className="md:col-span-2 space-y-4">
-                         <h2 className="font-semibold text-gray-700">Buyer Details</h2>
+                         <h2 className="font-semibold text-gray-700">Ledger Details</h2>
                          <>
                             <CustomDropdown
                                 options={customers.map(c => ({ value: c.id, label: c.name }))}
@@ -668,6 +692,7 @@ const InvoiceForm: React.FC = () => {
                         <button onClick={handleModify} className="px-4 py-3.5 text-sm font-semibold text-blue-600 bg-blue-100 border border-transparent rounded-lg hover:bg-blue-200">Modify</button>
                         <button onClick={handleDelete} className="px-4 py-3.5 text-sm font-semibold text-red-600 bg-red-100 border border-transparent rounded-lg hover:bg-red-200">Delete</button>
                         <button onClick={handleShare} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Share</button>
+                        <button onClick={handlePrint} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print</button>
                         <button onClick={handleCancel} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Cancel</button>
                     </div>
                     <button onClick={handleNext} disabled={currentIndex >= invoices.length - 1} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>

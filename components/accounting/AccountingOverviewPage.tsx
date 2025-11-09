@@ -17,6 +17,10 @@ const NavLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, chil
 
 const AccountingOverviewPage: React.FC = () => {
   const accountingLinks = NAV_LINKS.find(link => link.name === 'Accounting')?.subLinks || [];
+  
+  const coreLinks = accountingLinks.filter(l => ['Transactions', 'Chart of Accounts'].includes(l.name));
+  const ledgerLinks = accountingLinks.filter(l => ['Ledger Book', 'Ledger Statement', 'Manage Ledgers'].includes(l.name));
+
 
   return (
     <div className="max-w-md min-h-full">
@@ -29,7 +33,18 @@ const AccountingOverviewPage: React.FC = () => {
             Core Accounting
           </h2>
           <div className="flex flex-col">
-            {accountingLinks.map(link => (
+            {coreLinks.map(link => (
+                <NavLink key={link.path} to={link.path}>{link.name}</NavLink>
+            ))}
+          </div>
+        </div>
+        
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold text-gray-800 mb-2">
+            Ledgers
+          </h2>
+          <div className="flex flex-col">
+            {ledgerLinks.map(link => (
                 <NavLink key={link.path} to={link.path}>{link.name}</NavLink>
             ))}
           </div>

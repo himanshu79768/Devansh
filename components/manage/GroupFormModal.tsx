@@ -7,13 +7,13 @@ interface GroupFormModalProps {
 }
 
 const GroupFormModal: React.FC<GroupFormModalProps> = ({ isOpen, onClose }) => {
-    const { addCustomerGroup } = useAppContext();
+    const { addLedgerGroup } = useAppContext();
     const [groupName, setGroupName] = useState('');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (groupName.trim()) {
-            addCustomerGroup(groupName.trim());
+            addLedgerGroup(groupName.trim());
             onClose();
             setGroupName('');
         }
