@@ -1,5 +1,5 @@
 import React, { useState, useRef, TouchEvent, CSSProperties, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import Dashboard from './components/dashboard/Dashboard';
@@ -101,6 +101,15 @@ const MainContent: React.FC = () => {
     const touchEndY = useRef(0);
     const isScrollingContent = useRef(false);
     const SWIPE_THRESHOLD = 50; // Minimum distance for a swipe
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const sessionStarted = sessionStorage.getItem('app_session_started');
+        if (!sessionStarted) {
+            sessionStorage.setItem('app_session_started', 'true');
+            navigate('/dashboard', { replace: true });
+        }
+    }, [navigate]);
 
     const handleTouchStart = (e: TouchEvent) => {
         touchStartX.current = e.targetTouches[0].clientX;

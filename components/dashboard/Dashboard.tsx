@@ -48,10 +48,7 @@ const Dashboard: React.FC = () => {
             .reduce((sum, invoice) => sum + invoice.totalAmount, 0);
     }, [invoices]);
 
-    const totalStockQuantity = useMemo(() => 
-        stockItems.reduce((sum, item) => sum + item.quantity, 0), 
-        [stockItems]
-    );
+    const totalSalesBills = useMemo(() => invoices.length, [invoices]);
 
     const totalStockGroups = useMemo(() => 
         // FIX: Property 'stockGroup' does not exist on type 'StockItem'.
@@ -90,7 +87,7 @@ const Dashboard: React.FC = () => {
             </div>
             
             <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                <InfoCard value={totalStockQuantity} label="Stock Items" bgStyle={cardBgStyle} />
+                <InfoCard value={totalSalesBills} label="Total Sales Bills" bgStyle={cardBgStyle} />
                 <InfoCard value={totalStockGroups} label="Stock Groups" bgStyle={cardBgStyle} />
                 <InfoCard value={totalLedgers} label="Total Ledgers" bgStyle={cardBgStyle} />
             </div>
