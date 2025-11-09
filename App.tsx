@@ -26,6 +26,8 @@ import StockCategoriesPage from './components/inventory/StockCategoriesPage';
 import UnitOfMeasurementPage from './components/inventory/UnitOfMeasurementPage';
 import TransactionsPage from './components/accounting/TransactionsPage';
 import LedgerStatementPage from './components/ledgers/LedgerStatementPage';
+import StockGroupRegisterPage from './components/inventory/StockGroupRegisterPage';
+import StockItemRegisterPage from './components/inventory/StockItemRegisterPage';
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
 
@@ -67,6 +69,8 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory/stock-categories" element={<StockCategoriesPage />} />
         <Route path="/inventory/stock-groups" element={<StockItemsPage />} />
         <Route path="/inventory/uom" element={<UnitOfMeasurementPage />} />
+        <Route path="/inventory/stock-group-register/:name" element={<StockGroupRegisterPage />} />
+        <Route path="/inventory/stock-item-register/:id" element={<StockItemRegisterPage />} />
 
           {/* Ledger Routes */}
         <Route path="/ledgers" element={<LedgerOverviewPage />} />

@@ -38,10 +38,8 @@ const AddIcon = () => (
 
 
 const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item, onEdit, onAddNewItem }) => {
-  const [view, setView] = useState<'main' | 'register' | 'stockStatus'>('main');
-  const [previousView, setPreviousView] = useState<'main' | 'stockStatus'>('main');
+  const [view, setView] = useState<'main' | 'stockStatus'>('main');
   const { stockItems } = useAppContext();
-  const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const navigate = useNavigate();
   
   // Context Menu State
@@ -50,15 +48,11 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
   const [selectedVariantForContext, setSelectedVariantForContext] = useState<StockItem | null>(null);
   const longPressTimer = useRef<number | null>(null);
 
-
   // Reset view when modal is closed/re-opened
   useEffect(() => {
     if (isOpen) {
         setView('main');
-        const { fromDate, toDate } = getCurrentFinancialYear();
-        setDateRange({ from: fromDate, to: toDate });
     } else {
-        // Reset all states on close to prevent stale data on re-open
         setContextMenuOpen(false);
         setSelectedVariantForContext(null);
     }
@@ -69,20 +63,25 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
     return stockItems.filter(si => si.name === item.name);
   }, [item, stockItems]);
   
-  const handleShowRegister = () => {
-    // Determine if we're showing register for the whole item group or a specific variant
-    const registerTarget = selectedVariantForContext || item;
-    const targetName = selectedVariantForContext
-        ? `${registerTarget?.name} (${registerTarget?.size})` // Specific variant from status context
-        : registerTarget?.name; // Whole item from main context
-
-    alert(`Showing register for ${targetName} from ${dateRange.from} to ${dateRange.to}`);
-    onClose(); // Close modal after action
+  const handleShowRegister = (isGroup: boolean) => {
+    if (isGroup) {
+        if (item?.name) {
+            navigate(`/inventory/stock-group-register/${encodeURIComponent(item.name)}`, {
+                state: { dateRange: getCurrentFinancialYear() }
+            });
+        }
+    } else {
+        if (selectedVariantForContext?.id) {
+            navigate(`/inventory/stock-item-register/${selectedVariantForContext.id}`, {
+                state: { dateRange: getCurrentFinancialYear() }
+            });
+        }
+    }
+    onClose();
   };
   
   const handleBackFromStatus = () => {
     onClose();
-    navigate('/inventory/stock-status');
   };
   
   const handleContextMenu = (e: React.MouseEvent, variant: StockItem) => {
@@ -93,13 +92,13 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
   };
 
   const handleTouchStart = (e: React.TouchEvent, variant: StockItem) => {
-      handleTouchMove(); // Clear any existing timer from previous taps
+      handleTouchMove();
       longPressTimer.current = window.setTimeout(() => {
           setSelectedVariantForContext(variant);
           setContextMenuPosition({ x: e.touches[0].clientX, y: e.touches[0].clientY });
           setContextMenuOpen(true);
           longPressTimer.current = null;
-      }, 500); // 500ms for long press
+      }, 500);
   };
   
   const handleTouchMove = () => {
@@ -116,10 +115,8 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
       }
   };
 
-
   if (!isOpen || !item) return null;
 
-  // Full-screen view for Stock Status
   if (view === 'stockStatus') {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col animate-fade-in-up">
@@ -184,7 +181,7 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
               onClick={(e) => e.stopPropagation()}
             >
               <ul className="py-1">
-                <li><button onClick={() => { setPreviousView('stockStatus'); setView('register'); setContextMenuOpen(false); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Register</button></li>
+                <li><button onClick={() => { handleShowRegister(false); setContextMenuOpen(false); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Register</button></li>
                 <li><button onClick={() => { if (selectedVariantForContext) { onEdit(selectedVariantForContext); } setContextMenuOpen(false); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Edit</button></li>
               </ul>
             </div>
@@ -194,23 +191,15 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
     );
   }
 
-  // Modal view for main options and register
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" onClick={onClose}>
       <div
-        className={`bg-white rounded-xl shadow-xl p-6 w-full max-w-xs animate-fade-in-up transition-[height] duration-300 ease-in-out`}
-        style={{ height: view === 'register' ? '24rem' : '10rem' }}
+        className="bg-white rounded-xl shadow-xl p-6 w-full max-w-xs animate-fade-in-up"
         onClick={e => e.stopPropagation()}
       >
-        <div className="relative overflow-hidden h-full">
-          {/* Main View */}
-          <div className={`absolute inset-0 transition-all duration-300 ease-in-out flex flex-col justify-center space-y-3 ${view === 'main' ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0 pointer-events-none'}`}>
+        <div className="flex flex-col justify-center space-y-3">
              <button
-                onClick={() => {
-                  setSelectedVariantForContext(null); // Ensure we are targeting the whole item
-                  setPreviousView('main');
-                  setView('register');
-                }}
+                onClick={() => handleShowRegister(true)}
                 className="w-full px-4 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors"
               >
                 Register
@@ -222,37 +211,6 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
                 Stock Items
               </button>
           </div>
-          
-          {/* Register View */}
-          <div className={`absolute inset-0 transition-all duration-300 ease-in-out ${view === 'register' ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'}`}>
-            <div className="space-y-4 text-left h-full flex flex-col">
-                <div className="flex items-center justify-between">
-                    <button onClick={() => setView(previousView)} className="p-1 text-gray-500 hover:text-gray-800">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </button>
-                    <h3 className="font-bold text-lg text-gray-800">
-                      {selectedVariantForContext ? 'Stock Item Register' : 'Stock Group Register'}
-                    </h3>
-                    <div className="w-6"></div> {/* Spacer */}
-                </div>
-                <div className="flex-grow space-y-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">From Period</label>
-                    <input type="date" value={dateRange.from} onChange={(e) => setDateRange(prev => ({ ...prev, from: e.target.value }))} className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">To Period</label>
-                    <input type="date" value={dateRange.to} onChange={(e) => setDateRange(prev => ({ ...prev, to: e.target.value }))} className="w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                  </div>
-                </div>
-              <button onClick={handleShowRegister} className="w-full px-4 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
-                Show
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
