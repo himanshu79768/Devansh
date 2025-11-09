@@ -97,12 +97,16 @@ const MainContent: React.FC = () => {
     const [isHelpModalOpen, setHelpModalOpen] = useState(false);
     const touchStartX = useRef(0);
     const touchEndX = useRef(0);
+    const touchStartY = useRef(0);
+    const touchEndY = useRef(0);
     const isScrollingContent = useRef(false);
     const SWIPE_THRESHOLD = 50; // Minimum distance for a swipe
 
     const handleTouchStart = (e: TouchEvent) => {
         touchStartX.current = e.targetTouches[0].clientX;
         touchEndX.current = e.targetTouches[0].clientX; // Reset on new touch
+        touchStartY.current = e.targetTouches[0].clientY;
+        touchEndY.current = e.targetTouches[0].clientY;
 
         // Check if touch starts inside a horizontally scrollable element
         let target = e.target as HTMLElement | null;
@@ -118,6 +122,7 @@ const MainContent: React.FC = () => {
 
     const handleTouchMove = (e: TouchEvent) => {
         touchEndX.current = e.targetTouches[0].clientX;
+        touchEndY.current = e.targetTouches[0].clientY;
     };
 
     const handleTouchEnd = () => {
@@ -127,16 +132,20 @@ const MainContent: React.FC = () => {
             return;
         }
         
-        const swipeDistance = touchEndX.current - touchStartX.current;
+        const swipeDistanceX = touchEndX.current - touchStartX.current;
+        const swipeDistanceY = touchEndY.current - touchStartY.current;
         
-        // Swipe right to open
-        if (swipeDistance > SWIPE_THRESHOLD && !isSidebarOpen) {
-            setSidebarOpen(true);
-        }
-
-        // Swipe left to close
-        if (swipeDistance < -SWIPE_THRESHOLD && isSidebarOpen) {
-            setSidebarOpen(false);
+        // Only trigger sidebar if the swipe is more horizontal than vertical
+        if (Math.abs(swipeDistanceX) > Math.abs(swipeDistanceY)) {
+            // Swipe right to open
+            if (swipeDistanceX > SWIPE_THRESHOLD && !isSidebarOpen) {
+                setSidebarOpen(true);
+            }
+    
+            // Swipe left to close
+            if (swipeDistanceX < -SWIPE_THRESHOLD && isSidebarOpen) {
+                setSidebarOpen(false);
+            }
         }
         
         isScrollingContent.current = false; // Always reset

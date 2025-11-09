@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
-import { AppSettings, PrintSettings } from '../../types';
+import { AppSettings } from '../../types';
 import EntityEditModal from '../setup/EntityEditModal';
 import HelpModal from '../shared/HelpModal';
 
@@ -51,18 +51,6 @@ const SegmentedControl = <T extends string>({ options, value, onChange }: { opti
     );
 };
 
-const Checkbox: React.FC<{ label: string, checked: boolean, onChange: (checked: boolean) => void }> = ({ label, checked, onChange }) => (
-    <label className="flex items-center space-x-3 cursor-pointer">
-        <div className="relative">
-            <input type="checkbox" className="sr-only" checked={checked} onChange={e => onChange(e.target.checked)} />
-            <div className={`block w-10 h-6 rounded-full transition ${checked ? 'bg-blue-600' : 'bg-gray-300'}`}></div>
-            <div className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform ${checked ? 'translate-x-4' : ''}`}></div>
-        </div>
-        <span className="text-sm font-medium text-gray-800">{label}</span>
-    </label>
-);
-
-
 const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
     const { entityDetails, userName, setUserName, showToast, appSettings, updateAppSettings } = useAppContext();
@@ -73,10 +61,6 @@ const SettingsPage: React.FC = () => {
     
     const handleSettingsChange = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
         updateAppSettings({ [key]: value });
-    };
-
-    const handlePrintSettingsChange = <K extends keyof PrintSettings>(key: K, value: PrintSettings[K]) => {
-        updateAppSettings({ print: { ...appSettings.print, [key]: value } });
     };
 
     const handleSaveUserName = () => {
@@ -142,50 +126,6 @@ const SettingsPage: React.FC = () => {
                                         </button>
                                     </div>
                                     <p className="text-xs text-gray-500 mt-1">This name is displayed in the header.</p>
-                                </div>
-                            </div>
-                        </SettingsCard>
-
-                        <SettingsCard title="Print Settings" description="Customize the format and content of printed invoices.">
-                            <div className="space-y-6">
-                                <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-2">Invoice Format</label>
-                                    <SegmentedControl
-                                        options={[{id: 'format1', label: 'Format 1'}, {id: 'format2', label: 'Format 2'}, {id: 'format3', label: 'Format 3'}]}
-                                        value={appSettings.print.format}
-                                        onChange={(value) => handlePrintSettingsChange('format', value)}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-3">Include in Bill</label>
-                                    <div className="space-y-3">
-                                        <Checkbox label="HSN Summary Box" checked={appSettings.print.includeHsnSummary} onChange={checked => handlePrintSettingsChange('includeHsnSummary', checked)} />
-                                        <Checkbox label="Total Quantity" checked={appSettings.print.includeTotalQuantity} onChange={checked => handlePrintSettingsChange('includeTotalQuantity', checked)} />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label htmlFor="paperSize" className="block text-sm font-semibold text-gray-700 mb-2">Print Paper Size</label>
-                                    <select 
-                                        id="paperSize"
-                                        value={appSettings.print.paperSize}
-                                        onChange={e => handlePrintSettingsChange('paperSize', e.target.value as 'a4' | 'letter')}
-                                        className="w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    >
-                                        <option value="a4">A4</option>
-                                        <option value="letter">Letter</option>
-                                    </select>
-                                </div>
-                                 <div>
-                                    <label htmlFor="customFormat" className="block text-sm font-semibold text-gray-700 mb-2">Custom Invoice Format (Advanced)</label>
-                                     <textarea 
-                                        id="customFormat"
-                                        rows={4}
-                                        value={appSettings.print.customFormatCode}
-                                        onChange={e => handlePrintSettingsChange('customFormatCode', e.target.value)}
-                                        placeholder="Paste custom template code here. This is an advanced feature."
-                                        className="w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs"
-                                    ></textarea>
-                                     <p className="text-xs text-gray-500 mt-1">Contact developer for custom template implementation.</p>
                                 </div>
                             </div>
                         </SettingsCard>

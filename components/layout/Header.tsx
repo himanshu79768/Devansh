@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
-  const { userName } = useAppContext();
+  const { userName, logout } = useAppContext();
   const [isProfileOpen, setProfileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const profileRef = useRef<HTMLDivElement>(null);
@@ -88,8 +88,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
                   <p className="text-sm text-gray-500">Administrator</p>
                 </div>
                 <div className="py-2">
-                  <a href="#" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Profile Settings</a>
-                  <a href="#" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Log Out</a>
+                  <button onClick={() => { logout(); setProfileOpen(false); }} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Log Out</button>
                 </div>
               </div>
           </div>

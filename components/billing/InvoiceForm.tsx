@@ -509,7 +509,8 @@ const InvoiceForm: React.FC = () => {
     const handleShare = () => console.log('Share action triggered');
     const handlePrint = () => {
        if (viewedInvoice) {
-           generateInvoicePDF(viewedInvoice, entityDetails, appSettings.print);
+           const customer = customers.find(c => c.id === viewedInvoice.customerId);
+           generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print);
            const newCounts = { ...printCounts };
            const count = (newCounts[viewedInvoice.id] || 0) + 1;
            newCounts[viewedInvoice.id] = count;

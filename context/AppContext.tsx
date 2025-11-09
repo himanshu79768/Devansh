@@ -61,6 +61,7 @@ interface AppContextType {
   updateEntityDetails: (details: EntityDetails) => Promise<void>;
   updateAppSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   setUserName: (name: string) => void;
+  logout: () => void;
   toast: ToastState;
   showToast: (message: string, type?: 'success' | 'error') => void;
   hideToast: () => void;
@@ -582,13 +583,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setUserNameState(name);
   }
 
+  const logout = () => {
+    try {
+      localStorage.removeItem('setupStep');
+      localStorage.removeItem('userName');
+      window.location.hash = '/';
+      window.location.reload();
+    } catch (error) {
+       console.error("Could not clear localStorage for logout:", error);
+    }
+  }
+
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
     entityDetails, userName, appSettings, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
-    updateEntityDetails, updateAppSettings, setUserName,
+    updateEntityDetails, updateAppSettings, setUserName, logout,
     toast, showToast, hideToast,
   };
 
