@@ -131,15 +131,16 @@ type FormPurchaseItem = Omit<PurchaseInvoiceItem, 'quantity' | 'purchasePrice' |
   rateA: number | '';
   mrp?: number | '';
   discount: FormDiscount;
+  hsnCode: string;
 };
 
-const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', rateA: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }];
+const initialItemsState: FormPurchaseItem[] = [{ stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', rateA: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' }, hsnCode: '' }];
 
 const PurchaseInvoiceForm: React.FC = () => {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
-    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, updateStockItem } = useAppContext();
+    const { customers, stockItems, addPurchaseInvoice, purchaseInvoices, showToast, deletePurchaseInvoice, entityDetails, units, addStockItem, nextPurchaseEntryNumber, isPurchaseEntryNumberTaken, updateStockItem } = useAppContext();
     const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
     const [viewedInvoice, setViewedInvoice] = useState<PurchaseInvoice | null>(null);
     const [currentIndex, setCurrentIndex] = useState(-1);
@@ -153,6 +154,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     
     const [customerId, setCustomerId] = useState('');
     const [entryNumber, setEntryNumber] = useState('');
+    const [entryNumberError, setEntryNumberError] = useState('');
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [billDate, setBillDate] = useState(new Date().toISOString().split('T')[0]);
     const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
@@ -168,6 +170,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const resetForm = useCallback(() => {
         setCustomerId('');
         setEntryNumber(nextPurchaseEntryNumber);
+        setEntryNumberError('');
         setInvoiceNumber('');
         setBillDate(new Date().toISOString().split('T')[0]);
         setEntryDate(new Date().toISOString().split('T')[0]);
@@ -178,17 +181,22 @@ const PurchaseInvoiceForm: React.FC = () => {
         setViewedInvoice(invoice);
         setCustomerId(invoice.customerId);
         setEntryNumber(invoice.entryNumber);
+        setEntryNumberError('');
         setInvoiceNumber(invoice.invoiceNumber);
         setBillDate(invoice.billDate || invoice.date);
         setEntryDate(invoice.date);
-        setItems(invoice.items.map(item => ({
-            ...item,
-            quantity: item.quantity,
-            purchasePrice: item.purchasePrice,
-            rateA: stockItems.find(si => si.id === item.stockItemId)?.rateA || '',
-            mrp: item.mrp,
-            discount: {...item.discount, value: item.discount.value }
-        })));
+        setItems(invoice.items.map(item => {
+            const stockItem = stockItems.find(si => si.id === item.stockItemId);
+            return {
+                ...item,
+                quantity: item.quantity,
+                purchasePrice: item.purchasePrice,
+                rateA: stockItem?.rateA || '',
+                mrp: item.mrp,
+                discount: {...item.discount, value: item.discount.value },
+                hsnCode: stockItem?.hsnCode || ''
+            };
+        }));
     }, [stockItems]);
 
     useEffect(() => {
@@ -289,6 +297,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             currentItem.purchasePrice = '';
             currentItem.rateA = '';
             currentItem.gstPercentage = 18;
+            currentItem.hsnCode = '';
         }
         
         newItems[index] = currentItem;
@@ -310,6 +319,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                     purchasePrice: matchedItem.purchaseRate || currentItem.purchasePrice, // Keep entered price if exists
                     rateA: matchedItem.rateA || '',
                     gstPercentage: matchedItem.gstPercentage || 18,
+                    hsnCode: matchedItem.hsnCode || ''
                 };
             } else {
                 // New variant, try to fill from a representative item
@@ -319,6 +329,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                     stockItemId: '', // Explicitly clear stockItemId for new variants
                     unit: representativeItem?.unit || currentItem.unit,
                     gstPercentage: representativeItem?.gstPercentage || currentItem.gstPercentage,
+                    hsnCode: representativeItem?.hsnCode || ''
                 };
             }
         } else if (field === 'description') {
@@ -329,11 +340,22 @@ const PurchaseInvoiceForm: React.FC = () => {
                     ...currentItem,
                     unit: representativeItem.unit,
                     gstPercentage: representativeItem.gstPercentage,
+                    hsnCode: representativeItem.hsnCode
                 };
             }
         }
     
         setItems(newItems);
+    };
+
+    const handleEntryNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const newEntryNo = e.target.value;
+        setEntryNumber(newEntryNo);
+        if (isPurchaseEntryNumberTaken(newEntryNo)) {
+            setEntryNumberError('This entry number is already in use.');
+        } else {
+            setEntryNumberError('');
+        }
     };
     
     const handleNameChange = (index: number, name: string) => {
@@ -354,9 +376,40 @@ const PurchaseInvoiceForm: React.FC = () => {
         item.rateA = selectedStockItem.rateA || '';
         item.gstPercentage = selectedStockItem.gstPercentage ?? 18;
         item.mrp = selectedStockItem.mrp || '';
-        item.quantity = 1; 
+        item.hsnCode = selectedStockItem.hsnCode || '';
+        item.quantity = ''; 
         item.discount = { value: '', type: 'percentage' };
         
+        setItems(newItems);
+        setItemSheetOpen(false);
+        setCurrentItemIndex(null);
+    };
+
+    const handleCreateNewVariant = (groupName: string) => {
+        if (currentItemIndex === null) return;
+
+        const representativeItem = stockItems.find(si => si.name === groupName);
+        if (!representativeItem) {
+            showToast(`Could not find base info for group "${groupName}"`, 'error');
+            return;
+        }
+
+        const newItems = [...items];
+        
+        newItems[currentItemIndex] = {
+            stockItemId: '', // New item, so no ID
+            description: representativeItem.name,
+            unit: representativeItem.unit,
+            gstPercentage: representativeItem.gstPercentage,
+            hsnCode: representativeItem.hsnCode,
+            size: '', // User to fill
+            mrp: '', // User to fill
+            purchasePrice: '', // User to fill
+            rateA: '', // User to fill
+            quantity: '', // User to fill
+            discount: { value: '', type: 'percentage' },
+        };
+
         setItems(newItems);
         setItemSheetOpen(false);
         setCurrentItemIndex(null);
@@ -374,7 +427,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     };
 
     const addItem = () => {
-        setItems([...items, { stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', rateA: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' } }]);
+        setItems([...items, { stockItemId: '', description: '', size: '', unit: '', quantity: '', purchasePrice: '', rateA: '', gstPercentage: 18, mrp: '', discount: { value: '', type: 'percentage' }, hsnCode: '' }]);
     };
     
     const removeItem = (index: number) => {
@@ -383,6 +436,26 @@ const PurchaseInvoiceForm: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (entryNumberError) {
+            showToast('Entry number is already taken.', 'error');
+            return;
+        }
+
+        if (!customerId) {
+            showToast('Please select a supplier ledger.', 'error');
+            return;
+        }
+
+        if (!selectedLedger) {
+            showToast('Selected ledger could not be found.', 'error');
+            return;
+        }
+        
+        if (!selectedLedger.state) {
+            showToast('Failed to save purchase invoice since ledger state isnt selected.', 'error');
+            return;
+        }
         
         if (totals.totalAmount <= 0) {
             showToast('Cannot save a purchase with zero or negative total amount.', 'error');
@@ -417,7 +490,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                         gstPercentage: item.gstPercentage,
                         quantity: 0,
                         stockCategory: representativeItem?.stockCategory || '',
-                        hsnCode: representativeItem?.hsnCode || '',
+                        hsnCode: item.hsnCode || representativeItem?.hsnCode || '',
                         volumeDiscount: 0,
                         purchaseDiscount: 0,
                     };
@@ -487,7 +560,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             navigate(`/purchases/invoice/view/${savedPurchase.id}`, { state: { invoice: savedPurchase } });
         } catch (error) {
             console.error("Failed to save purchase invoice:", error);
-            showToast(`Error saving purchase: ${(error as Error).message}`, 'error');
+            showToast('Failed to save purchase. An unexpected error occurred.', 'error');
         }
     };
     
@@ -589,7 +662,17 @@ const PurchaseInvoiceForm: React.FC = () => {
                     </div>
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Entry No.</label>
-                        <input type="text" value={entryNumber} readOnly className={`${inputStyle} bg-gray-200 cursor-not-allowed`} />
+                        <div>
+                           <input
+                             type="text"
+                             value={entryNumber}
+                             onChange={handleEntryNumberChange}
+                             required
+                             className={`${inputStyle} ${entryNumberError ? 'border-red-500 ring-red-500' : ''}`}
+                             disabled={isViewOnly}
+                           />
+                           {entryNumberError && <p className="text-sm text-red-600 mt-1">{entryNumberError}</p>}
+                         </div>
                     </div>
                     <div>
                         <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Supplier Inv No.</label>
@@ -608,9 +691,10 @@ const PurchaseInvoiceForm: React.FC = () => {
                 <div className="space-y-4">
                     <h2 className="text-lg font-semibold text-gray-800">Items</h2>
                     {/* DESKTOP HEADERS */}
-                     <div className="hidden md:grid grid-cols-[2.5fr_1.5fr_1.5fr_1fr_1fr_1.2fr_1.2fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
+                     <div className="hidden md:grid grid-cols-[2.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.2fr_1.2fr_1fr_1fr_1.5fr_auto] gap-x-2 text-xs font-semibold text-gray-500 px-2">
                         <div>Stock Group</div>
                         <div className="text-center">Size</div>
+                        <div className="text-center">HSN</div>
                         <div className="text-center">MRP</div>
                         <div className="text-center">Qty</div>
                         <div className="text-center">Unit</div>
@@ -638,8 +722,22 @@ const PurchaseInvoiceForm: React.FC = () => {
                                     <div>
                                         <label className="text-sm font-medium text-gray-700 block mb-1">Stock Group</label>
                                          <button type="button" onClick={() => { setCurrentItemIndex(index); setItemSheetOpen(true); }} className={`${inputStyle} text-left`} disabled={isViewOnly}>
-                                            {item.description ? `${item.description} ${item.size ? `(${item.size})` : ''}` : "Select Stock Group"}
+                                            {item.description ? item.description : "Select Stock Group"}
                                         </button>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">Size</label>
+                                            <input type="text" value={item.size} onChange={e => handleItemFieldChange(index, 'size', e.target.value)} placeholder="Size" className={inputStyle} disabled={isViewOnly || !item.description} />
+                                        </div>
+                                        <div>
+                                            <label className="text-sm font-medium text-gray-700 block mb-1">MRP</label>
+                                            <input type="number" value={item.mrp || ''} onChange={e => handleItemFieldChange(index, 'mrp', e.target.value)} placeholder="MRP" className={`${inputStyle} text-right`} disabled={isViewOnly || !item.description} onFocus={onFocusSelect} />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="text-sm font-medium text-gray-700 block mb-1">HSN Code</label>
+                                        <input type="text" value={item.hsnCode} onChange={e => handleItemFieldChange(index, 'hsnCode', e.target.value)} placeholder="HSN" className={inputStyle} disabled={isViewOnly} />
                                     </div>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div><label className="text-sm font-medium text-gray-700 block mb-1">Qty</label><input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} className={`${inputStyle} text-right`} disabled={isViewOnly} /></div>
@@ -664,7 +762,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                                 </div>
                                 
                                 {/* DESKTOP VIEW */}
-                                <div className="hidden md:grid grid-cols-[2.5fr_1.5fr_1.5fr_1fr_1fr_1.2fr_1.2fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
+                                <div className="hidden md:grid grid-cols-[2.5fr_1.5fr_1fr_1.5fr_1fr_1fr_1.2fr_1.2fr_1fr_1fr_1.5fr_auto] gap-x-2 items-center py-1 border-b">
                                     <CustomDropdown 
                                         options={uniqueItemNames} 
                                         value={item.description} 
@@ -677,6 +775,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                                         }}
                                     />
                                     <input type="text" value={item.size} onChange={e => handleItemFieldChange(index, 'size', e.target.value)} placeholder="Size" className={inputStyle} disabled={isViewOnly || !item.description} />
+                                    <input type="text" value={item.hsnCode} onChange={e => handleItemFieldChange(index, 'hsnCode', e.target.value)} placeholder="HSN" className={inputStyle} disabled={isViewOnly} />
                                     <input type="number" value={item.mrp || ''} onChange={e => handleItemFieldChange(index, 'mrp', e.target.value)} placeholder="MRP" className={`${inputStyle} text-right`} disabled={isViewOnly || !item.description} onFocus={onFocusSelect} />
                                     <input type="number" value={item.quantity} onFocus={onFocusSelect} onChange={e => handleItemFieldChange(index, 'quantity', e.target.value)} placeholder="Qty" className={`${inputStyle} text-right`} disabled={isViewOnly} />
                                     <CustomDropdown options={units.map(u => ({ value: u, label: u }))} value={item.unit} onChange={val => handleItemFieldChange(index, 'unit', val)} placeholder="Unit" disabled={isViewOnly} onAddNew={() => setUnitModalOpen(true)} addNewLabel="New Unit" />
@@ -768,6 +867,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                     setCurrentItemIndexForCreation(currentItemIndex);
                     setStockGroupModalOpen(true);
                 }}
+                onCreateNewVariant={handleCreateNewVariant}
             />
             <StockGroupFormModal
                 isOpen={isStockGroupModalOpen}

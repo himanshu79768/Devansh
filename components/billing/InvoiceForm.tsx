@@ -695,7 +695,7 @@ const InvoiceForm: React.FC = () => {
                 isOpen={isItemSheetOpen} 
                 onClose={() => setItemSheetOpen(false)} 
                 onSelectItem={handleItemSelect}
-                onAddNew={() => { setItemSheetOpen(false); setInventoryModalOpen(true); }}
+                showPurchaseRate={false}
             />
             <InventoryFormModal 
                 isOpen={isInventoryModalOpen}

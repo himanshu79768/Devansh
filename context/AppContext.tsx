@@ -32,6 +32,7 @@ interface AppContextType {
   nextInvoiceNumber: string;
   nextPurchaseEntryNumber: string;
   isInvoiceNumberTaken: (invNo: string) => boolean;
+  isPurchaseEntryNumberTaken: (entryNo: string) => boolean;
   addStockItem: (item: Omit<StockItem, 'id'>) => Promise<string>;
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItemsByName: (name: string) => Promise<void>;
@@ -73,7 +74,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [customerGroups, setCustomerGroups] = useState<string[]>([]);
   const [entityDetails, setEntityDetails] = useState<EntityDetails>(defaultEntityDetails);
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
-  const [nextPurchaseEntryNumber, setNextPurchaseEntryNumber] = useState('P001');
+  const [nextPurchaseEntryNumber, setNextPurchaseEntryNumber] = useState('001');
   const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
   
   const [userName, setUserNameState] = useState<string>(() => {
@@ -167,20 +168,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   
   // Effect for PURCHASE entry number
   useEffect(() => {
-    if (purchaseInvoices.length > 0) {
-        const entryNumbers = purchaseInvoices
-            .map(pInv => pInv.entryNumber)
-            .filter(entryNo => entryNo && /^[P]\d+$/.test(entryNo));
+    const allEntryNumbers = purchaseInvoices.map(inv => inv.entryNumber).filter(Boolean);
 
-        let nextNum = 1;
-        if (entryNumbers.length > 0) {
-            const maxNum = Math.max(...entryNumbers.map(e => parseInt(e.substring(1), 10)));
-            nextNum = maxNum + 1;
-        }
-        setNextPurchaseEntryNumber('P' + String(nextNum).padStart(3, '0'));
-    } else {
-        setNextPurchaseEntryNumber('P001');
+    const numericParts = allEntryNumbers
+        .map(entryNo => {
+            // Extracts numbers from strings like 'P001', 'INV123', or just '123'
+            const numStr = entryNo.replace(/[^0-9]/g, '');
+            if (numStr === '') return NaN;
+            return parseInt(numStr, 10);
+        })
+        .filter(num => !isNaN(num));
+    
+    let nextNum = 1;
+    if (numericParts.length > 0) {
+        const maxNum = Math.max(...numericParts);
+        nextNum = maxNum + 1;
     }
+
+    const nextEntryNumberStr = String(nextNum).padStart(3, '0');
+    setNextPurchaseEntryNumber(nextEntryNumberStr);
   }, [purchaseInvoices]);
 
   const isInvoiceNumberTaken = (invNo: string): boolean => {
@@ -189,6 +195,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     return allInvoiceNumbers.some(existingInvNo => 
         existingInvNo && existingInvNo.toLowerCase() === invNo.toLowerCase()
+    );
+  };
+
+  const isPurchaseEntryNumberTaken = (entryNo: string): boolean => {
+    if (!entryNo) return false;
+    const allEntryNumbers = purchaseInvoices.map(inv => inv.entryNumber).filter(Boolean);
+
+    return allEntryNumbers.some(existingEntryNo => 
+        existingEntryNo && existingEntryNo.toLowerCase() === entryNo.toLowerCase()
     );
   };
 
@@ -369,7 +384,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, customerGroups,
-    entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
+    entityDetails, userName, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     addUnit, addStation, addCustomerGroup, addCustomer, updateEntityDetails, setUserName,
     toast, showToast, hideToast,
