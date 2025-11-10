@@ -25,12 +25,7 @@ const UploadIcon: React.FC<{ className?: string }> = ({ className }) => (
 );
 
 // --- CSV Import Modal Component ---
-interface CsvImportModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-}
-
-const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
+const CsvImportModal: React.FC<{ isOpen: boolean; onClose: () => void; }> = ({ isOpen, onClose }) => {
     const { addMultipleStockItems, showToast } = useAppContext();
     const [csvFile, setCsvFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
@@ -52,11 +47,18 @@ const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
         setTimeout(() => {
             onClose();
             setIsAnimatingOut(false);
-            // Fully reset state after the modal is gone
             setTimeout(resetState, 100);
-        }, 200); // Corresponds to animation duration
+        }, 300); // Corresponds to animation duration
     }, [onClose, resetState]);
     
+    const handleBack = () => {
+        if (view === 'preview') {
+            setView('upload');
+        } else {
+            handleClose();
+        }
+    };
+
     useEffect(() => {
         if (isOpen) {
             setIsAnimatingOut(false);
@@ -199,133 +201,136 @@ const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
 
     if (!isOpen && !isAnimatingOut) return null;
 
-    const modalAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100' : 'opacity-0';
-    const panelAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100 scale-100' : 'opacity-0 scale-95';
+    const animationClass = (isOpen && !isAnimatingOut) ? 'translate-y-0' : 'translate-y-full';
 
-    const renderUploadView = () => {
-        const FileIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-        );
-        const DownloadIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-10l-4 4m0 0l-4-4m4 4V3" />
-            </svg>
-        );
-
-        return (
-            <>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Import Stock Items from CSV</h2>
-                <div className="flex-grow overflow-y-auto pr-4 space-y-6">
-                    <div>
-                        <label htmlFor="csv-upload" className="w-full">
-                            <div
-                                onDragOver={handleDragOver}
-                                onDragLeave={handleDragLeave}
-                                onDrop={handleDrop}
-                                className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
-                            >
-                                <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
-                                <p className="font-semibold text-gray-700">
-                                    {csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}
-                                </p>
-                                <p className="text-sm text-gray-500">or click to browse</p>
-                            </div>
-                        </label>
-                        <input type="file" id="csv-upload" accept=".csv" className="hidden" onChange={handleFileChange} />
-                    </div>
-                    <div>
-                        <div className="bg-gray-100 p-3 rounded-lg flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-3">
-                                <FileIcon />
-                                <span className="font-semibold text-gray-800 text-sm">stock_import_template.csv</span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleDownloadTemplate}
-                                className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 bg-white border border-gray-300 text-gray-800 font-semibold rounded-md hover:bg-gray-200 transition-colors text-xs"
-                            >
-                                <DownloadIcon />
-                                <span className="hidden sm:inline">Download</span>
-                            </button>
-                        </div>
-                        <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
-                        <ol className="list-decimal list-inside space-y-4 text-sm text-gray-700">
-                            <li><span className="font-semibold">Download:</span> Click the button above to get the template file.</li>
-                            <li><span className="font-semibold">Headers:</span> Open the file. It has pre-filled headers. <strong className="font-semibold text-red-600">Do not change them.</strong></li>
-                            <li><span className="font-semibold">Fill Data:</span> Add your stock item details under the correct columns. Each row is a new item variant.</li>
-                            <li><span className="font-semibold">Upload:</span> Save the file as a CSV and upload it using the drag & drop area.</li>
-                        </ol>
-                        <div className="mt-4">
-                            <p className="text-xs text-gray-500 font-semibold mb-1">Required Header Format:</p>
-                            <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
-                                name,stockCategory,unit,size,mrp,rateA,rateB,rateC,hsnCode,gstPercentage,quantity,purchaseRate
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div className="flex-shrink-0 flex justify-end gap-4 pt-6 border-t mt-4">
-                    <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
-                    <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
-                        {isLoading ? 'Parsing...' : 'Preview & Import'}
-                    </button>
-                </div>
-            </>
-        )
-    };
-
-    const renderPreviewView = () => (
-        <>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Confirm Import ({parsedData.length} Items)</h2>
-            <p className="text-sm text-gray-600 mb-4">Please review the parsed data below before inserting it into your inventory.</p>
-            <div className="flex-grow overflow-y-auto my-4 border rounded-lg bg-gray-50">
-                <table className="min-w-full text-sm">
-                    <thead className="bg-gray-100 sticky top-0">
-                        <tr>
-                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Name</th>
-                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Size</th>
-                            <th className="py-2 px-3 text-right font-semibold text-gray-600">Qty</th>
-                            <th className="py-2 px-3 text-right font-semibold text-gray-600">MRP</th>
-                            <th className="py-2 px-3 text-right font-semibold text-gray-600">Rate A</th>
-                            <th className="py-2 px-3 text-right font-semibold text-gray-600">GST%</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 bg-white">
-                        {parsedData.map((item, index) => (
-                            <tr key={index}>
-                                <td className="py-2 px-3 font-medium text-gray-800">{item.name}</td>
-                                <td className="py-2 px-3 text-gray-600">{item.size}</td>
-                                <td className="py-2 px-3 text-right text-gray-800">{item.quantity}</td>
-                                <td className="py-2 px-3 text-right text-gray-800">{item.mrp.toFixed(2)}</td>
-                                <td className="py-2 px-3 text-right text-gray-800">{item.rateA.toFixed(2)}</td>
-                                <td className="py-2 px-3 text-right text-gray-800">{item.gstPercentage}%</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <div className="flex-shrink-0 flex justify-between items-center gap-4 pt-6 border-t mt-4">
-                <button onClick={() => setView('upload')} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Back</button>
-                <button onClick={handleConfirmAndInsert} disabled={isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
-                    {isLoading ? 'Inserting...' : `Insert ${parsedData.length} Items`}
-                </button>
-            </div>
-        </>
+    const FileIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+    );
+    const DownloadIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-10l-4 4m0 0l-4-4m4 4V3" />
+        </svg>
     );
 
     return (
-        <div className={`fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 bg-black/20 backdrop-blur-xs transition-opacity duration-200 ${modalAnimationClass}`} onClick={handleClose}>
-            <div className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-4xl max-h-[90vh] flex flex-col transition-all duration-200 ${panelAnimationClass}`} onClick={e => e.stopPropagation()}>
-                {view === 'upload' ? renderUploadView() : renderPreviewView()}
-            </div>
+        <div className={`fixed inset-0 z-50 bg-white flex flex-col transition-transform duration-300 ease-in-out ${animationClass}`}>
+             <header className="flex-shrink-0 flex items-center justify-between p-4 bg-white border-b">
+                <button type="button" onClick={handleBack} className="p-2 text-gray-600 hover:text-gray-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <h2 className="text-xl font-bold text-gray-900">
+                    {view === 'upload' ? 'Import Stock Items' : `Confirm Import (${parsedData.length} Items)`}
+                </h2>
+                <div className="w-10"></div>
+            </header>
+            
+            {view === 'upload' ? (
+                <>
+                    <div className="flex-grow overflow-y-auto p-6 space-y-6">
+                        <div>
+                            <label htmlFor="csv-upload" className="w-full">
+                                <div
+                                    onDragOver={handleDragOver}
+                                    onDragLeave={handleDragLeave}
+                                    onDrop={handleDrop}
+                                    className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
+                                >
+                                    <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
+                                    <p className="font-semibold text-gray-700">
+                                        {csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}
+                                    </p>
+                                    <p className="text-sm text-gray-500">or click to browse</p>
+                                </div>
+                            </label>
+                            <input type="file" id="csv-upload" accept=".csv" className="hidden" onChange={handleFileChange} />
+                        </div>
+                        <div>
+                            <div className="bg-gray-100 p-3 rounded-lg flex items-center justify-between mb-4">
+                                <div className="flex items-center gap-3">
+                                    <FileIcon />
+                                    <span className="font-semibold text-gray-800 text-sm">stock_import_template.csv</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadTemplate}
+                                    className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 bg-white border border-gray-300 text-gray-800 font-semibold rounded-md hover:bg-gray-200 transition-colors text-xs"
+                                >
+                                    <DownloadIcon />
+                                    <span className="hidden sm:inline">Download</span>
+                                </button>
+                            </div>
+                            <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
+                            <ol className="list-decimal list-inside space-y-4 text-sm text-gray-700">
+                                <li><span className="font-semibold">Download:</span> Click the button above to get the template file.</li>
+                                <li><span className="font-semibold">Headers:</span> Open the file. It has pre-filled headers. <strong className="font-semibold text-red-600">Do not change them.</strong></li>
+                                <li><span className="font-semibold">Fill Data:</span> Add your stock item details under the correct columns. Each row is a new item variant.</li>
+                                <li><span className="font-semibold">Upload:</span> Save the file as a CSV and upload it using the drag & drop area.</li>
+                            </ol>
+                            <div className="mt-4">
+                                <p className="text-xs text-gray-500 font-semibold mb-1">Required Header Format:</p>
+                                <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
+                                    name,stockCategory,unit,size,mrp,rateA,rateB,rateC,hsnCode,gstPercentage,quantity,purchaseRate
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex-shrink-0 flex justify-end gap-4 p-4 border-t bg-white">
+                        <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                        <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
+                            {isLoading ? 'Parsing...' : 'Preview & Import'}
+                        </button>
+                    </div>
+                </>
+            ) : (
+                 <>
+                    <div className="flex-grow overflow-y-auto p-6">
+                        <p className="text-sm text-gray-600 mb-4">Please review the parsed data below before inserting it into your inventory.</p>
+                        <div className="overflow-y-auto border rounded-lg bg-gray-50">
+                            <table className="min-w-full text-sm">
+                                <thead className="bg-gray-100 sticky top-0">
+                                    <tr>
+                                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Name</th>
+                                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Size</th>
+                                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Qty</th>
+                                        <th className="py-2 px-3 text-right font-semibold text-gray-600">MRP</th>
+                                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Rate A</th>
+                                        <th className="py-2 px-3 text-right font-semibold text-gray-600">GST%</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 bg-white">
+                                    {parsedData.map((item, index) => (
+                                        <tr key={index}>
+                                            <td className="py-2 px-3 font-medium text-gray-800">{item.name}</td>
+                                            <td className="py-2 px-3 text-gray-600">{item.size}</td>
+                                            <td className="py-2 px-3 text-right text-gray-800">{item.quantity}</td>
+                                            <td className="py-2 px-3 text-right text-gray-800">{item.mrp.toFixed(2)}</td>
+                                            <td className="py-2 px-3 text-right text-gray-800">{item.rateA.toFixed(2)}</td>
+                                            <td className="py-2 px-3 text-right text-gray-800">{item.gstPercentage}%</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div className="flex-shrink-0 flex justify-between items-center gap-4 p-4 border-t bg-white">
+                        <button onClick={() => setView('upload')} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Back</button>
+                        <button onClick={handleConfirmAndInsert} disabled={isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
+                            {isLoading ? 'Inserting...' : `Insert ${parsedData.length} Items`}
+                        </button>
+                    </div>
+                </>
+            )}
         </div>
     );
 };
 
 
 const InventoryPage: React.FC = () => {
-    const { stockItems, showToast } = useAppContext();
+    const { stockItems } = useAppContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [isItemFormModalOpen, setItemFormModalOpen] = useState(false);
     const [isGroupFormModalOpen, setGroupFormModalOpen] = useState(false);
@@ -367,7 +372,6 @@ const InventoryPage: React.FC = () => {
 
     const handleGroupSave = (name: string) => {
         setGroupFormModalOpen(false);
-        showToast(`Stock Group "${name}" created.`, 'success');
     };
 
     const filteredAndGroupedItems = useMemo(() => {

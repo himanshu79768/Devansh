@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { PurchaseInvoice } from '../../types';
 
@@ -16,7 +16,7 @@ interface PurchaseCsvImportModalProps {
 type ParsedPurchaseInvoice = Omit<PurchaseInvoice, 'id'>;
 
 const PurchaseCsvImportModal: React.FC<PurchaseCsvImportModalProps> = ({ isOpen, onClose }) => {
-    const { addMultiplePurchaseInvoices, showToast, customers, stockItems, isPurchaseEntryNumberTaken, entityDetails } = useAppContext();
+    const { addMultiplePurchaseInvoices, showToast, customers, stockItems, purchaseInvoices, isPurchaseEntryNumberTaken, entityDetails } = useAppContext();
     const [csvFile, setCsvFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -41,6 +41,14 @@ const PurchaseCsvImportModal: React.FC<PurchaseCsvImportModalProps> = ({ isOpen,
         }, 300);
     }, [onClose, resetState]);
     
+    const handleBack = () => {
+        if (view === 'preview') {
+            setView('upload');
+        } else {
+            handleClose();
+        }
+    };
+
     useEffect(() => {
         if (isOpen) setIsAnimatingOut(false);
     }, [isOpen]);
@@ -97,7 +105,7 @@ const PurchaseCsvImportModal: React.FC<PurchaseCsvImportModalProps> = ({ isOpen,
                 }
 
                 const purchasesMap = new Map<string, ParsedPurchaseInvoice>();
-                const existingEntryNumbers = new Set<string>();
+                const existingEntryNumbers = new Set(purchaseInvoices.map(p => p.entryNumber));
 
                 for (let i = 1; i < lines.length; i++) {
                     const values = lines[i].split(',').map(v => v.trim());
@@ -105,7 +113,7 @@ const PurchaseCsvImportModal: React.FC<PurchaseCsvImportModalProps> = ({ isOpen,
 
                     const [entryNo, invNo, date, billDate, supplierName, itemName, itemSize, mrpStr, qtyStr, priceStr, discPercentStr] = values;
                     
-                    if (isPurchaseEntryNumberTaken(entryNo) && !existingEntryNumbers.has(entryNo)) throw new Error(`Row ${i+1}: Entry number "${entryNo}" is already in use.`);
+                    if (existingEntryNumbers.has(entryNo) && !purchasesMap.has(entryNo)) throw new Error(`Row ${i+1}: Entry number "${entryNo}" is already in use.`);
                     
                     const supplier = customers.find(c => c.name.toLowerCase() === supplierName.toLowerCase());
                     if (!supplier) throw new Error(`Row ${i+1}: Supplier ledger "${supplierName}" not found.`);
@@ -128,7 +136,6 @@ const PurchaseCsvImportModal: React.FC<PurchaseCsvImportModalProps> = ({ isOpen,
                             customerState: supplier.state, items: [],
                             subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, igst: 0, roundingOff: 0, totalAmount: 0
                         });
-                        existingEntryNumbers.add(entryNo);
                     }
                     
                     const purchase = purchasesMap.get(entryNo)!;
@@ -197,119 +204,123 @@ const PurchaseCsvImportModal: React.FC<PurchaseCsvImportModalProps> = ({ isOpen,
     };
 
     if (!isOpen && !isAnimatingOut) return null;
+    
+    const animationClass = (isOpen && !isAnimatingOut) ? 'translate-y-0' : 'translate-y-full';
 
-    const modalAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100' : 'opacity-0';
-    const panelAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100 scale-100' : 'opacity-0 scale-95';
+    const FileIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+    );
+    const DownloadIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-10l-4 4m0 0l-4-4m4 4V3" />
+        </svg>
+    );
+    return (
+        <div className={`fixed inset-0 z-60 bg-white flex flex-col transition-transform duration-300 ease-in-out ${animationClass}`}>
+            <header className="flex-shrink-0 flex items-center justify-between p-4 bg-white border-b">
+                <button type="button" onClick={handleBack} className="p-2 text-gray-600 hover:text-gray-900">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <h2 className="text-xl font-bold text-gray-900">
+                    {view === 'upload' ? 'Import Purchases' : `Confirm Import (${parsedData.length} Purchases)`}
+                </h2>
+                <div className="w-10"></div>
+            </header>
 
-    const renderUploadView = () => {
-        const FileIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-        );
-        const DownloadIcon = () => (
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-10l-4 4m0 0l-4-4m4 4V3" />
-            </svg>
-        );
-        return (
-        <>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Import Purchases from CSV</h2>
-            <div className="flex-grow overflow-y-auto pr-4 space-y-6">
-                <div>
-                    <label htmlFor="csv-upload-purchase" className="w-full">
-                        <div
-                            onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
-                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
-                        >
-                            <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
-                            <p className="font-semibold text-gray-700">{csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}</p>
-                            <p className="text-sm text-gray-500">or click to browse</p>
+            {view === 'upload' ? (
+                 <>
+                    <div className="flex-grow overflow-y-auto p-6 space-y-6">
+                        <div>
+                            <label htmlFor="csv-upload-purchase" className="w-full">
+                                <div
+                                    onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
+                                    className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
+                                >
+                                    <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
+                                    <p className="font-semibold text-gray-700">{csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}</p>
+                                    <p className="text-sm text-gray-500">or click to browse</p>
+                                </div>
+                            </label>
+                            <input type="file" id="csv-upload-purchase" accept=".csv" className="hidden" onChange={handleFileChange} />
                         </div>
-                    </label>
-                    <input type="file" id="csv-upload-purchase" accept=".csv" className="hidden" onChange={handleFileChange} />
-                </div>
-                <div>
-                     <div className="bg-gray-100 p-3 rounded-lg flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                            <FileIcon />
-                            <span className="font-semibold text-gray-800 text-sm">purchase_import_template.csv</span>
+                        <div>
+                             <div className="bg-gray-100 p-3 rounded-lg flex items-center justify-between mb-4">
+                                <div className="flex items-center gap-3">
+                                    <FileIcon />
+                                    <span className="font-semibold text-gray-800 text-sm">purchase_import_template.csv</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleDownloadTemplate}
+                                    className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 bg-white border border-gray-300 text-gray-800 font-semibold rounded-md hover:bg-gray-200 transition-colors text-xs"
+                                >
+                                    <DownloadIcon />
+                                    <span className="hidden sm:inline">Download</span>
+                                </button>
+                            </div>
+                            <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
+                            <ol className="list-decimal list-inside space-y-4 text-sm text-gray-700">
+                                <li><span className="font-semibold">Download:</span> Click the button above to get the template file.</li>
+                                <li><span className="font-semibold">Headers:</span> Open the file. It has pre-filled headers. <strong className="font-semibold text-red-600">Do not change them.</strong></li>
+                                <li><span className="font-semibold">Fill Data:</span> Add your purchase details. Use <strong className="font-mono text-blue-600 bg-blue-50 px-1 rounded">YYYY-MM-DD</strong> for all dates (`date`, `billDate`). Items with the same `entryNumber` will be grouped.</li>
+                                <li><span className="font-semibold">Upload:</span> Save the file as a CSV and upload it.</li>
+                            </ol>
+                            <div className="mt-4">
+                                <p className="text-xs text-gray-500 font-semibold mb-1">Required Header Format:</p>
+                                <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
+                                    entryNumber,invoiceNumber,date,billDate,supplierName,itemName,itemSize,itemMrp,quantity,purchasePrice,discountPercentage
+                                </div>
+                            </div>
                         </div>
-                        <button
-                            type="button"
-                            onClick={handleDownloadTemplate}
-                            className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 bg-white border border-gray-300 text-gray-800 font-semibold rounded-md hover:bg-gray-200 transition-colors text-xs"
-                        >
-                            <DownloadIcon />
-                            <span className="hidden sm:inline">Download</span>
+                    </div>
+                    <div className="flex-shrink-0 flex justify-end gap-4 p-4 border-t bg-white">
+                        <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                        <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300">
+                            {isLoading ? 'Parsing...' : 'Preview & Import'}
                         </button>
                     </div>
-                    <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
-                    <ol className="list-decimal list-inside space-y-4 text-sm text-gray-700">
-                        <li><span className="font-semibold">Download:</span> Click the button above to get the template file.</li>
-                        <li><span className="font-semibold">Headers:</span> Open the file. It has pre-filled headers. <strong className="font-semibold text-red-600">Do not change them.</strong></li>
-                        <li><span className="font-semibold">Fill Data:</span> Add your purchase details. Use <strong className="font-mono text-blue-600 bg-blue-50 px-1 rounded">YYYY-MM-DD</strong> for all dates (`date`, `billDate`). Items with the same `entryNumber` will be grouped.</li>
-                        <li><span className="font-semibold">Upload:</span> Save the file as a CSV and upload it.</li>
-                    </ol>
-                    <div className="mt-4">
-                        <p className="text-xs text-gray-500 font-semibold mb-1">Required Header Format:</p>
-                        <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
-                            entryNumber,invoiceNumber,date,billDate,supplierName,itemName,itemSize,itemMrp,quantity,purchasePrice,discountPercentage
+                </>
+            ) : (
+                <>
+                    <div className="flex-grow overflow-y-auto p-6">
+                        <p className="text-sm text-gray-600 mb-4">Review the parsed purchases before inserting them.</p>
+                        <div className="overflow-y-auto border rounded-lg bg-gray-50">
+                            <table className="min-w-full text-sm">
+                                <thead className="bg-gray-100 sticky top-0">
+                                    <tr>
+                                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Entry #</th>
+                                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Date</th>
+                                        <th className="py-2 px-3 text-left font-semibold text-gray-600">Supplier</th>
+                                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Items</th>
+                                        <th className="py-2 px-3 text-right font-semibold text-gray-600">Total Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200 bg-white">
+                                    {parsedData.map((purchase, index) => (
+                                        <tr key={index}>
+                                            <td className="py-2 px-3 font-medium text-gray-800">{purchase.entryNumber}</td>
+                                            <td className="py-2 px-3 text-gray-600">{purchase.date}</td>
+                                            <td className="py-2 px-3 font-medium text-gray-800">{purchase.customerName}</td>
+                                            <td className="py-2 px-3 text-right text-gray-800">{purchase.items.length}</td>
+                                            <td className="py-2 px-3 text-right font-bold text-gray-900">{purchase.totalAmount.toLocaleString('en-IN', {style: 'currency', currency: 'INR'})}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                </div>
-            </div>
-            <div className="flex-shrink-0 flex justify-end gap-4 pt-6 border-t mt-4">
-                <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
-                <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300">
-                    {isLoading ? 'Parsing...' : 'Preview & Import'}
-                </button>
-            </div>
-        </>
-    )};
-
-    const renderPreviewView = () => (
-        <>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Confirm Import ({parsedData.length} Purchases)</h2>
-            <p className="text-sm text-gray-600 mb-4">Review the parsed purchases before inserting them.</p>
-            <div className="flex-grow overflow-y-auto my-4 border rounded-lg bg-gray-50">
-                <table className="min-w-full text-sm">
-                    <thead className="bg-gray-100 sticky top-0">
-                        <tr>
-                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Entry #</th>
-                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Date</th>
-                            <th className="py-2 px-3 text-left font-semibold text-gray-600">Supplier</th>
-                            <th className="py-2 px-3 text-right font-semibold text-gray-600">Items</th>
-                            <th className="py-2 px-3 text-right font-semibold text-gray-600">Total Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 bg-white">
-                        {parsedData.map((purchase, index) => (
-                            <tr key={index}>
-                                <td className="py-2 px-3 font-medium text-gray-800">{purchase.entryNumber}</td>
-                                <td className="py-2 px-3 text-gray-600">{purchase.date}</td>
-                                <td className="py-2 px-3 font-medium text-gray-800">{purchase.customerName}</td>
-                                <td className="py-2 px-3 text-right text-gray-800">{purchase.items.length}</td>
-                                <td className="py-2 px-3 text-right font-bold text-gray-900">{purchase.totalAmount.toLocaleString('en-IN', {style: 'currency', currency: 'INR'})}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <div className="flex-shrink-0 flex justify-between items-center gap-4 pt-6 border-t mt-4">
-                <button onClick={() => setView('upload')} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300">Back</button>
-                <button onClick={handleConfirmAndInsert} disabled={isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-blue-300">
-                    {isLoading ? 'Inserting...' : `Insert ${parsedData.length} Purchases`}
-                </button>
-            </div>
-        </>
-    );
-
-    return (
-        <div className={`fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/20 backdrop-blur-xs transition-opacity duration-300 ease-in-out ${modalAnimationClass}`} onClick={handleClose}>
-            <div className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-4xl max-h-[90vh] flex flex-col transition-all duration-300 ease-in-out ${panelAnimationClass}`} onClick={e => e.stopPropagation()}>
-                {view === 'upload' ? renderUploadView() : renderPreviewView()}
-            </div>
+                    <div className="flex-shrink-0 flex justify-between items-center gap-4 p-4 border-t bg-white">
+                        <button onClick={() => setView('upload')} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300">Back</button>
+                        <button onClick={handleConfirmAndInsert} disabled={isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-blue-300">
+                            {isLoading ? 'Inserting...' : `Insert ${parsedData.length} Purchases`}
+                        </button>
+                    </div>
+                </>
+            )}
         </div>
     );
 };

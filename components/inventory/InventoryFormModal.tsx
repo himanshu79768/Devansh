@@ -24,21 +24,33 @@ const TAX_SLABS = [
     { value: 28, label: '28%' },
 ];
 
-const initialFormState: Omit<StockItem, 'id'> = {
+type FormState = Omit<StockItem, 'id' | 'mrp' | 'rateA' | 'rateB' | 'rateC' | 'quantity' | 'purchaseRate' | 'volumeDiscount' | 'purchaseDiscount' | 'gstPercentage'> & {
+  mrp: number | '';
+  rateA: number | '';
+  rateB: number | '';
+  rateC: number | '';
+  quantity: number | '';
+  purchaseRate: number | '';
+  volumeDiscount: number | '';
+  purchaseDiscount: number | '';
+  gstPercentage: number | '';
+};
+
+const initialFormState: FormState = {
   name: '',
   stockCategory: '',
   unit: '',
   size: '',
-  mrp: 0,
-  rateA: 0,
-  rateB: 0,
-  rateC: 0,
+  mrp: '',
+  rateA: '',
+  rateB: '',
+  rateC: '',
   hsnCode: HSN_CODES[0],
   gstPercentage: 18,
-  quantity: 0,
-  purchaseRate: 0,
-  volumeDiscount: 0,
-  purchaseDiscount: 0,
+  quantity: '',
+  purchaseRate: '',
+  volumeDiscount: '',
+  purchaseDiscount: '',
 };
 
 // --- Custom UI Dropdown Component (copied from other forms for consistency) ---
@@ -185,7 +197,7 @@ const InputField = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
 );
 
 const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose, item, isFullScreen = false }) => {
-  const [formData, setFormData] = useState<Omit<StockItem, 'id'>>(initialFormState);
+  const [formData, setFormData] = useState<FormState>(initialFormState);
   const { addStockItem, updateStockItem, stockCategories, units, addStockCategory, addUnit } = useAppContext();
 
   // Local state for dynamic HSN codes
@@ -196,8 +208,23 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
 
   useEffect(() => {
     if (item) {
-      setFormData({ ...initialFormState, ...item });
-      // Ensure the item's HSN code is in the list for editing
+      // Create a mutable copy to transform
+      const formValues: any = { ...initialFormState, ...item };
+      
+      // Convert zero values to empty strings for a better editing experience, except for quantity
+      const fieldsToClearIfZero: (keyof StockItem)[] = ['mrp', 'rateA', 'rateB', 'rateC', 'purchaseRate', 'volumeDiscount', 'purchaseDiscount'];
+      fieldsToClearIfZero.forEach(key => {
+        if (formValues[key] === 0) {
+          formValues[key] = '';
+        }
+      });
+      // Handle quantity separately, show 0 if it is 0
+      if (item.quantity === 0) {
+        formValues.quantity = 0;
+      }
+
+      setFormData(formValues);
+
       if (item.hsnCode && !localHsnCodes.includes(item.hsnCode)) {
         setLocalHsnCodes(prev => [...prev, item.hsnCode]);
       }
@@ -207,25 +234,30 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
   }, [item, isOpen]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type } = e.target;
-    let processedValue: string | number = value;
-    if (type === 'number') {
-        processedValue = parseFloat(value) || 0;
-    }
-    setFormData(prev => ({ ...prev, [name]: processedValue }));
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSelectChange = (name: keyof StockItem, value: string) => {
-    let processedValue: string | number = value;
-    if (name === 'gstPercentage') {
-        processedValue = parseFloat(value) || 0;
-    }
-    setFormData(prev => ({ ...prev, [name]: processedValue }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const itemToSave = { ...formData };
+    
+    // Create a copy that matches the StockItem interface by converting numeric fields
+    const itemToSave: Omit<StockItem, 'id'> = {
+      ...formData,
+      mrp: parseFloat(String(formData.mrp)) || 0,
+      rateA: parseFloat(String(formData.rateA)) || 0,
+      rateB: parseFloat(String(formData.rateB)) || 0,
+      rateC: parseFloat(String(formData.rateC)) || 0,
+      gstPercentage: parseFloat(String(formData.gstPercentage)) || 0,
+      quantity: parseFloat(String(formData.quantity)) || 0,
+      purchaseRate: parseFloat(String(formData.purchaseRate)) || 0,
+      volumeDiscount: parseFloat(String(formData.volumeDiscount)) || 0,
+      purchaseDiscount: parseFloat(String(formData.purchaseDiscount)) || 0,
+    };
 
     if (item) {
       updateStockItem({ ...item, ...itemToSave });
@@ -317,15 +349,15 @@ const InventoryFormModal: React.FC<InventoryFormModalProps> = ({ isOpen, onClose
             {/* Line 4 */}
             <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">SGST</label>
-                <InputField value={`${(formData.gstPercentage / 2).toFixed(2)}%`} readOnly disabled />
+                <InputField value={`${((parseFloat(String(formData.gstPercentage)) || 0) / 2).toFixed(2)}%`} readOnly disabled />
             </div>
             <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">CGST</label>
-                <InputField value={`${(formData.gstPercentage / 2).toFixed(2)}%`} readOnly disabled />
+                <InputField value={`${((parseFloat(String(formData.gstPercentage)) || 0) / 2).toFixed(2)}%`} readOnly disabled />
             </div>
             <div className="col-span-4">
                 <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">IGST</label>
-                <InputField value={`${(formData.gstPercentage).toFixed(2)}%`} readOnly disabled />
+                <InputField value={`${(parseFloat(String(formData.gstPercentage)) || 0).toFixed(2)}%`} readOnly disabled />
             </div>
             {/* Line 5 */}
             <div className="col-span-4">

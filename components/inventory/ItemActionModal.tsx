@@ -60,7 +60,8 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
 
   const itemVariants = useMemo(() => {
     if (!item) return [];
-    return stockItems.filter(si => si.name === item.name);
+    // Filter out the "prototype" item which has an empty size string.
+    return stockItems.filter(si => si.name === item.name && si.size);
   }, [item, stockItems]);
   
   const handleShowRegister = (isGroup: boolean) => {

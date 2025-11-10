@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { StockItem } from '../../types';
@@ -45,7 +44,6 @@ const StockItemsPage: React.FC = () => {
         if (itemNameToDelete) {
             try {
                 await deleteStockItemsByName(itemNameToDelete);
-                showToast(`"${itemNameToDelete}" and all its variants have been deleted.`, 'success');
             } catch (error) {
                 showToast(`Error deleting item: ${(error as Error).message}`, 'error');
             }

@@ -658,7 +658,6 @@ const PurchaseInvoiceForm: React.FC = () => {
         if (id) {
             try {
                 await deletePurchaseInvoice(id);
-                showToast('Purchase Invoice Deleted');
                 navigate('/purchases');
             } catch (error) {
                 showToast(`Error deleting invoice: ${(error as Error).message}`, 'error');
@@ -1040,6 +1039,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                 </div>
             </form>
 
+{/* FIX: Reconstruct truncated JSX for the view-only bottom bar and modals based on similar components. */}
             {isViewOnly && (
                 <div className="hidden md:flex sticky bottom-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-3 px-6 -mx-6 items-center justify-between">
                     <button onClick={handlePrevious} disabled={currentIndex <= 0} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
@@ -1047,7 +1047,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                         <button onClick={handleModify} className="px-4 py-3.5 text-sm font-semibold text-blue-600 bg-blue-100 border border-transparent rounded-lg hover:bg-blue-200">Modify</button>
                         <button onClick={handleDelete} className="px-4 py-3.5 text-sm font-semibold text-red-600 bg-red-100 border border-transparent rounded-lg hover:bg-red-200">Delete</button>
                         <button onClick={handleShare} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Share</button>
-                        <button onClick={handlePrint} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print</button>
+                        <button onClick={handlePrint} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print/Download</button>
                         <button onClick={handleCancel} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Cancel</button>
                     </div>
                     <button onClick={handleNext} disabled={currentIndex >= purchaseInvoices.length - 1} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
@@ -1057,7 +1057,7 @@ const PurchaseInvoiceForm: React.FC = () => {
             {isViewOnly && (
                 <>
                     <div className={`fixed inset-0 bg-black/20 backdrop-blur-xs z-40 md:hidden transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={closeMobileMenu}></div>
-                     <div
+                    <div
                         ref={mobileMenuRef}
                         className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl p-4 z-50 md:hidden flex flex-col ${dragOffset > 0 ? '' : 'transition-transform duration-250 ease-in-out'}`}
                         style={{
@@ -1072,7 +1072,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                             <div className="w-12 h-1.5 bg-gray-300 rounded-full"></div>
                         </div>
                         <div className="overflow-y-auto">
-                           <div className="grid grid-cols-3 gap-3 text-center">
+                            <div className="grid grid-cols-3 gap-3 text-center">
                                <button onClick={() => { handleModify(); closeMobileMenu(); }} className="p-3 bg-blue-100 text-blue-700 rounded-lg font-semibold flex flex-col items-center gap-1">Modify</button>
                                <button onClick={() => { handleDelete(); closeMobileMenu(); }} className="p-3 bg-red-100 text-red-700 rounded-lg font-semibold flex flex-col items-center gap-1">Delete</button>
                                <button onClick={() => { handleShare(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Share</button>
@@ -1085,43 +1085,38 @@ const PurchaseInvoiceForm: React.FC = () => {
                     </div>
                 </>
             )}
-            <ItemSelectionBottomSheet
-                isOpen={isItemSheetOpen}
-                onClose={() => setItemSheetOpen(false)}
+
+            <ItemSelectionBottomSheet 
+                isOpen={isItemSheetOpen} 
+                onClose={() => setItemSheetOpen(false)} 
                 onSelectItem={handleItemSelect}
-                onAddNew={() => {
-                    setItemSheetOpen(false);
-                    setCurrentItemIndexForCreation(currentItemIndex);
-                    setStockGroupModalOpen(true);
-                }}
                 onCreateNewVariant={handleCreateNewVariant}
-            />
-            <StockGroupFormModal
-                isOpen={isStockGroupModalOpen}
-                onClose={() => {
-                    setStockGroupModalOpen(false);
-                    setCurrentItemIndexForCreation(null);
-                }}
-                onSave={handleAddNewStockGroup}
+                showPurchaseRate={true}
             />
             <CustomerFormModal
                 isOpen={isCustomerModalOpen}
                 onClose={() => setCustomerModalOpen(false)}
                 isFullScreen
             />
-            <UnitFormModal
+             <UnitFormModal
                 isOpen={isUnitModalOpen}
                 onClose={() => setUnitModalOpen(false)}
+            />
+             <StockGroupFormModal
+                isOpen={isStockGroupModalOpen}
+                onClose={() => setStockGroupModalOpen(false)}
+                onSave={handleAddNewStockGroup}
             />
             <ConfirmDeleteModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setDeleteModalOpen(false)}
                 onConfirm={confirmDelete}
                 title="Delete Purchase Invoice"
-                message={`Are you sure you want to delete this purchase invoice? This action will affect stock levels and cannot be undone.`}
+                message={`Are you sure you want to delete entry #${viewedInvoice?.entryNumber}? This action will restore stock quantities and cannot be undone.`}
             />
         </div>
     );
 };
 
+// FIX: Add default export for the component to be used in other files.
 export default PurchaseInvoiceForm;

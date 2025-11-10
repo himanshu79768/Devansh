@@ -166,6 +166,7 @@ const InvoiceForm: React.FC = () => {
     const [items, setItems] = useState<FormInvoiceItem[]>(initialItemsState);
     const [totals, setTotals] = useState({ subTotal: 0, totalDiscount: 0, cgst: 0, sgst: 0, igst: 0, roundingOff: 0, totalAmount: 0 });
     const [currentInvoiceType, setCurrentInvoiceType] = useState<InvoiceType>('credit');
+    const [ewayBillNumber, setEwayBillNumber] = useState('');
 
     const [dragOffset, setDragOffset] = useState(0);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -177,6 +178,23 @@ const InvoiceForm: React.FC = () => {
         return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
     }, [stockItems]);
 
+    const handleEwayBillChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        // Strip everything but digits
+        const digits = value.replace(/\D/g, '');
+        // Limit to 12 digits
+        const truncated = digits.substring(0, 12);
+        
+        let result = '';
+        if (truncated.length > 0) {
+            // Use regex to group by 4
+            result = truncated.match(/.{1,4}/g)?.join(' ') || '';
+        }
+        
+        // Always prepend with two spaces
+        setEwayBillNumber('  ' + result);
+    };
+
     const resetForm = useCallback(() => {
         setInvoiceNumber(nextInvoiceNumber);
         setInvoiceNumberError('');
@@ -187,6 +205,7 @@ const InvoiceForm: React.FC = () => {
         setCustomerGstin('');
         setCustomerAddress('');
         setCustomerState(''); // State will be set on customer selection
+        setEwayBillNumber('');
     }, [nextInvoiceNumber]);
 
     const populateForm = useCallback((invoice: Invoice) => {
@@ -197,6 +216,7 @@ const InvoiceForm: React.FC = () => {
       setCustomerName(invoice.customerName);
       setCustomerGstin(invoice.customerGstin || '');
       setCustomerAddress(invoice.customerAddress || '');
+      setEwayBillNumber(invoice.ewayBillNumber || '');
       
       if (invoice.customerState) {
         setCustomerState(invoice.customerState);
@@ -472,6 +492,7 @@ const InvoiceForm: React.FC = () => {
                     customerAddress, 
                     customerState, 
                     items: finalItems, 
+                    ewayBillNumber,
                     ...totals 
                 };
                 await updateInvoice(invoiceData);
@@ -488,7 +509,7 @@ const InvoiceForm: React.FC = () => {
                     return;
                 }
 
-                const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: 'credit', customerId, customerName, customerGstin, customerAddress, customerState, items: finalItems, ...totals };
+                const invoiceData: Omit<Invoice, 'id'> = { invoiceNumber, date, type: 'credit', customerId, customerName, customerGstin, customerAddress, customerState, items: finalItems, ewayBillNumber, ...totals };
                 const savedInvoice = await addInvoice(invoiceData);
                 showToast('Invoice Saved!');
                 navigate(`/sales/invoice/view/${savedInvoice.id}`, { state: { invoice: savedInvoice } });
@@ -519,7 +540,6 @@ const InvoiceForm: React.FC = () => {
         if (id) {
             try {
                 await deleteInvoice(id);
-                showToast('Invoice Deleted');
                 navigate('/sales');
             } catch(error) {
                 showToast(`Error deleting invoice: ${(error as Error).message}`, 'error');
@@ -778,6 +798,21 @@ const InvoiceForm: React.FC = () => {
                     </div>
                     <div className="space-y-4">
                          <h2 className="font-semibold text-gray-700">Invoice Details</h2><div><input id="invoiceNumber" type="text" value={invoiceNumber} onChange={handleInvoiceNumberChange} required className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`} disabled={isViewOnly}/>{invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}</div><input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} disabled={isViewOnly} />
+                         <div className={`transition-all duration-300 ease-in-out overflow-hidden ${totals.totalAmount > 50000 || (isViewOnly && ewayBillNumber) ? 'max-h-24 opacity-100' : 'max-h-0 opacity-0'}`}>
+                            <div className={`${totals.totalAmount > 50000 || (isViewOnly && ewayBillNumber) ? 'pt-4 pb-1 px-1' : 'px-1'}`}>
+                                <label htmlFor="ewayBillNumber" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">E-Way Bill Number</label>
+                                <input
+                                    id="ewayBillNumber"
+                                    type="text"
+                                    value={ewayBillNumber}
+                                    onChange={handleEwayBillChange}
+                                    placeholder="  XXXX XXXX XXXX"
+                                    className={inputStyle}
+                                    disabled={isViewOnly}
+                                    maxLength={16}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
 

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import StockCategoryFormModal from './StockCategoryFormModal';
@@ -36,7 +35,6 @@ const StockCategoriesPage: React.FC = () => {
         if (categoryToDelete) {
             try {
                 await deleteStockCategory(categoryToDelete);
-                showToast(`Category "${categoryToDelete}" deleted.`, 'success');
             } catch (error) {
                 showToast(`Error deleting category: ${(error as Error).message}`, 'error');
             }
@@ -48,10 +46,8 @@ const StockCategoriesPage: React.FC = () => {
         try {
             if (oldName) {
                 await updateStockCategory(oldName, newName);
-                showToast('Category updated successfully.', 'success');
             } else {
                 await addStockCategory(newName);
-                showToast('Category created successfully.', 'success');
             }
         } catch (error) {
             showToast(`Error saving category: ${(error as Error).message}`, 'error');

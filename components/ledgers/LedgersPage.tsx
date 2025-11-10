@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -254,7 +253,6 @@ const LedgersPage: React.FC = () => {
         if (selectedCustomer) {
             try {
                 await deleteCustomer(selectedCustomer.id);
-                showToast(`Ledger "${selectedCustomer.name}" deleted.`, 'success');
             } catch (error) {
                 showToast((error as Error).message, 'error');
             }

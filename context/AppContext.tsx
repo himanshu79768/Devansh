@@ -293,6 +293,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!newRef.key) {
         throw new Error("Failed to get new key for stock item");
     }
+    if (!item.size) { // This is how a group is created
+        showToast(`Stock Group "${item.name}" created!`, 'success');
+    } else {
+        showToast('Stock Item created!', 'success');
+    }
     return newRef.key;
   };
 
@@ -313,6 +318,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const updateStockItem = async (updatedItem: StockItem) => {
     const { id, ...data } = updatedItem;
     await db.ref(`stockItems/${id}`).update(data);
+    showToast('Stock item updated!', 'success');
   };
   
   const deleteStockItemsByName = async (name: string) => {
@@ -326,6 +332,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updates[`/stockItems/${item.id}`] = null;
     });
     await db.ref().update(updates);
+    showToast(`Stock group "${name}" deleted!`, 'success');
   };
 
   const addPurchaseInvoice = async (invoice: Omit<PurchaseInvoice, 'id'>): Promise<PurchaseInvoice> => {
@@ -521,6 +528,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     await db.ref().update(updates);
+    showToast('Invoice deleted!', 'success');
   };
   
   const deletePurchaseInvoice = async (invoiceId: string) => {
@@ -542,6 +550,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     await db.ref().update(updates);
+    showToast('Purchase invoice deleted!', 'success');
   };
 
   const addStockCategory = async (category: string) => {
@@ -552,6 +561,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
            if (!currentCategories.includes(category)) currentCategories.push(category);
            return currentCategories;
        });
+       showToast(`Category "${category}" created!`, 'success');
     }
   };
   
@@ -576,6 +586,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
           await db.ref().update(updates);
       }
+      showToast('Category updated!', 'success');
   };
 
   const deleteStockCategory = async (category: string) => {
@@ -593,6 +604,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
           await db.ref().update(updates);
       }
+      showToast(`Category "${category}" deleted!`, 'success');
   };
 
   const addUnit = async (unit: Unit) => {
@@ -606,6 +618,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
            }
            return currentUnits;
        });
+       showToast(`Unit "${unit.name}" created!`, 'success');
     }
   };
 
@@ -623,6 +636,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             }
             return currentUnits;
         });
+        showToast('Unit updated!', 'success');
         return; // Done
     }
 
@@ -649,6 +663,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         });
         await db.ref().update(updates);
     }
+    showToast('Unit updated!', 'success');
   };
 
   const deleteUnit = async (unitName: string) => {
@@ -666,6 +681,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           });
           await db.ref().update(updates);
       }
+      showToast(`Unit "${unitName}" deleted!`, 'success');
   };
   
   const addStation = async (station: string) => {
@@ -676,6 +692,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
            if (!currentStations.includes(station)) currentStations.push(station);
            return currentStations;
        });
+       showToast(`Station "${station}" added!`, 'success');
     }
   };
 
@@ -687,16 +704,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
            if (!currentGroups.includes(group)) currentGroups.push(group);
            return currentGroups;
        });
+       showToast(`Group "${group}" added!`, 'success');
     }
   };
 
   const addCustomer = async (customer: Omit<Customer, 'id'>) => {
     await db.ref('customers').push(customer);
+    showToast(`Ledger "${customer.name}" created!`, 'success');
   };
   
   const updateCustomer = async (customer: Customer) => {
     const { id, ...customerData } = customer;
     await db.ref(`customers/${id}`).update(customerData);
+    showToast(`Ledger "${customer.name}" updated!`, 'success');
   };
   
   const deleteCustomer = async (customerId: string) => {
@@ -705,11 +725,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (hasInvoices || hasPurchases) {
         throw new Error("Cannot delete ledger with existing transactions.");
     }
+    const customerToDelete = customers.find(c => c.id === customerId);
     await db.ref(`customers/${customerId}`).set(null);
+    if (customerToDelete) {
+        showToast(`Ledger "${customerToDelete.name}" deleted!`, 'success');
+    } else {
+        showToast('Ledger deleted!', 'success');
+    }
   };
 
   const updateEntityDetails = async (details: Partial<EntityDetails>) => {
     await db.ref('settings/entityDetails').update(details);
+    showToast('Business details updated!', 'success');
   };
   
   const updateAppSettings = async (newSettings: Partial<AppSettings>) => {
@@ -723,6 +750,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     await db.ref('settings/appSettings').set(updatedSettings);
     setAppSettings(updatedSettings);
+    showToast('Settings updated!', 'success');
   };
 
   const setUserName = (name: string) => {
@@ -732,6 +760,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
        console.error("Could not write user name to localStorage:", error);
     }
     setUserNameState(name);
+    showToast('User name updated!', 'success');
   }
 
   const logout = () => {

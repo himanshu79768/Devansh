@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import UnitFormModal from '../manage/UnitFormModal';
@@ -36,7 +35,6 @@ const UnitOfMeasurementPage: React.FC = () => {
         if (unitToDelete) {
             try {
                 await deleteUnit(unitToDelete);
-                showToast(`Unit "${unitToDelete}" deleted.`, 'success');
             } catch (error) {
                 showToast(`Error deleting unit: ${(error as Error).message}`, 'error');
             }
@@ -48,10 +46,8 @@ const UnitOfMeasurementPage: React.FC = () => {
         try {
             if (oldName) {
                 await updateUnit(oldName, newUnitData);
-                showToast('Unit updated successfully.', 'success');
             } else {
                 await addUnit(newUnitData);
-                showToast('Unit created successfully.', 'success');
             }
         } catch (error) {
             showToast(`Error saving unit: ${(error as Error).message}`, 'error');

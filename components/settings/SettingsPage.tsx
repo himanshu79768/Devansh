@@ -233,7 +233,6 @@ const SettingsPage: React.FC = () => {
     const handleSaveUserName = () => {
         if (nameInput.trim()) {
             setUserName(nameInput.trim());
-            showToast('User name updated!', 'success');
         } else {
             showToast('User name cannot be empty.', 'error');
         }
@@ -258,12 +257,10 @@ const SettingsPage: React.FC = () => {
 
     const handleSaveBankAndUpiDetails = () => {
         updateEntityDetails({ bankDetails, upiId: tempUpiId });
-        showToast('Bank & UPI details saved!', 'success');
     };
 
     const handleSaveTerms = () => {
         updateEntityDetails({ termsAndConditions: terms });
-        showToast('Terms and conditions saved!', 'success');
     };
 
     return (
@@ -351,7 +348,7 @@ const SettingsPage: React.FC = () => {
                                 <div>
                                     <label className="block text-sm font-semibold text-gray-700 mb-2">Application Font Size</label>
                                     <SegmentedControl 
-                                        options={[{id: 'small', label: 'Small'}, {id: 'medium', label: 'Medium'}, {id: 'large', label: 'Large'}]}
+                                        options={[{id: 'small', label: 'Extra Small'}, {id: 'medium', label: 'Small'}, {id: 'large', label: 'Medium'}]}
                                         value={appSettings.fontSize}
                                         onChange={(value) => handleSettingsChange('fontSize', value)}
                                     />

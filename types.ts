@@ -73,6 +73,7 @@ export interface Invoice {
   igst: number; // For inter-state transactions
   roundingOff: number;
   totalAmount: number;
+  ewayBillNumber?: string;
 }
 
 export interface PurchaseInvoiceItem {
