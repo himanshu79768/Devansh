@@ -31,7 +31,7 @@ const drawInvoicePage = async (
     doc.setFont('helvetica');
     const headerColor = '#D94682'; 
     const titleColor = '#333333';
-    const borderColor = '#000000'; // All border color #000
+    const borderColor = '#000000'; // --- 1. All border color #000 ---
 
     let yPos = margin;
 
@@ -75,6 +75,7 @@ const drawInvoicePage = async (
     doc.setLineWidth(1);
     doc.line(margin, yPos, pageWidth - margin, yPos); 
     
+    // --- 2. Tax Invoice background color #e3fdff ---
     doc.setFillColor(227, 253, 255); // #e3fdff
     doc.rect(margin, yPos, contentWidth, 20, 'F');
     
@@ -88,17 +89,18 @@ const drawInvoicePage = async (
     doc.text(copyType, pageWidth - margin - 5, yPos + 13, { align: 'right'});
     
     yPos += 20;
-    // The bottom line of the TAX INVOICE bar is drawn by autoTable's top border now
-    // doc.line(margin, yPos, pageWidth - margin, yPos); <-- REMOVED TO PREVENT DOUBLE BORDER
+    doc.line(margin, yPos, pageWidth - margin, yPos); 
 
     // --- DETAILS SECTION (Two-column layout) ---
-    const detailsTopY = yPos; // Y-pos for the top border (which is the bottom of tax invoice bar)
+    const detailsTopY = yPos;
     const col2X = margin + contentWidth / 2;
     const lineSpacing = 12; 
     const addressWidth = contentWidth/2 - 10;
 
+    // --- Left block (Party Details) ---
     let partyY = yPos + lineSpacing; 
 
+    // --- Party Name (Bold), Address, Phone, Email ---
     doc.setFont('helvetica', 'bold');
     doc.text('M/s : ' + (invoice.customerName || 'CASH'), margin, partyY);
     partyY += lineSpacing;
@@ -118,6 +120,7 @@ const drawInvoicePage = async (
     doc.text('Email : ' + (customer?.email || ''), margin, partyY);
     
     
+    // --- Right block (Bill Details) ---
     let billY = yPos + lineSpacing;
 
     doc.setFont('helvetica', 'bold');
@@ -139,15 +142,15 @@ const drawInvoicePage = async (
     const partyDetailsHeight = partyY - yPos;
     yPos += Math.max(billDetailsHeight, partyDetailsHeight, 50) + lineSpacing; 
     
-    // Draw borders around details section (BUT NOT THE BOTTOM LINE)
+    // Draw borders around details section
     doc.setDrawColor(borderColor);
     doc.line(margin, detailsTopY, margin, yPos); // Left
     doc.line(pageWidth-margin, detailsTopY, pageWidth-margin, yPos); // Right
-    // doc.line(margin, yPos, pageWidth - margin, yPos); // <-- REMOVED TO PREVENT DOUBLE BORDER
+    doc.line(margin, yPos, pageWidth - margin, yPos); // Bottom
     doc.line(col2X - 5, detailsTopY, col2X - 5, yPos); // Vertical divider
 
     // --- TABLE ---
-    const tableStartY = yPos; // Start table exactly where details section ends
+    const tableStartY = yPos;
     const tableFooterY = 600; 
     const tableColumns = ["Sr.", "Description", "HSN", "Qty.", "Unit", "M.R.P.", "Rate", "V.Dis", "Dis%", "GST%", "Amount"];
 
@@ -177,6 +180,7 @@ const drawInvoicePage = async (
         startY: tableStartY,
         margin: { left: margin, right: margin },
         theme: 'grid',
+        // --- 3. Table headers centered, bold, bg color ---
         headStyles: { 
             fillColor: [227, 253, 255], // #e3fdff
             textColor: titleColor, 
@@ -185,6 +189,7 @@ const drawInvoicePage = async (
             lineWidth: 0.5, 
             halign: 'center' 
         },
+        // --- 4. Table body horizontal border remove ---
         bodyStyles: {
             lineWidth: { top: 0, right: 0.5, bottom: 0, left: 0.5 },
             lineColor: [0, 0, 0]
@@ -193,7 +198,7 @@ const drawInvoicePage = async (
             font: 'helvetica', 
             fontSize: 9, 
             cellPadding: 3, 
-            lineColor: [0, 0, 0],
+            lineColor: [0, 0, 0], // Set default line color to black
             lineWidth: 0.5, 
             valign: 'middle' 
         },
@@ -213,26 +218,37 @@ const drawInvoicePage = async (
             let contentBottomY = table.startY;
 
             if (table.head && table.head.length > 0) {
-                contentBottomY = table.head[0].y + table.head[0].height;
+                const headRow = table.head[0];
+                if (headRow && typeof headRow.y === 'number' && typeof headRow.height === 'number') {
+                    contentBottomY = headRow.y + headRow.height;
+                }
             }
 
             if (table.body && table.body.length > 0) {
                 const lastRow = table.body[table.body.length - 1];
-                contentBottomY = lastRow.y + lastRow.height;
+                if (lastRow && typeof lastRow.y === 'number' && typeof lastRow.height === 'number') {
+                    contentBottomY = lastRow.y + lastRow.height;
+                }
+            } else {
+                contentBottomY = table.startY + table.head[0].height;
+            }
+
+            if (typeof contentBottomY !== 'number' || isNaN(contentBottomY)) {
+                return;
             }
             
             doc.setDrawColor(0, 0, 0);
             doc.setLineWidth(0.5);
 
-            // --- ADDED: Draw bottom border for the last child ---
+            // --- 4. Draw bottom border for the last row ---
             if (table.body.length > 0) {
               doc.line(margin, contentBottomY, pageWidth - margin, contentBottomY);
             }
             
-            // --- UPDATED: Draw vertical lines to touch the footer ---
+            // Draw vertical lines for empty rows
             table.columns.forEach((col: any) => {
                 if (col && typeof col.x === 'number') {
-                     // Draw from last row bottom all the way to tableFooterY
+                     // Draw from last row bottom to table footer
                      doc.line(col.x, contentBottomY, col.x, tableFooterY);
                 }
             });
@@ -240,7 +256,6 @@ const drawInvoicePage = async (
             const lastColumn = table.columns[table.columns.length - 1];
             if (lastColumn && typeof lastColumn.x === 'number' && typeof lastColumn.width === 'number') {
                 const lastLineX = lastColumn.x + lastColumn.width;
-                // Draw from last row bottom all the way to tableFooterY
                 doc.line(lastLineX, contentBottomY, lastLineX, tableFooterY);
             }
             
@@ -253,7 +268,7 @@ const drawInvoicePage = async (
     });
     
     doc.setDrawColor(borderColor);
-    doc.line(margin, tableFooterY, pageWidth - margin, tableFooterY); // This closes the empty table area
+    doc.line(margin, tableFooterY, pageWidth - margin, tableFooterY);
 
     // --- FOOTER SECTION ---
     let footerY = tableFooterY + 12; 
