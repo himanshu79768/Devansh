@@ -74,10 +74,7 @@ const drawInvoicePage = async (
     
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(headerColor);
-    const udyamText = `UDYAM NO: Udyam-GA-01-0006078`; // Hardcoded from image
     const gstinText = `GSTIN : ${entityDetails.gstin}`;
-    doc.text(udyamText, pageWidth / 2, yPos, { align: 'center' });
-    yPos += 10;
     doc.text(gstinText, pageWidth / 2, yPos, { align: 'center' });
     
     yPos = Math.max(yPos, margin + qrSize + 20); // Ensure yPos is below the QR code block
@@ -129,7 +126,6 @@ const drawInvoicePage = async (
 
     doc.setFont('helvetica', 'bold');
     doc.text("EWAY BILL NO :", col2X, yPos + 36);
-    doc.text("IRN :", col2X, yPos + 48);
     
     yPos += 60;
     
@@ -142,9 +138,7 @@ const drawInvoicePage = async (
     // --- TABLE ---
     const tableStartY = yPos;
     const tableFooterY = 700; // Fixed bottom position for the table
-    const tableColumns = isInterState
-        ? ["S.N", "DESCRIPTION", "PCK", "HSN", "Qty.", "M.R.P.", "Rate", "V.Dis", "Dis%", "IGST%", "Amount"]
-        : ["S.N", "DESCRIPTION", "PCK", "HSN", "Qty.", "M.R.P.", "Rate", "V.Dis", "Dis%", "SGst%", "CGst%", "Amount"];
+    const tableColumns = ["S.N", "DESCRIPTION", "HSN", "Unit", "Qty.", "M.R.P.", "Rate", "V.Dis", "Dis%", "GST%", "Amount"];
 
     const tableRows: any[][] = invoice.items.map((item, index) => {
         const amount = (item.quantity || 0) * (item.rate || 0); // Amount is pre-discount in this format
@@ -153,23 +147,16 @@ const drawInvoicePage = async (
         const rowData = [
             index + 1,
             `${item.description} [${item.size || 'N/A'}]`,
-            '1', // PCK placeholder
             stockItems.find(si => si.id === item.stockItemId)?.hsnCode || '',
+            item.unit,
             (item.quantity || 0).toFixed(3),
             (item.mrp || 0).toFixed(2),
             (item.rate || 0).toFixed(2),
             '0.00', // V.Dis placeholder
             item.discount.type === 'percentage' ? (item.discount.value || 0).toFixed(2) : '0.00',
+            gstRate.toFixed(2),
+            amount.toFixed(2)
         ];
-
-        if (isInterState) {
-            rowData.push(gstRate.toFixed(2));
-        } else {
-            rowData.push((gstRate / 2).toFixed(2));
-            rowData.push((gstRate / 2).toFixed(2));
-        }
-        
-        rowData.push(amount.toFixed(2));
         return rowData;
     });
 
@@ -177,18 +164,20 @@ const drawInvoicePage = async (
         head: [tableColumns],
         body: tableRows,
         startY: tableStartY,
+        margin: { left: margin, right: margin },
         theme: 'grid',
         styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, lineColor: borderColor, lineWidth: 0.5 },
         headStyles: { fillColor: [255, 255, 255], textColor: titleColor, fontStyle: 'bold', lineColor: borderColor, lineWidth: 0.5 },
         columnStyles: {
             0: { halign: 'center', cellWidth: 25 }, // S.N
             1: { cellWidth: 120 }, // Description
-            4: { halign: 'right' }, // Qty
-            5: { halign: 'right' }, // MRP
+            4: { halign: 'right' }, // Qty.
+            5: { halign: 'right' }, // M.R.P.
             6: { halign: 'right' }, // Rate
             7: { halign: 'right' }, // V.Dis
             8: { halign: 'right' }, // Dis%
-            [tableColumns.length - 1]: { halign: 'right' }, // Amount
+            9: { halign: 'right' }, // GST%
+            10: { halign: 'right' }, // Amount
         },
         didDrawPage: (data: any) => {
             const table = data.table;
@@ -256,7 +245,20 @@ const drawInvoicePage = async (
     // TOTALS BLOCK
     const totalsX = contentWidth * 0.65 + margin;
     const totalsValueX = pageWidth - margin;
-    let totalsY = footerY + 2;
+    
+    // Calculate the number of lines in the totals block to dynamically position it
+    let numTotalLines = 1; // For SUB TOTAL
+    if (isInterState) {
+        numTotalLines++;
+    } else {
+        numTotalLines += 2; // For SGST, CGST
+    }
+    if ((invoice.roundingOff || 0) !== 0) {
+        numTotalLines++;
+    }
+
+    const grandTotalTargetY = footerY + 35; // Align with "Amount in words"
+    let totalsY = grandTotalTargetY - (numTotalLines * 12); // Calculate starting Y to make GRAND TOTAL line up
 
     const drawTotalLine = (label: string, value: string, isBold = false) => {
         doc.setFontSize(isBold ? 10 : 9);
