@@ -1,4 +1,4 @@
-import { Invoice, Customer, EntityDetails, StockItem, PrintSettings } from '../../types';
+Import { Invoice, Customer, EntityDetails, StockItem, PrintSettings } from '../../types';
 import { numberToWords } from '../../services/numberToWords';
 import QRCode from 'qrcode';
 
@@ -33,7 +33,9 @@ const drawInvoicePage = async (
     
     const headerColor = '#D94682'; 
     const titleColor = '#333333';
-    const borderColor = '#000000'; // All border color #000
+    // --- MODIFICATION: Changed border color to #333333 ---
+    const borderColor = '#333333'; 
+    const borderRgb = [51, 51, 51]; // RGB for #333333
 
     let yPos = margin;
 
@@ -141,8 +143,9 @@ const drawInvoicePage = async (
     yPos += Math.max(billDetailsHeight, partyDetailsHeight, 50) + lineSpacing; 
     
     doc.setDrawColor(borderColor);
-    doc.line(margin, detailsTopY, margin, yPos); // Left
-    doc.line(pageWidth-margin, detailsTopY, pageWidth-margin, yPos); // Right
+    // --- MODIFICATION: Removed redundant/overlapping left/right borders. The final page border will handle this. ---
+    // doc.line(margin, detailsTopY, margin, yPos); // Left
+    // doc.line(pageWidth-margin, detailsTopY, pageWidth-margin, yPos); // Right
     doc.line(col2X - 5, detailsTopY, col2X - 5, yPos); // Vertical divider
 
     // --- TABLE ---
@@ -180,19 +183,22 @@ const drawInvoicePage = async (
             fillColor: [227, 253, 255], 
             textColor: titleColor, 
             fontStyle: 'bold', 
-            lineColor: [0, 0, 0], 
+            // --- MODIFICATION: Changed border color to #333 ---
+            lineColor: borderRgb, 
             lineWidth: 0.5, 
             halign: 'center' 
         },
         bodyStyles: {
+            // --- MODIFICATION: Changed border color to #333 ---
             lineWidth: { top: 0, right: 0.5, bottom: 0, left: 0.5 },
-            lineColor: [0, 0, 0]
+            lineColor: borderRgb
         },
         styles: { 
             font: 'Helvetica', 
             fontSize: 9, 
             cellPadding: 3, 
-            lineColor: [0, 0, 0],
+            // --- MODIFICATION: Changed border color to #333 ---
+            lineColor: borderRgb,
             lineWidth: 0.5, 
             valign: 'middle' 
         },
@@ -229,13 +235,16 @@ const drawInvoicePage = async (
             }
             // --- END FIX ---
 
-            doc.setDrawColor(0, 0, 0);
+            // --- MODIFICATION: Set draw color for vertical lines ---
+            doc.setDrawColor(borderColor);
             doc.setLineWidth(0.5);
 
             if (table.body.length > 0) {
               doc.line(margin, contentBottomY, pageWidth - margin, contentBottomY);
             }
             
+            // --- MODIFICATION: Added safety checks (already present in user's code) ---
+            // These checks are crucial to prevent the 'invalid argument' error.
             table.columns.forEach((col: any) => {
                 if (col && typeof col.x === 'number') {
                      doc.line(col.x, contentBottomY, col.x, tableFooterY);
@@ -247,6 +256,7 @@ const drawInvoicePage = async (
                 const lastLineX = lastColumn.x + lastColumn.width;
                 doc.line(lastLineX, contentBottomY, lastLineX, tableFooterY);
             }
+            // --- END SAFETY CHECKS ---
             
             // Watermark
             const watermarkText = "DIXCY SCOTT BODY LANGUAGE JO CHHA JAAYE";
@@ -381,8 +391,11 @@ const drawInvoicePage = async (
     // Final Page Borders
     doc.setDrawColor(borderColor);
     doc.line(margin, bottomSectionTopY, pageWidth - margin, bottomSectionTopY); // Top border for this final section
+    
+    // --- MODIFICATION: These lines are now the single source for left/right borders ---
     doc.line(margin, 28, margin, finalBottomY); // Left Page Border
     doc.line(pageWidth - margin, 28, pageWidth - margin, finalBottomY); // Right Page Border
+    
     doc.line(margin, finalBottomY, pageWidth - margin, finalBottomY); // Bottom Page Border
 };
 
