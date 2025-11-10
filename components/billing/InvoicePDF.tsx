@@ -30,9 +30,7 @@ const drawInvoicePage = async (
     const isInterState = customer?.state && entityDetails.state && customer.state !== entityDetails.state;
 
     // --- FONTS & COLORS ---
-    // Registering Poppins if available, otherwise falling back to helvetica
     try {
-        // This assumes a font file is available; for now, we'll stick to built-ins.
         doc.setFont('helvetica');
     } catch(e) {
         console.warn("Font not available, falling back to default.");
@@ -109,9 +107,19 @@ const drawInvoicePage = async (
     doc.setFont('helvetica', 'normal');
     doc.text(invoice.customerName || 'CASH', margin + 25, yPos + 12);
 
+    doc.setFont('helvetica', 'bold');
+    doc.text('Phone:', margin, yPos + 24);
+    doc.setFont('helvetica', 'normal');
+    doc.text(customer?.phone || '', margin + 35, yPos + 24);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('Email:', margin, yPos + 36);
+    doc.setFont('helvetica', 'normal');
+    doc.text(customer?.email || '', margin + 35, yPos + 36);
+
     if (customer?.address) {
-        const addressLines = doc.splitTextToSize(customer.address, contentWidth/2 - 10);
-        doc.text(addressLines, margin, yPos + 24);
+        const addressLines = doc.splitTextToSize(customer.address, contentWidth/2 - 20);
+        doc.text(addressLines, margin, yPos + 48);
     }
     
     doc.setFont('helvetica', 'bold');
@@ -126,8 +134,13 @@ const drawInvoicePage = async (
 
     doc.setFont('helvetica', 'bold');
     doc.text("EWAY BILL NO :", col2X, yPos + 36);
+    // Add Ref:
+    doc.setFont('helvetica', 'bold');
+    doc.text("Ref :", col2X, yPos + 48);
+    doc.setFont('helvetica', 'normal');
+    doc.text((invoice as any).reference || '', col2X + 70, yPos + 48); // Using (invoice as any) for potential 'reference' field
     
-    yPos += 60;
+    yPos += 72; // Increased height for new fields
     
     // Draw borders around details section
     doc.line(margin, detailsTopY, margin, yPos); // Left
@@ -138,23 +151,28 @@ const drawInvoicePage = async (
     // --- TABLE ---
     const tableStartY = yPos;
     const tableFooterY = 580; // Fixed bottom position for the table
-    const tableColumns = ["S.N", "DESCRIPTION", "HSN", "Unit", "Qty.", "M.R.P.", "Rate", "V.Dis", "Dis%", "GST%", "Amount"];
+    // Updated columns to match the image
+    const tableColumns = ["S.N", "PCK", "HSN", "Qty.", "M.R.P.", "Rate", "V.Dis", "Dis%", "SGST%", "CGST%", "Amount"];
 
     const tableRows: any[][] = invoice.items.map((item, index) => {
-        const amount = (item.quantity || 0) * (item.rate || 0); // Amount is pre-discount in this format
+        const amount = (item.quantity || 0) * (item.rate || 0);
         const gstRate = item.gstPercentage || 0;
+        const halfGst = (gstRate / 2);
         
+        // Combine HSN and Description, as seen in the image
+        const hsnDescription = `${stockItems.find(si => si.id === item.stockItemId)?.hsnCode || ''}\n${item.description} [${item.size || 'N/A'}]`;
+
         const rowData = [
             index + 1,
-            `${item.description} [${item.size || 'N/A'}]`,
-            stockItems.find(si => si.id === item.stockItemId)?.hsnCode || '',
-            item.unit,
+            item.unit || '', // Assuming item.unit holds the 'PCK' value (e.g., 5, 10)
+            hsnDescription,
             (item.quantity || 0).toFixed(3),
             (item.mrp || 0).toFixed(2),
             (item.rate || 0).toFixed(2),
             '0.00', // V.Dis placeholder
             item.discount.type === 'percentage' ? (item.discount.value || 0).toFixed(2) : '0.00',
-            gstRate.toFixed(2),
+            isInterState ? '0.00' : halfGst.toFixed(2), // SGST%
+            isInterState ? '0.00' : halfGst.toFixed(2), // CGST%
             amount.toFixed(2)
         ];
         return rowData;
@@ -166,18 +184,21 @@ const drawInvoicePage = async (
         startY: tableStartY,
         margin: { left: margin, right: margin },
         theme: 'grid',
-        styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, lineColor: borderColor, lineWidth: 0.5 },
+        styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, lineColor: borderColor, lineWidth: 0.5, valign: 'middle' },
         headStyles: { fillColor: [255, 255, 255], textColor: titleColor, fontStyle: 'bold', lineColor: borderColor, lineWidth: 0.5 },
+        // Updated column styles for new layout
         columnStyles: {
             0: { halign: 'center', cellWidth: 25 }, // S.N
-            1: { cellWidth: 120 }, // Description
-            4: { halign: 'right' }, // Qty.
-            5: { halign: 'right' }, // M.R.P.
-            6: { halign: 'right' }, // Rate
-            7: { halign: 'right' }, // V.Dis
-            8: { halign: 'right' }, // Dis%
-            9: { halign: 'right' }, // GST%
-            10: { halign: 'right' }, // Amount
+            1: { halign: 'right', cellWidth: 30 },  // PCK
+            2: { cellWidth: 120, styles: { cellPadding: 3, fontSize: 8 } }, // HSN/Description
+            3: { halign: 'right', cellWidth: 35 }, // Qty.
+            4: { halign: 'right', cellWidth: 45 }, // M.R.P.
+            5: { halign: 'right', cellWidth: 45 }, // Rate
+            6: { halign: 'right', cellWidth: 35 }, // V.Dis
+            7: { halign: 'right', cellWidth: 35 }, // Dis%
+            8: { halign: 'right', cellWidth: 40 }, // SGST%
+            9: { halign: 'right', cellWidth: 40 }, // CGST%
+            10: { halign: 'right', cellWidth: 55 }, // Amount
         },
         didDrawPage: (data: any) => {
             const table = data.table;
@@ -205,6 +226,7 @@ const drawInvoicePage = async (
             doc.setDrawColor(borderColor);
             doc.setLineWidth(0.5);
 
+            // Draw vertical lines for empty rows
             table.columns.forEach((col: any) => {
                 if (col && typeof col.x === 'number') {
                      doc.line(col.x, contentBottomY, col.x, tableFooterY);
@@ -250,23 +272,30 @@ const drawInvoicePage = async (
     };
     
     const subTotal = invoice.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0);
+    const gstRate = (invoice.items[0]?.gstPercentage || 0) / 2;
+    
     drawTotalLine("SUB TOTAL", subTotal.toFixed(2));
     if (isInterState) {
-        drawTotalLine(`IGST`, (invoice.igst || 0).toFixed(2));
+        // Even if InterState, image template shows SGST/CGST labels
+        drawTotalLine(`SGST ${gstRate.toFixed(1)} %`, '0.00');
+        drawTotalLine(`CGST ${gstRate.toFixed(1)} %`, '0.00');
+        drawTotalLine(`IGST ${(gstRate * 2).toFixed(1)} %`, (invoice.igst || 0).toFixed(2)); // Add IGST line if inter-state
     } else {
-        drawTotalLine(`SGST ${(invoice.items[0]?.gstPercentage || 0)/2}%`, (invoice.sgst || 0).toFixed(2));
-        drawTotalLine(`CGST ${(invoice.items[0]?.gstPercentage || 0)/2}%`, (invoice.cgst || 0).toFixed(2));
+        drawTotalLine(`SGST ${gstRate.toFixed(1)} %`, (invoice.sgst || 0).toFixed(2));
+        drawTotalLine(`CGST ${gstRate.toFixed(1)} %`, (invoice.cgst || 0).toFixed(2));
     }
+    
     if ((invoice.roundingOff || 0) !== 0) {
-        drawTotalLine("Roundoff", (invoice.roundingOff || 0).toFixed(2));
+        drawTotalLine("Round Off", (invoice.roundingOff || 0).toFixed(2)); // Match image casing
     }
     
     // INFO BLOCK (Left/Center side)
     let infoY = footerY;
-    const gstSummaryText = `GST ${subTotal.toFixed(2)} * ${(invoice.items[0]?.gstPercentage || 0)}% = ${invoice.cgst.toFixed(2)} SGST + ${invoice.sgst.toFixed(2)} CGST, DELEVERY BY HAND TO HAND`;
+    // Format GST summary to match image
+    const gstSummaryText = `GST ${subTotal.toFixed(2)}*${gstRate}%+${gstRate}%=${(invoice.cgst || 0).toFixed(2)}CGST+${(invoice.sgst || 0).toFixed(2)}SGST, DELEVERY BY HAND TO HAND`;
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text(gstSummaryText, margin + 2, infoY);
+    doc.text(gstSummaryText, margin + 2, infoY, { maxWidth: contentWidth * 0.6 });
     infoY += 10;
     
     const totalQty = invoice.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
@@ -299,13 +328,13 @@ const drawInvoicePage = async (
     doc.text("GRAND TOTAL", totalsX, grandTotalY, { align: 'left' });
     doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalY, { align: 'right' });
 
-    // Adjust footerY based on the height of the (potentially multiline) amount in words text
-    const textHeight = amountInWordsLines.length * 9; // Approx height for font size 9
-    footerY = grandTotalY + Math.max(textHeight, 10) - 8; // Adjust position for bottom border
+    const textHeight = amountInWordsLines.length * 9; 
+    footerY = grandTotalY + Math.max(textHeight, 10) - 8;
 
     doc.line(margin, footerY, pageWidth - margin, footerY); // Bottom border
     
     footerY += 2;
+    const bottomSectionTopY = footerY; // Y-pos for top of final section
     
     // BOTTOM SECTION (Terms, Bank, Signature)
     const col1Width = contentWidth * 0.7;
@@ -316,7 +345,7 @@ const drawInvoicePage = async (
     footerY += 10;
     doc.setFont('helvetica', 'normal');
     const terms = (entityDetails.termsAndConditions || 'E.&O.E.').replace(/\\n/g, '\n');
-    const termsLines = doc.splitTextToSize(terms, col1Width - 5);
+    const termsLines = doc.splitTextToSize(terms, col1Width - 10); // Added padding
     doc.text(termsLines, margin, footerY);
     footerY += termsLines.length * 9 + 5;
 
@@ -325,27 +354,32 @@ const drawInvoicePage = async (
         doc.setFont('helvetica', 'bold');
         doc.text("BANK DETAIL:", margin, footerY);
         doc.setFont('helvetica', 'normal');
-        doc.text(`${bank.name} BRANCH: ${bank.branch}`, margin + 65, footerY);
+        doc.text(`${bank.name} BRANCH: ${bank.branch}`, margin + 65, footerY, { maxWidth: col1Width - 70 });
         footerY += 9;
         doc.setFont('helvetica', 'bold');
         doc.text("A/C.NO:", margin, footerY);
         doc.setFont('helvetica', 'normal');
-        doc.text(`${bank.accountNumber} IFSC CODE:${bank.ifsc}`, margin + 40, footerY);
+        doc.text(`${bank.accountNumber} IFSC CODE:${bank.ifsc}`, margin + 40, footerY, { maxWidth: col1Width - 45 });
         footerY += 9;
     }
     
     doc.text("Received by", margin, footerY);
 
     // Signature Area
-    const signatureY = grandTotalY + 30;
+    const signatureY = bottomSectionTopY + 20; // Position relative to top of section
     doc.setFont('helvetica', 'bold');
-    doc.text(`For ${entityDetails.name.toUpperCase()}`, col2Xpos, signatureY, { align: 'left', maxWidth: contentWidth - col1Width });
-    doc.text("Authorised signatory", col2Xpos, signatureY + 45, { align: 'left', maxWidth: contentWidth - col1Width });
+    doc.text(`For ${entityDetails.name.toUpperCase()}`, col2Xpos, signatureY, { align: 'left', maxWidth: contentWidth - col1Width - 5 });
+    doc.text("Authorised signatory", col2Xpos, signatureY + 45, { align: 'left', maxWidth: contentWidth - col1Width - 5 });
     
     // Bottom Border Lines
-    doc.line(margin, footerY + 5, pageWidth - margin, footerY + 5);
-    doc.line(margin, 28, margin, footerY + 5); // Left Page Border
-    doc.line(pageWidth - margin, 28, pageWidth - margin, footerY + 5); // Right Page Border
+    const bottomSectionBottomY = footerY + 5;
+    doc.line(margin, bottomSectionBottomY, pageWidth - margin, bottomSectionBottomY); // Bottom Page Border
+    doc.line(margin, 28, margin, bottomSectionBottomY); // Left Page Border
+    doc.line(pageWidth - margin, 28, pageWidth - margin, bottomSectionBottomY); // Right Page Border
+    
+    // Add vertical separator line
+    doc.setLineWidth(0.5);
+    doc.line(col2Xpos - 5, bottomSectionTopY, col2Xpos - 5, bottomSectionBottomY);
 };
 
 export const generateInvoicePDF = async (
@@ -380,7 +414,6 @@ export const generateInvoicePDF = async (
         }
     } catch (error) {
         console.error("Error during PDF generation:", error);
-        // Re-throw the error so it can be caught by the calling function (e.g., in InvoiceForm)
         if (error instanceof Error) {
             throw new Error(`jsPDF Error: ${error.message}`);
         } else {
