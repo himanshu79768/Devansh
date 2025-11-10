@@ -8,7 +8,6 @@ import PurchaseInvoiceForm from './components/purchase/PurchaseInvoiceForm';
 import InvoiceForm from './components/billing/InvoiceForm';
 import LedgersPage from './components/ledgers/LedgersPage';
 import { AppProvider, useAppContext } from './context/AppContext';
-import ManagementPage from './components/manage/ManagementPage';
 import GetStartedPage from './components/setup/GetStartedPage';
 import EntityDetailsPage from './components/setup/EntityDetailsPage';
 import UserGuidePage from './components/setup/UserGuidePage';
@@ -50,7 +49,6 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/sales/invoice/view/:id" element={<InvoiceForm />} />
         <Route path="/sales/invoices" element={<AllInvoicesPage />} />
         <Route path="/sales/ledger-book" element={<LedgersPage />} />
-        <Route path="/manage/ledgers" element={<ManagementPage />} />
 
         {/* Purchase Routes */}
         <Route path="/purchases" element={<PurchaseOverviewPage />} />
@@ -87,10 +85,11 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/purchase" element={<Navigate to="/purchases/add-invoice" replace />} />
         <Route path="/billing/cash" element={<Navigate to="/sales/create-invoice" replace />} />
         <Route path="/billing/credit" element={<Navigate to="/sales/create-invoice" replace />} />
-        <Route path="/manage" element={<Navigate to="/manage/ledgers" replace />} />
-        <Route path="/sales/add-ledger" element={<Navigate to="/manage/ledgers" replace />} />
+        <Route path="/manage" element={<Navigate to="/sales/ledger-book" replace />} />
+        <Route path="/manage/ledgers" element={<Navigate to="/sales/ledger-book" replace />} />
+        <Route path="/sales/add-ledger" element={<Navigate to="/sales/ledger-book" replace />} />
         <Route path="/purchases/suppliers" element={<Navigate to="/sales/ledger-book" replace />} />
-        <Route path="/purchases/add-supplier" element={<Navigate to="/manage/ledgers" replace />} />
+        <Route path="/purchases/add-supplier" element={<Navigate to="/sales/ledger-book" replace />} />
         <Route path="/purchases/supplier-statement" element={<Navigate to="/sales/ledger-book" replace />} />
       </Routes>
     </div>
