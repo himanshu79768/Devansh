@@ -1,11 +1,17 @@
-
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
+import SalesCsvImportModal from './SalesCsvImportModal';
 
 const AddIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    </svg>
+);
+
+const CsvIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
     </svg>
 );
 
@@ -18,6 +24,8 @@ const AllInvoicesPage: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState<SortByType>('date');
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
+    const [isCsvModalOpen, setCsvModalOpen] = useState(false);
+
 
     useEffect(() => {
         try {
@@ -110,10 +118,17 @@ const AllInvoicesPage: React.FC = () => {
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up">
-            <div>
+            <div className="px-6">
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <h1 className="text-2xl font-bold text-gray-900">Sales Book</h1>
                     <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setCsvModalOpen(true)}
+                            className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
+                        >
+                            <CsvIcon />
+                            <span className="hidden sm:inline sm:ml-2">Import CSV</span>
+                        </button>
                         <Link to="/sales/create-invoice" className="flex items-center gap-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 active:scale-95 px-4 py-2">
                             <AddIcon />
                             <span className="hidden sm:inline">Add Invoice</span>
@@ -192,6 +207,10 @@ const AllInvoicesPage: React.FC = () => {
                     </div>
                 </div>
             </div>
+            <SalesCsvImportModal
+                isOpen={isCsvModalOpen}
+                onClose={() => setCsvModalOpen(false)}
+            />
         </div>
     );
 };

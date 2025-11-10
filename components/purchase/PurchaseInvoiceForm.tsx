@@ -666,43 +666,53 @@ const PurchaseInvoiceForm: React.FC = () => {
             showToast('Ledger details not found.', 'error');
             return;
         }
-
+    
+        const summary = `Purchase Invoice Summary from ${viewedInvoice.customerName}:\n` +
+            `Entry No: ${viewedInvoice.entryNumber}\n` +
+            `Supplier Inv No: ${viewedInvoice.invoiceNumber}\n` +
+            `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
+            `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
+            `Shared from Gayatri Timbers Accounting.`;
+    
+        // Copy summary to clipboard as a fallback for apps that ignore the text field.
+        if (navigator.clipboard) {
+            try {
+                await navigator.clipboard.writeText(summary);
+                // Inform user, so they can paste it if needed.
+                showToast('Summary copied! You can paste it in your message.', 'success');
+            } catch (err) {
+                console.warn('Could not copy summary to clipboard:', err);
+            }
+        }
+    
         if (!navigator.share) {
             showToast('Sharing is not supported on your browser. Downloading instead.', 'error');
             generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'save');
             return;
         }
-
+    
         try {
             const pdfBlob = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'blob') as Blob;
             if (!pdfBlob) {
                 throw new Error('Failed to generate PDF blob.');
             }
-
-            const pdfFile = new File([pdfBlob], `Purchase-${viewedInvoice.invoiceNumber}.pdf`, {
+    
+            const pdfFile = new File([pdfBlob], `Purchase-Entry-${viewedInvoice.entryNumber}.pdf`, {
                 type: 'application/pdf',
             });
-
-            const summary = `Purchase Invoice Summary from ${viewedInvoice.customerName}:\n` +
-                `Entry No: ${viewedInvoice.entryNumber}\n` +
-                `Supplier Inv No: ${viewedInvoice.invoiceNumber}\n` +
-                `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
-                `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
-                `Shared from Gayatri Timbers Accounting.`;
-
+    
             if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
                 await navigator.share({
                     title: `Purchase Entry #${viewedInvoice.entryNumber}`,
                     text: summary,
                     files: [pdfFile],
                 });
-                showToast('Purchase invoice shared successfully!', 'success');
             } else {
                 await navigator.share({
                     title: `Purchase Entry #${viewedInvoice.entryNumber}`,
                     text: summary,
                 });
-                showToast('Purchase details shared! File sharing not supported.', 'success');
+                showToast('File sharing not supported, sharing text summary only.', 'success');
             }
         } catch (error) {
             if ((error as DOMException).name !== 'AbortError') {

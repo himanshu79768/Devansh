@@ -540,45 +540,53 @@ const InvoiceForm: React.FC = () => {
             showToast('Cannot share. Invoice data is not available.', 'error');
             return;
         }
-
+    
+        const customer = customers.find(c => c.id === viewedInvoice.customerId);
+        const summary = `Invoice Summary for ${viewedInvoice.customerName}:\n` +
+            `Invoice No: ${viewedInvoice.invoiceNumber}\n` +
+            `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
+            `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
+            `Shared from Gayatri Timbers Accounting.`;
+    
+        // Copy summary to clipboard as a fallback for apps that ignore the text field.
+        if (navigator.clipboard) {
+            try {
+                await navigator.clipboard.writeText(summary);
+                // Inform user, so they can paste it if needed.
+                showToast('Summary copied! You can paste it in your message.', 'success');
+            } catch (err) {
+                console.warn('Could not copy summary to clipboard:', err);
+            }
+        }
+    
         if (!navigator.share) {
-            showToast('Sharing is not supported on your browser. Downloading instead.', 'error');
-            const customer = customers.find(c => c.id === viewedInvoice.customerId);
+            showToast('Sharing not supported. Downloading instead.', 'error');
             generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'save');
             return;
         }
-
+    
         try {
-            const customer = customers.find(c => c.id === viewedInvoice.customerId);
-
             const pdfBlob = generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'blob') as Blob;
             if (!pdfBlob) {
                 throw new Error('Failed to generate PDF blob.');
             }
-
+    
             const pdfFile = new File([pdfBlob], `Invoice-${viewedInvoice.invoiceNumber}.pdf`, {
                 type: 'application/pdf',
             });
-
-            const summary = `Invoice Summary for ${viewedInvoice.customerName}:\n` +
-                `Invoice No: ${viewedInvoice.invoiceNumber}\n` +
-                `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
-                `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
-                `Shared from Gayatri Timbers Accounting.`;
-
+    
             if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
                 await navigator.share({
                     title: `Invoice #${viewedInvoice.invoiceNumber}`,
                     text: summary,
                     files: [pdfFile],
                 });
-                showToast('Invoice shared successfully!', 'success');
             } else {
                 await navigator.share({
                     title: `Invoice #${viewedInvoice.invoiceNumber}`,
                     text: summary,
                 });
-                showToast('Invoice details shared! File sharing not supported.', 'success');
+                showToast('File sharing not supported, sharing text summary only.', 'success');
             }
         } catch (error) {
             if ((error as DOMException).name !== 'AbortError') {

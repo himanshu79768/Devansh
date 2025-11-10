@@ -86,6 +86,19 @@ const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
             setCsvFile(e.dataTransfer.files[0]);
         }
     };
+    
+    const handleDownloadTemplate = () => {
+        const header = 'name,stockCategory,unit,size,mrp,rateA,rateB,rateC,hsnCode,gstPercentage,quantity,purchaseRate\n';
+        const blob = new Blob([header], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'stock_import_template.csv');
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     const handlePreview = () => {
         if (!csvFile) {
@@ -189,49 +202,78 @@ const CsvImportModal: React.FC<CsvImportModalProps> = ({ isOpen, onClose }) => {
     const modalAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100' : 'opacity-0';
     const panelAnimationClass = (isOpen && !isAnimatingOut) ? 'opacity-100 scale-100' : 'opacity-0 scale-95';
 
-    const renderUploadView = () => (
-        <>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Import Stock Items from CSV</h2>
-            <div className="flex-grow overflow-y-auto pr-4 space-y-6">
-                <div>
-                    <label htmlFor="csv-upload" className="w-full">
-                        <div
-                            onDragOver={handleDragOver}
-                            onDragLeave={handleDragLeave}
-                            onDrop={handleDrop}
-                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
-                        >
-                            <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
-                            <p className="font-semibold text-gray-700">
-                                {csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}
-                            </p>
-                            <p className="text-sm text-gray-500">or click to browse</p>
+    const renderUploadView = () => {
+        const FileIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+        );
+        const DownloadIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-10l-4 4m0 0l-4-4m4 4V3" />
+            </svg>
+        );
+
+        return (
+            <>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">Import Stock Items from CSV</h2>
+                <div className="flex-grow overflow-y-auto pr-4 space-y-6">
+                    <div>
+                        <label htmlFor="csv-upload" className="w-full">
+                            <div
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
+                                className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}`}
+                            >
+                                <UploadIcon className="h-12 w-12 text-gray-400 mb-3" />
+                                <p className="font-semibold text-gray-700">
+                                    {csvFile ? `Selected: ${csvFile.name}` : 'Drag & drop your CSV file here'}
+                                </p>
+                                <p className="text-sm text-gray-500">or click to browse</p>
+                            </div>
+                        </label>
+                        <input type="file" id="csv-upload" accept=".csv" className="hidden" onChange={handleFileChange} />
+                    </div>
+                    <div>
+                        <div className="bg-gray-100 p-3 rounded-lg flex items-center justify-between mb-4">
+                            <div className="flex items-center gap-3">
+                                <FileIcon />
+                                <span className="font-semibold text-gray-800 text-sm">stock_import_template.csv</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleDownloadTemplate}
+                                className="flex items-center gap-2 p-2 sm:px-3 sm:py-1.5 bg-white border border-gray-300 text-gray-800 font-semibold rounded-md hover:bg-gray-200 transition-colors text-xs"
+                            >
+                                <DownloadIcon />
+                                <span className="hidden sm:inline">Download</span>
+                            </button>
                         </div>
-                    </label>
-                    <input type="file" id="csv-upload" accept=".csv" className="hidden" onChange={handleFileChange} />
-                </div>
-                <div>
-                    <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
-                    <p className="text-sm text-gray-600 mb-3">Your CSV file must contain a header row with the following columns in this exact order. All text should be without quotes.</p>
-                    <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
-                        name,stockCategory,unit,size,mrp,rateA,rateB,rateC,hsnCode,gstPercentage,quantity,purchaseRate
+                        <h3 className="font-bold text-lg text-gray-800 mb-2">Instructions</h3>
+                        <ol className="list-decimal list-inside space-y-4 text-sm text-gray-700">
+                            <li><span className="font-semibold">Download:</span> Click the button above to get the template file.</li>
+                            <li><span className="font-semibold">Headers:</span> Open the file. It has pre-filled headers. <strong className="font-semibold text-red-600">Do not change them.</strong></li>
+                            <li><span className="font-semibold">Fill Data:</span> Add your stock item details under the correct columns. Each row is a new item variant.</li>
+                            <li><span className="font-semibold">Upload:</span> Save the file as a CSV and upload it using the drag & drop area.</li>
+                        </ol>
+                        <div className="mt-4">
+                            <p className="text-xs text-gray-500 font-semibold mb-1">Required Header Format:</p>
+                            <div className="bg-gray-100 p-3 rounded-md text-xs font-mono text-gray-800 overflow-x-auto">
+                                name,stockCategory,unit,size,mrp,rateA,rateB,rateC,hsnCode,gstPercentage,quantity,purchaseRate
+                            </div>
+                        </div>
                     </div>
-                    <div className="mt-4 text-sm space-y-1 text-gray-600">
-                        <p><strong className="font-semibold text-gray-800">Required Columns:</strong> name, unit, size, mrp, rateA, gstPercentage, quantity.</p>
-                        <p><strong className="font-semibold text-gray-800">Numeric Columns:</strong> mrp, rateA, rateB, rateC, gstPercentage, quantity, purchaseRate.</p>
-                        <p><strong className="font-semibold text-gray-800">Example Row:</strong></p>
-                        <p className="font-mono text-xs bg-gray-100 p-2 rounded">Century Plywood,Plywood,PCS,8x4 ft,1250,900,850,800,4412,18,50,750</p>
-                    </div>
                 </div>
-            </div>
-            <div className="flex-shrink-0 flex justify-end gap-4 pt-6 border-t mt-4">
-                <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
-                <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
-                    {isLoading ? 'Parsing...' : 'Preview & Import'}
-                </button>
-            </div>
-        </>
-    );
+                <div className="flex-shrink-0 flex justify-end gap-4 pt-6 border-t mt-4">
+                    <button onClick={handleClose} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                    <button onClick={handlePreview} disabled={!csvFile || isLoading} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">
+                        {isLoading ? 'Parsing...' : 'Preview & Import'}
+                    </button>
+                </div>
+            </>
+        )
+    };
 
     const renderPreviewView = () => (
         <>

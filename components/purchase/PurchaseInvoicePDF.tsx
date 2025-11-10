@@ -231,6 +231,6 @@ export const generatePurchasePDF = (
     } else if (outputType === 'blob') {
         return doc.output('blob');
     } else {
-        doc.save(`Purchase-${invoice.invoiceNumber}.pdf`);
+        doc.save(`Purchase-Entry-${invoice.entryNumber}.pdf`);
     }
 };

@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails, AppSettings, PrintSettings } from '../types';
 import { db } from '../services/firebase';
@@ -45,8 +44,10 @@ interface AppContextType {
   updateStockItem: (item: StockItem) => Promise<void>;
   deleteStockItemsByName: (name: string) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
+  addMultiplePurchaseInvoices: (invoices: Omit<PurchaseInvoice, 'id'>[]) => Promise<void>;
   updatePurchaseInvoice: (invoice: PurchaseInvoice) => Promise<void>;
   addInvoice: (invoice: Omit<Invoice, 'id'>) => Promise<Invoice>;
+  addMultipleInvoices: (invoices: Omit<Invoice, 'id'>[]) => Promise<void>;
   updateInvoice: (invoice: Invoice) => Promise<void>;
   deleteInvoice: (invoiceId: string) => Promise<void>;
   deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
@@ -346,6 +347,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return newPurchase;
   };
 
+  const addMultiplePurchaseInvoices = async (invoicesToAdd: Omit<PurchaseInvoice, 'id'>[]) => {
+    if (invoicesToAdd.length === 0) return;
+
+    const updates: { [key: string]: any } = {};
+    const stockIncrements = new Map<string, number>();
+
+    // First pass: aggregate all updates
+    invoicesToAdd.forEach(invoice => {
+        const newKey = db.ref('purchaseInvoices').push().key;
+        if (newKey) {
+            updates[`/purchaseInvoices/${newKey}`] = invoice;
+            
+            invoice.items.forEach(item => {
+                const currentIncrement = stockIncrements.get(item.stockItemId) || 0;
+                stockIncrements.set(item.stockItemId, currentIncrement + item.quantity);
+            });
+        }
+    });
+    
+    // Second pass: apply stock increments based on current state
+    stockIncrements.forEach((quantityToIncrement, stockItemId) => {
+        const stockItem = stockItems.find(si => si.id === stockItemId);
+        const currentQty = stockItem?.quantity || 0;
+        updates[`/stockItems/${stockItemId}/quantity`] = currentQty + quantityToIncrement;
+    });
+
+    await db.ref().update(updates);
+  };
+
   const updatePurchaseInvoice = async (updatedInvoice: PurchaseInvoice) => {
     const originalInvoice = purchaseInvoices.find(inv => inv.id === updatedInvoice.id);
     if (!originalInvoice) {
@@ -404,6 +434,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     await db.ref().update(updates);
     return newInvoice;
+  };
+
+  const addMultipleInvoices = async (invoicesToAdd: Omit<Invoice, 'id'>[]) => {
+    if (invoicesToAdd.length === 0) return;
+
+    const updates: { [key: string]: any } = {};
+    const stockDecrements = new Map<string, number>();
+
+    // First pass: aggregate all updates
+    invoicesToAdd.forEach(invoice => {
+        const newKey = db.ref('invoices').push().key;
+        if (newKey) {
+            updates[`/invoices/${newKey}`] = invoice;
+            
+            invoice.items.forEach(item => {
+                const currentDecrement = stockDecrements.get(item.stockItemId) || 0;
+                stockDecrements.set(item.stockItemId, currentDecrement + item.quantity);
+            });
+        }
+    });
+    
+    // Second pass: apply stock decrements based on current state
+    stockDecrements.forEach((quantityToDecrement, stockItemId) => {
+        const stockItem = stockItems.find(si => si.id === stockItemId);
+        const currentQty = stockItem?.quantity || 0;
+        updates[`/stockItems/${stockItemId}/quantity`] = currentQty - quantityToDecrement;
+    });
+
+    await db.ref().update(updates);
   };
 
   const updateInvoice = async (updatedInvoice: Invoice) => {
@@ -689,7 +748,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
     entityDetails, userName, appSettings, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
-    addPurchaseInvoice, updatePurchaseInvoice, addInvoice, updateInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
+    addPurchaseInvoice, addMultiplePurchaseInvoices, updatePurchaseInvoice, addInvoice, addMultipleInvoices, updateInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
     updateEntityDetails, updateAppSettings, setUserName, logout,
