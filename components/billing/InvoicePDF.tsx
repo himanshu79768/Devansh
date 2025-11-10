@@ -401,5 +401,4 @@ export const generateInvoicePDF = async (
         }
     }
 };
-```http://googleusercontent.com/generated_image_content/0
 
