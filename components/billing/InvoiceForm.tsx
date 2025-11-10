@@ -152,6 +152,7 @@ const InvoiceForm: React.FC = () => {
     const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
+    const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
 
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [invoiceNumberError, setInvoiceNumberError] = useState('');
@@ -243,6 +244,25 @@ const InvoiceForm: React.FC = () => {
             setCurrentIndex(-1);
         }
     }, [id, invoices, navigate, resetForm, showToast, populateForm, location.state]);
+
+    useEffect(() => {
+        if (mode === 'view' && viewedInvoice) {
+            setPdfBlob(null); // Invalidate old blob while new one is generating
+            const generateBlob = async () => {
+                const customer = customers.find(c => c.id === viewedInvoice.customerId);
+                try {
+                    const blob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'blob') as Blob;
+                    setPdfBlob(blob);
+                } catch (error) {
+                    console.error("Failed to pre-generate PDF blob:", error);
+                }
+            };
+            generateBlob();
+        } else {
+            setPdfBlob(null);
+        }
+    }, [mode, viewedInvoice, customers, entityDetails, stockItems, appSettings.print]);
+
 
     useEffect(() => {
         try {
@@ -540,19 +560,20 @@ const InvoiceForm: React.FC = () => {
             showToast('Cannot share. Invoice data is not available.', 'error');
             return;
         }
+        if (!pdfBlob) {
+            showToast('PDF is still generating, please try again in a moment.', 'error');
+            return;
+        }
     
-        const customer = customers.find(c => c.id === viewedInvoice.customerId);
         const summary = `Invoice Summary for ${viewedInvoice.customerName}:\n` +
             `Invoice No: ${viewedInvoice.invoiceNumber}\n` +
             `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
             `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
             `Shared from Gayatri Timbers Accounting.`;
     
-        // Copy summary to clipboard as a fallback for apps that ignore the text field.
         if (navigator.clipboard) {
             try {
                 await navigator.clipboard.writeText(summary);
-                // Inform user, so they can paste it if needed.
                 showToast('Summary copied! You can paste it in your message.', 'success');
             } catch (err) {
                 console.warn('Could not copy summary to clipboard:', err);
@@ -561,16 +582,18 @@ const InvoiceForm: React.FC = () => {
     
         if (!navigator.share) {
             showToast('Sharing not supported. Downloading instead.', 'error');
-            await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'save');
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Invoice-${viewedInvoice.invoiceNumber}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
             return;
         }
     
         try {
-            const pdfBlob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'blob') as Blob;
-            if (!pdfBlob) {
-                throw new Error('Failed to generate PDF blob.');
-            }
-    
             const pdfFile = new File([pdfBlob], `Invoice-${viewedInvoice.invoiceNumber}.pdf`, {
                 type: 'application/pdf',
             });

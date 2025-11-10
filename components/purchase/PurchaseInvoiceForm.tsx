@@ -154,6 +154,7 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [currentItemIndexForCreation, setCurrentItemIndexForCreation] = useState<number | null>(null);
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
+    const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
     
     const [customerId, setCustomerId] = useState('');
     const [entryNumber, setEntryNumber] = useState('');
@@ -229,6 +230,26 @@ const PurchaseInvoiceForm: React.FC = () => {
             setCurrentIndex(-1);
         }
     }, [id, purchaseInvoices, navigate, resetForm, showToast, populateForm, location.state]);
+
+    useEffect(() => {
+        if (mode === 'view' && viewedInvoice) {
+            setPdfBlob(null); // Invalidate old blob
+            const generateBlob = () => {
+                const ledger = customers.find(c => c.id === viewedInvoice.customerId);
+                if (ledger) {
+                    try {
+                        const blob = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'blob') as Blob;
+                        setPdfBlob(blob);
+                    } catch (error) {
+                        console.error("Failed to pre-generate purchase PDF blob:", error);
+                    }
+                }
+            };
+            generateBlob();
+        } else {
+            setPdfBlob(null);
+        }
+    }, [mode, viewedInvoice, customers, entityDetails, appSettings.print]);
 
     useEffect(() => {
         try {
@@ -661,6 +682,10 @@ const PurchaseInvoiceForm: React.FC = () => {
             showToast('Cannot share. Invoice data is not available.', 'error');
             return;
         }
+        if (!pdfBlob) {
+            showToast('PDF is still generating, please try again in a moment.', 'error');
+            return;
+        }
         const ledger = customers.find(c => c.id === viewedInvoice.customerId);
         if (!ledger) {
             showToast('Ledger details not found.', 'error');
@@ -674,11 +699,9 @@ const PurchaseInvoiceForm: React.FC = () => {
             `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
             `Shared from Gayatri Timbers Accounting.`;
     
-        // Copy summary to clipboard as a fallback for apps that ignore the text field.
         if (navigator.clipboard) {
             try {
                 await navigator.clipboard.writeText(summary);
-                // Inform user, so they can paste it if needed.
                 showToast('Summary copied! You can paste it in your message.', 'success');
             } catch (err) {
                 console.warn('Could not copy summary to clipboard:', err);
@@ -687,16 +710,18 @@ const PurchaseInvoiceForm: React.FC = () => {
     
         if (!navigator.share) {
             showToast('Sharing is not supported on your browser. Downloading instead.', 'error');
-            generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'save');
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Purchase-Entry-${viewedInvoice.entryNumber}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
             return;
         }
     
         try {
-            const pdfBlob = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'blob') as Blob;
-            if (!pdfBlob) {
-                throw new Error('Failed to generate PDF blob.');
-            }
-    
             const pdfFile = new File([pdfBlob], `Purchase-Entry-${viewedInvoice.entryNumber}.pdf`, {
                 type: 'application/pdf',
             });

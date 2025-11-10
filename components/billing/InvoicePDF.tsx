@@ -1,47 +1,21 @@
 import { Invoice, Customer, EntityDetails, StockItem, PrintSettings } from '../../types';
 import { numberToWords } from '../../services/numberToWords';
+import QRCode from 'qrcode';
 
 declare const jspdf: any;
 
-declare global {
-    interface Window {
-        QRCode: {
-            toDataURL: (
-                text: string, 
-                options: any, 
-                callback: (err: Error | null, url: string) => void
-            ) => void;
+const generateUpiQr = async (upiId: string, businessName: string, amount: number, invoiceNo: string): Promise<string> => {
+    const upiString = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(businessName)}&am=${amount.toFixed(2)}&tn=${encodeURIComponent(invoiceNo)}`;
+    try {
+        const options = {
+            width: 120,
+            margin: 1,
         };
+        return await QRCode.toDataURL(upiString, options);
+    } catch (err) {
+        console.error("QR Code generation failed:", err);
+        return ""; // Return an empty string on failure
     }
-}
-
-// Helper to load script and ensure it's available
-const loadQRCodeScript = (): Promise<void> => {
-    return new Promise((resolve, reject) => {
-        // If already loaded, resolve immediately
-        if (window.QRCode) {
-            return resolve();
-        }
-
-        const scriptSrc = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
-        
-        // Check if script tag is already in the document
-        let script = document.querySelector(`script[src="${scriptSrc}"]`) as HTMLScriptElement;
-        if (script) {
-            // If it's there but QRCode is not on window, it might be loading.
-            // We can listen to its load event.
-            script.onload = () => resolve();
-            script.onerror = (err) => reject(err);
-            return;
-        }
-
-        // If not, create and append it
-        script = document.createElement('script');
-        script.src = scriptSrc;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Failed to load QRCode script.'));
-        document.head.appendChild(script);
-    });
 };
 
 
@@ -70,28 +44,19 @@ export const generateInvoicePDF = async (
 
     if (hasQr) {
       try {
-        await loadQRCodeScript();
-
-        const upiString = `upi://pay?pa=${entityDetails.upiId}&pn=${encodeURIComponent(entityDetails.name)}&am=${invoice.totalAmount.toFixed(2)}&cu=INR`;
+        const qrCodeDataUrl = await generateUpiQr(
+          entityDetails.upiId!,
+          entityDetails.name,
+          invoice.totalAmount,
+          invoice.invoiceNumber
+        );
         
-        if (typeof window.QRCode === 'undefined' || typeof window.QRCode.toDataURL !== 'function') {
-            throw new Error('QRCode library not loaded correctly on the window object.');
+        if (qrCodeDataUrl) {
+            doc.addImage(qrCodeDataUrl, 'PNG', margin, margin, qrSize, qrSize);
+            contentStartX = margin + qrSize + 15;
         }
-
-        const qrCodeDataUrl = await new Promise<string>((resolve, reject) => {
-            window.QRCode.toDataURL(upiString, { width: 120, margin: 1 }, (err: Error | null, url: string) => {
-                if (err) {
-                    reject(err);
-                } else {
-                    resolve(url);
-                }
-            });
-        });
-
-        doc.addImage(qrCodeDataUrl, 'PNG', margin, margin, qrSize, qrSize);
-        contentStartX = margin + qrSize + 15;
       } catch (err) {
-        console.error('Failed to generate QR code', err);
+        console.error('Failed to add QR code to PDF', err);
       }
     }
 
