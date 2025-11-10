@@ -35,6 +35,7 @@ interface AppContextType {
   entityDetails: EntityDetails;
   userName: string;
   appSettings: AppSettings;
+  isLoggedOut: boolean;
   nextInvoiceNumber: string;
   nextPurchaseEntryNumber: string;
   isInvoiceNumberTaken: (invNo: string) => boolean;
@@ -115,6 +116,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState('001');
   const [nextPurchaseEntryNumber, setNextPurchaseEntryNumber] = useState('001');
   const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
+  const [isLoggedOut, setIsLoggedOut] = useState(false);
   
   const [userName, setUserNameState] = useState<string>(() => {
     try {
@@ -768,16 +770,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       localStorage.removeItem('setupStep');
       localStorage.removeItem('userName');
       localStorage.removeItem('hasLoggedInBefore');
-      window.location.hash = '/';
-      window.location.reload();
+      setIsLoggedOut(true);
     } catch (error) {
        console.error("Could not clear localStorage for logout:", error);
+       // Fallback in case state update fails
+       window.location.reload();
     }
   }
 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
-    entityDetails, userName, appSettings, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
+    entityDetails, userName, appSettings, isLoggedOut, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
     addPurchaseInvoice, addMultiplePurchaseInvoices, updatePurchaseInvoice, addInvoice, addMultipleInvoices, updateInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,

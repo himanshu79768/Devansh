@@ -11,6 +11,7 @@ import { AppProvider, useAppContext } from './context/AppContext';
 import ManagementPage from './components/manage/ManagementPage';
 import GetStartedPage from './components/setup/GetStartedPage';
 import EntityDetailsPage from './components/setup/EntityDetailsPage';
+import UserGuidePage from './components/setup/UserGuidePage';
 import SalesOverviewPage from './components/sales/SalesOverviewPage';
 import PurchaseOverviewPage from './components/purchase/PurchaseOverviewPage';
 import InventoryOverviewPage from './components/inventory/InventoryOverviewPage';
@@ -30,8 +31,10 @@ import PrivacyPage from './components/privacy/PrivacyPage';
 import TermsPage from './components/terms/TermsPage';
 import HelpModal from './components/shared/HelpModal';
 import SettingsPage from './components/settings/SettingsPage';
+import InitializationScreen from './components/setup/InitializationScreen';
+import SessionExpiredPage from './components/auth/SessionExpiredPage';
 
-type SetupStep = 'getStarted' | 'entityDetails' | 'complete';
+type SetupStep = 'getStarted' | 'entityDetails' | 'userGuide' | 'complete';
 
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
@@ -169,11 +172,11 @@ const MainContent: React.FC = () => {
 };
 
 const AppUI: React.FC = () => {
-  const { appSettings } = useAppContext();
+  const { appSettings, isLoggedOut } = useAppContext();
   const [setupStep, setSetupStep] = useState<SetupStep>(() => {
     try {
       const savedStep = localStorage.getItem('setupStep');
-      if (savedStep === 'getStarted' || savedStep === 'entityDetails' || savedStep === 'complete') {
+      if (savedStep === 'getStarted' || savedStep === 'entityDetails' || savedStep === 'userGuide' || savedStep === 'complete') {
         return savedStep;
       }
       return 'getStarted';
@@ -183,6 +186,8 @@ const AppUI: React.FC = () => {
     }
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [showInitScreen, setShowInitScreen] = useState(false);
+
 
   useEffect(() => {
     document.documentElement.classList.remove('font-size-small', 'font-size-medium', 'font-size-large');
@@ -201,16 +206,35 @@ const AppUI: React.FC = () => {
   
   const handleEntitySetupComplete = () => {
     try {
-      localStorage.setItem('setupStep', 'complete');
-      setSetupStep('complete');
+      localStorage.setItem('setupStep', 'userGuide');
+      setSetupStep('userGuide');
     } catch (error) {
       console.error("Could not write to localStorage: ", error);
-      setSetupStep('complete');
+      setSetupStep('userGuide');
     }
+  };
+
+  const handleUserGuideComplete = () => {
+    setShowInitScreen(true);
+    setTimeout(() => {
+        try {
+            localStorage.setItem('setupStep', 'complete');
+            setSetupStep('complete');
+        } catch (error) {
+            console.error("Could not write to localStorage: ", error);
+            setSetupStep('complete');
+        } finally {
+            setShowInitScreen(false);
+        }
+    }, 1500); // Show init screen for 1.5 seconds
   };
   
   const handleGoBackToGetStarted = () => {
     setSetupStep('getStarted');
+  }
+
+  const handleGoBackToEntityDetails = () => {
+    setSetupStep('entityDetails');
   }
 
   const getSetupTransformClass = () => {
@@ -218,25 +242,39 @@ const AppUI: React.FC = () => {
       case 'getStarted':
         return 'translate-x-0';
       case 'entityDetails':
-        return '-translate-x-1/2';
+        return '-translate-x-[33.3333%]';
+      case 'userGuide':
+        return '-translate-x-[66.6666%]';
       default:
-        return '-translate-x-1/2';
+        return '-translate-x-[66.6666%]';
     }
   };
+
+  if (isLoggedOut) {
+    return <SessionExpiredPage />;
+  }
 
   return (
     <div className="h-full w-full overflow-hidden bg-white">
       
+      {showInitScreen && <InitializationScreen />}
+      
       <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-        <div className={`flex h-full w-[200%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
-          <div className="h-full w-1/2 shrink-0">
+        <div className={`flex h-full w-[300%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
+          <div className="h-full w-1/3 shrink-0">
             <GetStartedPage onSetupComplete={handleGetStartedComplete} />
           </div>
-          <div className="h-full w-1/2 shrink-0">
+          <div className="h-full w-1/3 shrink-0">
             <EntityDetailsPage 
               onNext={handleEntitySetupComplete} 
               onBack={handleGoBackToGetStarted}
               onEditRequest={() => setIsEditModalOpen(true)}
+            />
+          </div>
+          <div className="h-full w-1/3 shrink-0">
+            <UserGuidePage
+                onNext={handleUserGuideComplete}
+                onBack={handleGoBackToEntityDetails}
             />
           </div>
         </div>
