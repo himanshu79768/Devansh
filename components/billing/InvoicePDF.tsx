@@ -302,7 +302,7 @@ const drawInvoicePage = async (
     
     // INFO BLOCK (Left/Center side)
     let infoCurrentY = footerY;
-    const gstSummaryText = `GST ${subTotal.toFixed(2)}*${gstRate}%+${gstRate}%=${(invoice.cgst || 0).toFixed(2)}CGST+${(invoice.sgst || 0).toFixed(2)}SGST, DELEVERY BY HAND TO HAND`;
+    const gstSummaryText = `GST ${subTotal.toFixed(2)}*${gstRate}%+${gstRate}%=${(invoice.cgst || 0).toFixed(2)}CGST+${(invoice.sgst || 0).toFixed(2)}SGST, DELIVERY BY HAND TO HAND`;
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     doc.text(gstSummaryText, margin + 2, infoCurrentY, { maxWidth: contentWidth * 0.6 });
@@ -336,7 +336,7 @@ const drawInvoicePage = async (
     doc.setFont('helvetica', 'bold');
     if (doc.setCharSpace) doc.setCharSpace(0); // Critical fix
     doc.text("GRAND TOTAL", totalsX, grandTotalLineY, { align: 'left' });
-    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: -1 }); // Explicitly set charSpace to 0 to fix spacing
+    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: -2 }); // Explicitly set charSpace to 0 to fix spacing
 
     const textHeight = amountInWordsLines.length * 9; 
     footerY = grandTotalLineY + Math.max(textHeight, 10) - 8;
