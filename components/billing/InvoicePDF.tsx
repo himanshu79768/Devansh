@@ -337,7 +337,7 @@ const drawInvoicePage = async (
     doc.text("Received by", margin, footerY);
 
     // Signature Area
-    const signatureY = Math.max(totalsY, infoY) + 15;
+    const signatureY = grandTotalY + 30;
     doc.setFont('helvetica', 'bold');
     doc.text(`For ${entityDetails.name.toUpperCase()}`, col2Xpos, signatureY, { align: 'left', maxWidth: contentWidth - col1Width });
     doc.text("Authorised signatory", col2Xpos, signatureY + 45, { align: 'left', maxWidth: contentWidth - col1Width });
