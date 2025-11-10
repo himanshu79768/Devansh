@@ -73,7 +73,7 @@ const drawInvoicePage = async (
     // --- TAX INVOICE BAR ---
     doc.setDrawColor(borderColor);
     doc.setLineWidth(1);
-    doc.line(margin, yPos, pageWidth - margin, yPos); // Top line of the header area, as seen in the image
+    doc.line(margin, yPos, pageWidth - margin, yPos); // <-- This is the top border line
     
     doc.setFillColor(236, 237, 239); // Light grey background
     doc.rect(margin, yPos, contentWidth, 20, 'F');
@@ -93,34 +93,58 @@ const drawInvoicePage = async (
     // --- DETAILS SECTION (Two-column layout) ---
     const detailsTopY = yPos;
     const col2X = margin + contentWidth / 2;
+    const lineSpacing = 12; // Space between lines
+    const addressWidth = contentWidth/2 - 10;
 
-    doc.setFontSize(9);
+    // --- Left block (Party Details) - REORDERED ---
+    let partyY = yPos + lineSpacing; // Start Y for this column
+
+    // 1. Party Name (Bold)
+    doc.setFont('helvetica', 'bold');
+    doc.text('M/s : ' + (invoice.customerName || 'CASH'), margin, partyY);
+    partyY += lineSpacing;
+
+    // 2. Address (Normal)
     doc.setFont('helvetica', 'normal');
-
-    // Left block (Party Details)
-    doc.text('M/s : ' + (invoice.customerName || 'CASH'), margin, yPos + 12);
-    doc.text('Phone : ' + (customer?.phone || ''), margin, yPos + 24);
-    doc.text('Email : ' + (customer?.email || ''), margin, yPos + 36);
     if (customer?.address) {
-        const partyAddressLines = doc.splitTextToSize(customer.address, contentWidth/2 - 10);
-        doc.text(partyAddressLines, margin, yPos + 48);
+        const partyAddressLines = doc.splitTextToSize(customer.address, addressWidth);
+        doc.text(partyAddressLines, margin, partyY);
+        partyY += partyAddressLines.length * 10; // Use 10 for tighter packing
+    } else {
+        partyY += lineSpacing; // Add blank space if no address
     }
+
+    // 3. Phone
+    doc.text('Phone : ' + (customer?.phone || ''), margin, partyY);
+    partyY += lineSpacing;
+
+    // 4. Email
+    doc.text('Email : ' + (customer?.email || ''), margin, partyY);
+    // partyY += lineSpacing; // No need to increment on last item
     
-    // Right block (Bill Details)
-    doc.setFont('helvetica', 'bold');
-    doc.text("INVOICE NO :", col2X, yPos + 12);
-    doc.setFont('helvetica', 'normal');
-    doc.text(invoice.invoiceNumber, col2X + 70, yPos + 12);
     
-    doc.setFont('helvetica', 'bold');
-    doc.text("Date :", col2X, yPos + 24);
-    doc.setFont('helvetica', 'normal');
-    doc.text(new Date(invoice.date + 'T00:00:00').toLocaleDateString('en-GB'), col2X + 70, yPos + 24);
+    // --- Right block (Bill Details) ---
+    let billY = yPos + lineSpacing;
 
     doc.setFont('helvetica', 'bold');
-    doc.text("EWAY BILL NO :", col2X, yPos + 36);
+    doc.text("INVOICE NO :", col2X, billY);
+    doc.setFont('helvetica', 'normal');
+    doc.text(invoice.invoiceNumber, col2X + 70, billY);
+    billY += lineSpacing;
     
-    yPos += 70; // Adjusted height for details section
+    doc.setFont('helvetica', 'bold');
+    doc.text("Date :", col2X, billY);
+    doc.setFont('helvetica', 'normal');
+    doc.text(new Date(invoice.date + 'T00:00:00').toLocaleDateString('en-GB'), col2X + 70, billY);
+    billY += lineSpacing;
+
+    doc.setFont('helvetica', 'bold');
+    doc.text("EWAY BILL NO :", col2X, billY);
+    
+    // Calculate new yPos based on the taller of the two columns
+    const billDetailsHeight = billY - yPos;
+    const partyDetailsHeight = partyY - yPos;
+    yPos += Math.max(billDetailsHeight, partyDetailsHeight, 50) + lineSpacing; // Add padding
     
     // Draw borders around details section
     doc.line(margin, detailsTopY, margin, yPos); // Left
@@ -130,8 +154,7 @@ const drawInvoicePage = async (
 
     // --- TABLE ---
     const tableStartY = yPos;
-    const tableFooterY = 600; // Adjusted fixed bottom position for the table
-    // Updated columns
+    const tableFooterY = 600; 
     const tableColumns = ["Sr.", "Description", "HSN", "Qty.", "Unit", "M.R.P.", "Rate", "V.Dis", "Dis%", "GST%", "Amount"];
 
     const tableRows: any[][] = invoice.items.map((item, index) => {
@@ -140,13 +163,13 @@ const drawInvoicePage = async (
         
         const rowData = [
             index + 1,
-            `${item.description} [${item.size || 'N/A'}]`, // Description column
-            stockItems.find(si => si.id === item.stockItemId)?.hsnCode || '', // HSN column
+            `${item.description} [${item.size || 'N/A'}]`,
+            stockItems.find(si => si.id === item.stockItemId)?.hsnCode || '',
             (item.quantity || 0).toFixed(3),
-            item.unit || '', // Unit column
+            item.unit || '', 
             (item.mrp || 0).toFixed(2),
             (item.rate || 0).toFixed(2), // Changed from RATEA
-            '0.00', // V.Dis placeholder
+            '0.00', 
             item.discount.type === 'percentage' ? (item.discount.value || 0).toFixed(2) : '0.00',
             gstRate.toFixed(2),
             amount.toFixed(2)
@@ -158,21 +181,20 @@ const drawInvoicePage = async (
         head: [tableColumns],
         body: tableRows,
         startY: tableStartY,
-        margin: { left: margin, right: margin }, // This makes it touch the left/right borders
+        margin: { left: margin, right: margin },
         theme: 'grid',
         styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, lineColor: borderColor, lineWidth: 0.5, valign: 'middle' },
         headStyles: { fillColor: [255, 255, 255], textColor: titleColor, fontStyle: 'bold', lineColor: borderColor, lineWidth: 0.5 },
-        // Removed fixed cellWidths to allow auto-sizing to fill the page width
         columnStyles: {
-            0: { halign: 'center', cellWidth: 25 }, // Sr. (fixed)
-            3: { halign: 'right' }, // Qty.
-            4: { halign: 'center' }, // Unit
-            5: { halign: 'right' }, // M.R.P.
-            6: { halign: 'right' }, // Rate
-            7: { halign: 'right' }, // V.Dis
-            8: { halign: 'right' }, // Dis%
-            9: { halign: 'right' }, // GST%
-            10: { halign: 'right' }, // Amount
+            0: { halign: 'center', cellWidth: 25 }, 
+            3: { halign: 'right' }, 
+            4: { halign: 'center' }, 
+            5: { halign: 'right' }, 
+            6: { halign: 'right' }, 
+            7: { halign: 'right' }, 
+            8: { halign: 'right' }, 
+            9: { halign: 'right' }, 
+            10: { halign: 'right' }, 
         },
         didDrawPage: (data: any) => {
             const table = data.table;
@@ -201,7 +223,6 @@ const drawInvoicePage = async (
             doc.setDrawColor(borderColor);
             doc.setLineWidth(0.5);
 
-            // Draw vertical lines for empty rows, extending to tableFooterY
             table.columns.forEach((col: any) => {
                 if (col && typeof col.x === 'number') {
                      doc.line(col.x, contentBottomY, col.x, tableFooterY);
@@ -214,7 +235,6 @@ const drawInvoicePage = async (
                 doc.line(lastLineX, contentBottomY, lastLineX, tableFooterY);
             }
             
-            // Watermark
             const watermarkText = "DIXCY SCOTT BODY LANGUAGE JO CHHA JAAYE";
             doc.setFontSize(50);
             doc.setTextColor(235, 235, 235);
@@ -222,11 +242,10 @@ const drawInvoicePage = async (
         }
     });
     
-    // Draw bottom line of table area
     doc.line(margin, tableFooterY, pageWidth - margin, tableFooterY);
 
     // --- FOOTER SECTION ---
-    let footerY = tableFooterY + 12; // Increased padding
+    let footerY = tableFooterY + 12; 
 
     // TOTALS BLOCK (Right side)
     const totalsX = contentWidth * 0.65 + margin;
@@ -269,14 +288,13 @@ const drawInvoicePage = async (
     const totalQty = invoice.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    // Cleaned up TOTAL QTY alignment
     const qtyLabelX = contentWidth * 0.4 + margin;
     doc.text(`TOTAL QTY:`, qtyLabelX, infoCurrentY, { align: 'left' });
     doc.setFont('helvetica', 'bold');
     doc.text(`${totalQty.toFixed(3)}`, qtyLabelX + 55, infoCurrentY, { align: 'left' });
     infoCurrentY += 10;
     
-    footerY = Math.max(totalsCurrentY, infoCurrentY) + 8; // Increased padding
+    footerY = Math.max(totalsCurrentY, infoCurrentY) + 8; 
 
     // NEW GRAND TOTAL / AMOUNT IN WORDS SECTION
     doc.setLineWidth(0.5);
@@ -300,9 +318,9 @@ const drawInvoicePage = async (
 
     doc.line(margin, footerY, pageWidth - margin, footerY); // Bottom border
     
-    const bottomSectionTopY = footerY + 8; // Increased padding
+    const bottomSectionTopY = footerY + 8; 
     let leftColumnY = bottomSectionTopY;
-    let rightColumnY = bottomSectionTopY + 25; // Y for signature text
+    let rightColumnY = bottomSectionTopY + 25; 
 
     const col1WidthForBottom = contentWidth * 0.7;
     const col2XposForBottom = margin + col1WidthForBottom;
@@ -342,7 +360,6 @@ const drawInvoicePage = async (
     doc.text("Authorised signatory", col2XposForBottom, rightColumnY, { align: 'left', maxWidth: contentWidth - col1WidthForBottom - 5 });
     rightColumnY += 15;
     
-    // Determine effective bottom
     const finalBottomY = Math.max(leftColumnY, rightColumnY) + 5;
 
     // Final Page Borders
@@ -350,8 +367,6 @@ const drawInvoicePage = async (
     doc.line(margin, 28, margin, finalBottomY); // Left Page Border
     doc.line(pageWidth - margin, 28, pageWidth - margin, finalBottomY); // Right Page Border
     doc.line(margin, finalBottomY, pageWidth - margin, finalBottomY); // Bottom Page Border
-    
-    // REMOVED vertical separator line
 };
 
 export const generateInvoicePDF = async (
