@@ -336,7 +336,7 @@ const drawInvoicePage = async (
     doc.setFont('helvetica', 'bold');
     if (doc.setCharSpace) doc.setCharSpace(0); // Critical fix
     doc.text("GRAND TOTAL", totalsX, grandTotalLineY, { align: 'left' });
-    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: 0 }); // Explicitly set charSpace to 0 to fix spacing
+    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: -1 }); // Explicitly set charSpace to 0 to fix spacing
 
     const textHeight = amountInWordsLines.length * 9; 
     footerY = grandTotalLineY + Math.max(textHeight, 10) - 8;
