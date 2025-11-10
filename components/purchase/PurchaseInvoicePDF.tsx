@@ -79,15 +79,15 @@ export const generatePurchasePDF = (
     const tableRows: any[][] = [];
 
     invoice.items.forEach((item, index) => {
-        const grossAmount = item.quantity * item.purchasePrice;
+        const grossAmount = (item.quantity || 0) * (item.purchasePrice || 0);
         const discountAmount = item.discount.type === 'percentage'
-            ? grossAmount * (item.discount.value / 100)
-            : item.discount.value;
+            ? grossAmount * ((item.discount.value || 0) / 100)
+            : (item.discount.value || 0);
         const taxableAmount = grossAmount - discountAmount;
 
         const discountDisplay = item.discount.type === 'percentage'
-            ? `${item.discount.value}%`
-            : `₹${item.discount.value.toFixed(2)}`;
+            ? `${item.discount.value || 0}%`
+            : `₹${(item.discount.value || 0).toFixed(2)}`;
 
         const itemDescription = `${item.description} ${item.size ? `(${item.size})` : ''}`;
 
@@ -98,7 +98,7 @@ export const generatePurchasePDF = (
             (item.quantity || 0).toFixed(2),
             `₹${(item.purchasePrice || 0).toFixed(2)}`,
             discountDisplay,
-            `₹${taxableAmount.toFixed(2)}`,
+            `₹${(taxableAmount || 0).toFixed(2)}`,
         ];
         tableRows.push(itemData);
     });
@@ -130,11 +130,11 @@ export const generatePurchasePDF = (
     // Optional sections
     let optionalY = finalY + 8;
     if (printSettings.includeTotalQuantity) {
-        const totalQty = invoice.items.reduce((sum, item) => sum + item.quantity, 0);
+        const totalQty = invoice.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
         doc.setFontSize(9);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(textColor);
-        doc.text(`Total Quantity: ${totalQty}`, 20, optionalY);
+        doc.text(`Total Quantity: ${totalQty.toFixed(2)}`, 20, optionalY);
         optionalY += 6;
     }
      if (printSettings.includeHsnSummary) {
@@ -162,15 +162,15 @@ export const generatePurchasePDF = (
     let currentY = finalY + 10;
     drawTotalLine(currentY, "Subtotal:", `₹${(invoice.subTotal || 0).toFixed(2)}`);
     currentY += 6;
-    drawTotalLine(currentY, "Discount:", `- ₹${invoice.totalDiscount.toFixed(2)}`);
+    drawTotalLine(currentY, "Discount:", `- ₹${(invoice.totalDiscount || 0).toFixed(2)}`);
     currentY += 6;
     
-    if (invoice.igst > 0) {
-        drawTotalLine(currentY, "IGST:", `₹${invoice.igst.toFixed(2)}`);
+    if ((invoice.igst || 0) > 0) {
+        drawTotalLine(currentY, "IGST:", `₹${(invoice.igst || 0).toFixed(2)}`);
     } else {
-        drawTotalLine(currentY, "CGST:", `₹${invoice.cgst.toFixed(2)}`);
+        drawTotalLine(currentY, "CGST:", `₹${(invoice.cgst || 0).toFixed(2)}`);
         currentY += 6;
-        drawTotalLine(currentY, "SGST:", `₹${invoice.sgst.toFixed(2)}`);
+        drawTotalLine(currentY, "SGST:", `₹${(invoice.sgst || 0).toFixed(2)}`);
     }
     
     currentY += 4;
@@ -179,7 +179,7 @@ export const generatePurchasePDF = (
     
     currentY += 6;
     doc.setFontSize(12);
-    drawTotalLine(currentY, "TOTAL:", `₹${invoice.totalAmount.toFixed(2)}`);
+    drawTotalLine(currentY, "TOTAL:", `₹${(invoice.totalAmount || 0).toFixed(2)}`);
 
     // Amount in Words
     finalY = currentY;

@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 declare const jspdf: any;
 
 const generateUpiQr = async (upiId: string, businessName: string, amount: number, invoiceNo: string): Promise<string> => {
-    const upiString = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(businessName)}&am=${amount.toFixed(2)}&tn=${encodeURIComponent(invoiceNo)}`;
+    const upiString = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(businessName)}&am=${amount || 0}&tn=${invoiceNo}`;
     try {
         const options = {
             width: 120,
@@ -53,6 +53,13 @@ export const generateInvoicePDF = async (
         
         if (qrCodeDataUrl) {
             doc.addImage(qrCodeDataUrl, 'PNG', margin, margin, qrSize, qrSize);
+
+            // Add "PAY WITH UPI" subtitle below QR code
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8);
+            doc.setTextColor(55, 65, 81); // gray-700
+            doc.text("PAY WITH UPI", margin + qrSize / 2, margin + qrSize + 12, { align: "center" });
+            
             contentStartX = margin + qrSize + 15;
         }
       } catch (err) {
@@ -74,7 +81,7 @@ export const generateInvoicePDF = async (
     doc.text(entityDetails.address, contentCenterX, margin + 15, { align: "center" });
     doc.text(`Phone: ${entityDetails.phone} | GSTIN: ${entityDetails.gstin}`, contentCenterX, margin + 25, { align: "center" });
 
-    const taxInvoiceBarY = margin + (hasQr ? qrSize + 5 : 32);
+    const taxInvoiceBarY = margin + (hasQr ? qrSize + 25 : 32);
 
     doc.setFillColor(243, 244, 246); // gray-100
     doc.rect(margin, taxInvoiceBarY, pageWidth - (margin * 2), 20, 'F');
@@ -137,23 +144,27 @@ export const generateInvoicePDF = async (
 
     invoice.items.forEach((item, index) => {
         const stockItem = stockItems.find(si => si.id === item.stockItemId);
-        const grossAmount = item.quantity * item.rate;
-        const discountValue = item.discount.type === 'percentage' ? item.discount.value : 0;
-        const discountAmount = grossAmount * (discountValue / 100);
+        const grossAmount = (item.quantity || 0) * (item.rate || 0);
+        
+        const discountValueForDisplay = item.discount.type === 'percentage' ? (item.discount.value || 0) : 0;
+        const discountAmount = item.discount.type === 'percentage' 
+            ? grossAmount * ((item.discount.value || 0) / 100) 
+            : (item.discount.value || 0);
+
         const taxableAmount = grossAmount - discountAmount;
         
         const row = [
             index + 1,
             `${item.description} ${item.size ? `[${item.size}]` : ''}`,
             stockItem?.hsnCode || '',
-            item.quantity.toFixed(2),
+            (item.quantity || 0).toFixed(2),
             item.unit,
-            item.mrp?.toFixed(2),
-            item.rate.toFixed(2),
-            discountValue.toFixed(2),
-            invoice.igst > 0 ? '0.00' : (item.gstPercentage / 2).toFixed(2),
-            invoice.igst > 0 ? '0.00' : (item.gstPercentage / 2).toFixed(2),
-            taxableAmount.toFixed(2),
+            item.mrp ? item.mrp.toFixed(2) : '',
+            (item.rate || 0).toFixed(2),
+            discountValueForDisplay.toFixed(2),
+            (invoice.igst || 0) > 0 ? '0.00' : ((item.gstPercentage || 0) / 2).toFixed(2),
+            (invoice.igst || 0) > 0 ? '0.00' : ((item.gstPercentage || 0) / 2).toFixed(2),
+            (taxableAmount || 0).toFixed(2),
         ];
         tableRows.push(row);
     });
@@ -206,18 +217,18 @@ export const generateInvoicePDF = async (
     };
     
     let totalsY = finalY + 10;
-    drawTotalLine(totalsY, "Sub Total", invoice.subTotal.toFixed(2));
+    drawTotalLine(totalsY, "Sub Total", (invoice.subTotal || 0).toFixed(2));
     totalsY += 12;
-    if (invoice.igst > 0) {
-        drawTotalLine(totalsY, "IGST", invoice.igst.toFixed(2));
+    if ((invoice.igst || 0) > 0) {
+        drawTotalLine(totalsY, "IGST", (invoice.igst || 0).toFixed(2));
     } else {
-        drawTotalLine(totalsY, "SGST", invoice.sgst.toFixed(2));
+        drawTotalLine(totalsY, "SGST", (invoice.sgst || 0).toFixed(2));
         totalsY += 12;
-        drawTotalLine(totalsY, "CGST", invoice.cgst.toFixed(2));
+        drawTotalLine(totalsY, "CGST", (invoice.cgst || 0).toFixed(2));
     }
     totalsY += 12;
-    if (invoice.roundingOff !== 0) {
-        drawTotalLine(totalsY, "Roundoff", invoice.roundingOff.toFixed(2));
+    if ((invoice.roundingOff || 0) !== 0) {
+        drawTotalLine(totalsY, "Roundoff", (invoice.roundingOff || 0).toFixed(2));
         totalsY += 12;
     }
     
@@ -228,12 +239,12 @@ export const generateInvoicePDF = async (
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.text("GRAND TOTAL", pageWidth - margin - 150, totalsY, { align: 'left' });
-    doc.text(`₹${invoice.totalAmount.toFixed(2)}`, pageWidth - margin, totalsY, { align: 'right' });
+    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, pageWidth - margin, totalsY, { align: 'right' });
     
-    const totalQty = invoice.items.reduce((sum, item) => sum + item.quantity, 0);
+    const totalQty = invoice.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`Total Qty: ${totalQty.toFixed(3)}`, margin, finalY + 12);
+    doc.text(`Total Qty: ${(totalQty || 0).toFixed(3)}`, margin, finalY + 12);
     
     const amountInWordsLines = doc.splitTextToSize(`Rs. ${numberToWords(invoice.totalAmount || 0)} Only`, (pageWidth/2) - margin);
     doc.text(amountInWordsLines, margin, finalY + 24);
