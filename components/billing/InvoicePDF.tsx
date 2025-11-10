@@ -2,7 +2,48 @@ import { Invoice, Customer, EntityDetails, StockItem, PrintSettings } from '../.
 import { numberToWords } from '../../services/numberToWords';
 
 declare const jspdf: any;
-declare const QRCode: any;
+
+declare global {
+    interface Window {
+        QRCode: {
+            toDataURL: (
+                text: string, 
+                options: any, 
+                callback: (err: Error | null, url: string) => void
+            ) => void;
+        };
+    }
+}
+
+// Helper to load script and ensure it's available
+const loadQRCodeScript = (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+        // If already loaded, resolve immediately
+        if (window.QRCode) {
+            return resolve();
+        }
+
+        const scriptSrc = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+        
+        // Check if script tag is already in the document
+        let script = document.querySelector(`script[src="${scriptSrc}"]`) as HTMLScriptElement;
+        if (script) {
+            // If it's there but QRCode is not on window, it might be loading.
+            // We can listen to its load event.
+            script.onload = () => resolve();
+            script.onerror = (err) => reject(err);
+            return;
+        }
+
+        // If not, create and append it
+        script = document.createElement('script');
+        script.src = scriptSrc;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Failed to load QRCode script.'));
+        document.head.appendChild(script);
+    });
+};
+
 
 export const generateInvoicePDF = async (
     invoice: Invoice,
@@ -23,43 +64,66 @@ export const generateInvoicePDF = async (
     const margin = 36; // 0.5 inch
 
     // --- HEADER ---
+    const qrSize = 60;
+    const hasQr = !!entityDetails.upiId;
+    let contentStartX = margin;
+
+    if (hasQr) {
+      try {
+        await loadQRCodeScript();
+
+        const upiString = `upi://pay?pa=${entityDetails.upiId}&pn=${encodeURIComponent(entityDetails.name)}&am=${invoice.totalAmount.toFixed(2)}&cu=INR`;
+        
+        if (typeof window.QRCode === 'undefined' || typeof window.QRCode.toDataURL !== 'function') {
+            throw new Error('QRCode library not loaded correctly on the window object.');
+        }
+
+        const qrCodeDataUrl = await new Promise<string>((resolve, reject) => {
+            window.QRCode.toDataURL(upiString, { width: 120, margin: 1 }, (err: Error | null, url: string) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    resolve(url);
+                }
+            });
+        });
+
+        doc.addImage(qrCodeDataUrl, 'PNG', margin, margin, qrSize, qrSize);
+        contentStartX = margin + qrSize + 15;
+      } catch (err) {
+        console.error('Failed to generate QR code', err);
+      }
+    }
+
+    const contentWidth = pageWidth - contentStartX - margin;
+    const contentCenterX = hasQr ? contentStartX + contentWidth / 2 : pageWidth / 2;
+
     doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
     doc.setTextColor(204, 29, 112); // A pink/red color like the image
-    doc.text(entityDetails.name.toUpperCase(), pageWidth / 2, margin + 5, { align: "center" });
+    doc.text(entityDetails.name.toUpperCase(), contentCenterX, margin + 5, { align: "center" });
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(55, 65, 81); // gray-700
-    doc.text(entityDetails.address, pageWidth / 2, margin + 15, { align: "center" });
-    doc.text(`Phone: ${entityDetails.phone} | GSTIN: ${entityDetails.gstin}`, pageWidth / 2, margin + 25, { align: "center" });
+    doc.text(entityDetails.address, contentCenterX, margin + 15, { align: "center" });
+    doc.text(`Phone: ${entityDetails.phone} | GSTIN: ${entityDetails.gstin}`, contentCenterX, margin + 25, { align: "center" });
+
+    const taxInvoiceBarY = margin + (hasQr ? qrSize + 5 : 32);
 
     doc.setFillColor(243, 244, 246); // gray-100
-    doc.rect(margin, margin + 32, pageWidth - (margin * 2), 20, 'F');
+    doc.rect(margin, taxInvoiceBarY, pageWidth - (margin * 2), 20, 'F');
     doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(17, 24, 39); // gray-900
-    doc.text("TAX INVOICE", pageWidth / 2, margin + 45, { align: "center" });
+    doc.text("TAX INVOICE", pageWidth / 2, taxInvoiceBarY + 13, { align: "center" });
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
-    doc.text("Original", pageWidth - margin, margin + 45, { align: "right" });
+    doc.text("Original", pageWidth - margin, taxInvoiceBarY + 13, { align: "right" });
 
     // --- DETAILS SECTION ---
-    let yPos = margin + 65;
-
-    // --- QR CODE ---
-    if (entityDetails.upiId) {
-        try {
-            const upiString = `upi://pay?pa=${entityDetails.upiId}&pn=${encodeURIComponent(entityDetails.name)}&am=${invoice.totalAmount.toFixed(2)}&cu=INR`;
-            const qrCodeDataUrl = await QRCode.toDataURL(upiString, { width: 90, margin: 1 });
-            doc.addImage(qrCodeDataUrl, 'PNG', margin, yPos, 70, 70);
-            yPos += 80; // Move yPos down past the QR code
-        } catch (err) {
-            console.error('Failed to generate QR code', err);
-        }
-    }
-
+    let yPos = taxInvoiceBarY + 30;
 
     // Left Column: Party Details
     const leftColX = margin;
@@ -232,7 +296,7 @@ export const generateInvoicePDF = async (
     doc.text("Terms & Conditions", margin, footerStartY + 45);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
-    const terms = entityDetails.termsAndConditions || '1. Goods once sold will not be taken back or exchanged.\n2. Bills not paid on due date will attract 24% interest.';
+    const terms = entityDetails.termsAndConditions || '1. Goods once sold will not be taken back or exchanged.\\n2. Bills not paid on due date will attract 24% interest.';
     const termsLines = doc.splitTextToSize(terms, (pageWidth / 2) - margin);
     doc.text(termsLines, margin, footerStartY + 55);
     
