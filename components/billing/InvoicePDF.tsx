@@ -176,7 +176,7 @@ const drawInvoicePage = async (
         head: [tableColumns],
         body: tableRows,
         startY: tableStartY,
-        margin: { left: margin, right: margin },
+        margin: { left: margin + 5, right: margin + 5 },
         theme: 'grid',
         headStyles: { 
             fillColor: [227, 253, 255], 
@@ -336,7 +336,7 @@ const drawInvoicePage = async (
     doc.setFont('helvetica', 'bold');
     if (doc.setCharSpace) doc.setCharSpace(0); // Critical fix
     doc.text("GRAND TOTAL", totalsX, grandTotalLineY, { align: 'left' });
-    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: -2 }); // Explicitly set charSpace to 0 to fix spacing
+    doc.text(`${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: -2 }); // Explicitly set charSpace to 0 to fix spacing
 
     const textHeight = amountInWordsLines.length * 9; 
     footerY = grandTotalLineY + Math.max(textHeight, 10) - 8;
