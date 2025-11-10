@@ -24,7 +24,7 @@ const drawInvoicePage = async (
     copyType: 'Original' | 'Duplicate'
 ) => {
     const pageWidth = doc.internal.pageSize.getWidth();
-    const margin = 36; // Increased from 32 for more outer border gap
+    const margin = 45; // Increased from 32 for more outer border gap
     const contentWidth = pageWidth - margin * 2;
     const isInterState = customer?.state && entityDetails.state && customer.state !== entityDetails.state;
 
@@ -332,10 +332,11 @@ const drawInvoicePage = async (
     const amountInWordsLines = doc.splitTextToSize(amountInWords, contentWidth * 0.6 - 10);
     doc.text(amountInWordsLines, margin + 2, grandTotalLineY);
 
-    doc.setFontSize(10);
+    doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
+    if (doc.setCharSpace) doc.setCharSpace(0); // Critical fix
     doc.text("GRAND TOTAL", totalsX, grandTotalLineY, { align: 'left' });
-    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: 0 }); // Explicitly set charSpace to 0 to fix spacing
+    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalLineY, { align: 'right', charSpace: -3 }); // Explicitly set charSpace to 0 to fix spacing
 
     const textHeight = amountInWordsLines.length * 9; 
     footerY = grandTotalLineY + Math.max(textHeight, 10) - 8;
