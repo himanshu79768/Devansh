@@ -29,9 +29,9 @@ const drawInvoicePage = async (
     const isInterState = customer?.state && entityDetails.state && customer.state !== entityDetails.state;
 
     doc.setFont('helvetica');
-    const headerColor = '#D94682'; // Pinkish-red from image
+    const headerColor = '#D94682'; 
     const titleColor = '#333333';
-    const borderColor = '#CCCCCC';
+    const borderColor = '#000000'; // --- 1. All border color #000 ---
 
     let yPos = margin;
 
@@ -68,14 +68,15 @@ const drawInvoicePage = async (
     const gstinText = `GSTIN : ${entityDetails.gstin}`;
     doc.text(gstinText, pageWidth / 2, yPos, { align: 'center' });
     
-    yPos = Math.max(yPos, margin + qrSize + 20); // Ensure yPos is below the QR code block
+    yPos = Math.max(yPos, margin + qrSize + 20); 
 
     // --- TAX INVOICE BAR ---
     doc.setDrawColor(borderColor);
     doc.setLineWidth(1);
-    doc.line(margin, yPos, pageWidth - margin, yPos); // <-- This is the top border line
+    doc.line(margin, yPos, pageWidth - margin, yPos); 
     
-    doc.setFillColor(236, 237, 239); // Light grey background
+    // --- 2. Tax Invoice background color #e3fdff ---
+    doc.setFillColor(227, 253, 255); // #e3fdff
     doc.rect(margin, yPos, contentWidth, 20, 'F');
     
     doc.setFontSize(12);
@@ -88,39 +89,35 @@ const drawInvoicePage = async (
     doc.text(copyType, pageWidth - margin - 5, yPos + 13, { align: 'right'});
     
     yPos += 20;
-    doc.line(margin, yPos, pageWidth - margin, yPos); // Bottom line of TAX INVOICE bar
+    doc.line(margin, yPos, pageWidth - margin, yPos); 
 
     // --- DETAILS SECTION (Two-column layout) ---
     const detailsTopY = yPos;
     const col2X = margin + contentWidth / 2;
-    const lineSpacing = 12; // Space between lines
+    const lineSpacing = 12; 
     const addressWidth = contentWidth/2 - 10;
 
-    // --- Left block (Party Details) - REORDERED ---
-    let partyY = yPos + lineSpacing; // Start Y for this column
+    // --- Left block (Party Details) ---
+    let partyY = yPos + lineSpacing; 
 
-    // 1. Party Name (Bold)
+    // --- Party Name (Bold), Address, Phone, Email ---
     doc.setFont('helvetica', 'bold');
     doc.text('M/s : ' + (invoice.customerName || 'CASH'), margin, partyY);
     partyY += lineSpacing;
 
-    // 2. Address (Normal)
     doc.setFont('helvetica', 'normal');
     if (customer?.address) {
         const partyAddressLines = doc.splitTextToSize(customer.address, addressWidth);
         doc.text(partyAddressLines, margin, partyY);
-        partyY += partyAddressLines.length * 10; // Use 10 for tighter packing
+        partyY += partyAddressLines.length * 10; 
     } else {
-        partyY += lineSpacing; // Add blank space if no address
+        partyY += lineSpacing; 
     }
 
-    // 3. Phone
     doc.text('Phone : ' + (customer?.phone || ''), margin, partyY);
     partyY += lineSpacing;
 
-    // 4. Email
     doc.text('Email : ' + (customer?.email || ''), margin, partyY);
-    // partyY += lineSpacing; // No need to increment on last item
     
     
     // --- Right block (Bill Details) ---
@@ -141,12 +138,12 @@ const drawInvoicePage = async (
     doc.setFont('helvetica', 'bold');
     doc.text("EWAY BILL NO :", col2X, billY);
     
-    // Calculate new yPos based on the taller of the two columns
     const billDetailsHeight = billY - yPos;
     const partyDetailsHeight = partyY - yPos;
-    yPos += Math.max(billDetailsHeight, partyDetailsHeight, 50) + lineSpacing; // Add padding
+    yPos += Math.max(billDetailsHeight, partyDetailsHeight, 50) + lineSpacing; 
     
     // Draw borders around details section
+    doc.setDrawColor(borderColor);
     doc.line(margin, detailsTopY, margin, yPos); // Left
     doc.line(pageWidth-margin, detailsTopY, pageWidth-margin, yPos); // Right
     doc.line(margin, yPos, pageWidth - margin, yPos); // Bottom
@@ -168,7 +165,7 @@ const drawInvoicePage = async (
             (item.quantity || 0).toFixed(3),
             item.unit || '', 
             (item.mrp || 0).toFixed(2),
-            (item.rate || 0).toFixed(2), // Changed from RATEA
+            (item.rate || 0).toFixed(2), 
             '0.00', 
             item.discount.type === 'percentage' ? (item.discount.value || 0).toFixed(2) : '0.00',
             gstRate.toFixed(2),
@@ -183,8 +180,28 @@ const drawInvoicePage = async (
         startY: tableStartY,
         margin: { left: margin, right: margin },
         theme: 'grid',
-        styles: { font: 'helvetica', fontSize: 9, cellPadding: 3, lineColor: borderColor, lineWidth: 0.5, valign: 'middle' },
-        headStyles: { fillColor: [255, 255, 255], textColor: titleColor, fontStyle: 'bold', lineColor: borderColor, lineWidth: 0.5 },
+        // --- 3. Table headers centered, bold, bg color ---
+        headStyles: { 
+            fillColor: [227, 253, 255], // #e3fdff
+            textColor: titleColor, 
+            fontStyle: 'bold', 
+            lineColor: [0, 0, 0], 
+            lineWidth: 0.5, 
+            halign: 'center' 
+        },
+        // --- 4. Table body horizontal border remove ---
+        bodyStyles: {
+            lineWidth: { top: 0, right: 0.5, bottom: 0, left: 0.5 },
+            lineColor: [0, 0, 0]
+        },
+        styles: { 
+            font: 'helvetica', 
+            fontSize: 9, 
+            cellPadding: 3, 
+            lineColor: [0, 0, 0], // Set default line color to black
+            lineWidth: 0.5, 
+            valign: 'middle' 
+        },
         columnStyles: {
             0: { halign: 'center', cellWidth: 25 }, 
             3: { halign: 'right' }, 
@@ -220,11 +237,18 @@ const drawInvoicePage = async (
                 return;
             }
             
-            doc.setDrawColor(borderColor);
+            doc.setDrawColor(0, 0, 0);
             doc.setLineWidth(0.5);
 
+            // --- 4. Draw bottom border for the last row ---
+            if (table.body.length > 0) {
+              doc.line(margin, contentBottomY, pageWidth - margin, contentBottomY);
+            }
+            
+            // Draw vertical lines for empty rows
             table.columns.forEach((col: any) => {
                 if (col && typeof col.x === 'number') {
+                     // Draw from last row bottom to table footer
                      doc.line(col.x, contentBottomY, col.x, tableFooterY);
                 }
             });
@@ -235,6 +259,7 @@ const drawInvoicePage = async (
                 doc.line(lastLineX, contentBottomY, lastLineX, tableFooterY);
             }
             
+            // Watermark
             const watermarkText = "DIXCY SCOTT BODY LANGUAGE JO CHHA JAAYE";
             doc.setFontSize(50);
             doc.setTextColor(235, 235, 235);
@@ -242,6 +267,7 @@ const drawInvoicePage = async (
         }
     });
     
+    doc.setDrawColor(borderColor);
     doc.line(margin, tableFooterY, pageWidth - margin, tableFooterY);
 
     // --- FOOTER SECTION ---
@@ -297,6 +323,7 @@ const drawInvoicePage = async (
     footerY = Math.max(totalsCurrentY, infoCurrentY) + 8; 
 
     // NEW GRAND TOTAL / AMOUNT IN WORDS SECTION
+    doc.setDrawColor(borderColor);
     doc.setLineWidth(0.5);
     doc.line(margin, footerY, pageWidth - margin, footerY); // Top border
     
@@ -338,7 +365,7 @@ const drawInvoicePage = async (
 
     const bank = entityDetails.bankDetails;
     if (bank && bank.name && bank.accountNumber) {
-        doc.setFont('helvetica', 'bold'); // Make all bank details bold
+        doc.setFont('helvetica', 'bold'); 
         doc.text("BANK DETAIL:", margin, leftColumnY);
         leftColumnY += 9;
         doc.text(`${bank.name} BRANCH: ${bank.branch}`, margin, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
@@ -363,6 +390,7 @@ const drawInvoicePage = async (
     const finalBottomY = Math.max(leftColumnY, rightColumnY) + 5;
 
     // Final Page Borders
+    doc.setDrawColor(borderColor);
     doc.line(margin, bottomSectionTopY, pageWidth - margin, bottomSectionTopY); // Top border for this final section
     doc.line(margin, 28, margin, finalBottomY); // Left Page Border
     doc.line(pageWidth - margin, 28, pageWidth - margin, finalBottomY); // Right Page Border
