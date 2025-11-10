@@ -104,18 +104,21 @@ const drawInvoicePage = async (
     partyY += lineSpacing;
 
     doc.setFont('helvetica', 'normal');
-    if (customer?.address) {
-        const partyAddressLines = doc.splitTextToSize(customer.address, addressWidth);
+    if (invoice.customerAddress) {
+        const partyAddressLines = doc.splitTextToSize(invoice.customerAddress, addressWidth);
         doc.text(partyAddressLines, margin, partyY);
         partyY += partyAddressLines.length * 10; 
     } else {
         partyY += lineSpacing; 
     }
+    
+    if (invoice.customerGstin) {
+        doc.text('GSTIN : ' + invoice.customerGstin, margin, partyY);
+        partyY += lineSpacing;
+    }
 
     doc.text('Phone : ' + (customer?.mobile || customer?.telephone || ''), margin, partyY);
     partyY += lineSpacing;
-
-    doc.text('Email : ' + (customer?.email || ''), margin, partyY);
     
     
     // --- Right block (Bill Details) ---
@@ -135,6 +138,9 @@ const drawInvoicePage = async (
 
     doc.setFont('helvetica', 'bold');
     doc.text("EWAY BILL NO :", col2X, billY);
+    doc.setFont('helvetica', 'normal');
+    doc.text(invoice.ewayBillNumber || '', col2X + 70, billY);
+    billY += lineSpacing;
     
     const billDetailsHeight = billY - yPos;
     const partyDetailsHeight = partyY - yPos;

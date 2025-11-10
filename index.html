@@ -41,8 +41,8 @@
         animation: fadeIn 0.3s ease-out;
       }
       @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
+        from { opacity: 0; transform: translateY(10px) scale(0.99); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
       }
       .item-row-animation {
         animation: fadeInDown 0.3s ease-out forwards;
@@ -106,8 +106,8 @@
                 'to': { transform: 'translateX(-100%)', opacity: 0 },
               },
               fadeInUp: {
-                'from': { opacity: 0, transform: 'translateY(15px)' },
-                'to': { opacity: 1, transform: 'translateY(0)' },
+                'from': { opacity: 0, transform: 'translateY(20px) scale(0.98)' },
+                'to': { opacity: 1, transform: 'translateY(0) scale(1)' },
               },
               fadeOutDown: {
                 'from': { opacity: 1, transform: 'translateY(0)' },
@@ -115,14 +115,19 @@
               },
               toastOut: {
                 'from': { opacity: 1, transform: 'translateY(0)' },
-                'to': { opacity: 0, transform: 'translateY(-15px)' },
+                'to': { opacity: 0, transform: 'translateY(20px)' },
               },
+              subtlePulse: {
+                '0%, 100%': { transform: 'scale(1)' },
+                '50%': { transform: 'scale(1.05)' },
+              }
             },
             animation: {
               'slide-out-left': 'slideOutLeft 0.5s ease-in-out forwards',
-              'fade-in-up': 'fadeInUp 0.25s ease-out forwards',
+              'fade-in-up': 'fadeInUp 0.3s ease-out forwards',
               'fade-out-down': 'fadeOutDown 0.25s ease-out forwards',
               'toast-out': 'toastOut 0.3s ease-out forwards',
+              'subtle-pulse': 'subtlePulse 1.5s ease-in-out infinite',
             },
             zIndex: {
               '60': '60',

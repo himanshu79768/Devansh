@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -15,7 +14,7 @@ interface InfoCardProps {
 }
 
 const InfoCard: React.FC<InfoCardProps> = ({ value, label, icon: Icon, colors }) => (
-    <div className="bg-white p-4 rounded-2xl shadow-lg flex flex-col sm:flex-row items-center gap-4 h-full sm:p-5">
+    <div className="bg-white p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-center gap-4 h-full sm:p-5 transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1">
       <div className={`rounded-full p-3 flex-shrink-0 ${colors.bg}`}>
         <Icon className={`w-7 h-7 ${colors.text}`} />
       </div>
@@ -138,7 +137,7 @@ const Dashboard: React.FC = () => {
             <div className="flex justify-start gap-3">
                 <Link 
                     to="/sales/create-invoice" 
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-center bg-blue-600 text-white font-semibold py-3 px-5 rounded-lg shadow-ios hover:bg-blue-700 transition-all transform active:scale-95 text-base"
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-center bg-blue-600 text-white font-semibold py-3 px-5 rounded-lg shadow-ios hover:bg-blue-700 transition-all duration-200 transform hover:-translate-y-0.5 hover:shadow-md active:scale-95 text-base"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -147,7 +146,7 @@ const Dashboard: React.FC = () => {
                 </Link>
                 <Link 
                     to="/purchases/add-invoice" 
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-center bg-gray-100 text-gray-800 font-semibold py-3 px-5 rounded-lg border border-gray-200 shadow-ios hover:bg-gray-200 transition-all transform active:scale-95 text-base"
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-center bg-gray-100 text-gray-800 font-semibold py-3 px-5 rounded-lg border border-gray-200 shadow-ios hover:bg-gray-200 transition-all duration-200 transform hover:-translate-y-0.5 hover:shadow-md active:scale-95 text-base"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -172,7 +171,7 @@ const Dashboard: React.FC = () => {
                 {recentActivities.length > 0 ? (
                     <div className="space-y-3">
                         {recentActivities.map((activity, index) => (
-                            <div key={activity.id} className="bg-white p-3 rounded-xl shadow-subtle flex items-center justify-between transition-shadow hover:shadow-md">
+                            <div key={activity.id} className="bg-white p-3 rounded-xl shadow-subtle flex items-center justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
                                 <div className="flex items-center gap-4">
                                     <div className={`h-12 w-12 rounded-full flex-shrink-0 flex items-center justify-center ${iconColors[index % iconColors.length]}`}>
                                         <span className="text-xl font-bold">{activity.partyName.charAt(0).toUpperCase()}</span>

@@ -61,7 +61,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
                 placeholder="Search anything..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-gray-100 text-gray-800 placeholder:text-gray-500 border border-transparent rounded-full py-2 pl-10 pr-4 focus:outline-none focus:bg-white focus:border-blue-500 transition-colors"
+                className="w-full bg-gray-100 text-gray-800 placeholder:text-gray-500 border border-transparent rounded-full py-2 pl-10 pr-4 focus:outline-none focus:bg-white focus:border-blue-500 transition-all duration-300"
                 />
                 {searchTerm && <GlobalSearchResults searchTerm={searchTerm} closeSearch={() => setSearchTerm('')} />}
             </div>
@@ -70,7 +70,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
         {/* Right side: Avatar */}
         <div className="lg:flex-1 flex justify-end">
             <div ref={profileRef} className="relative z-30">
-              <button onClick={() => setProfileOpen(!isProfileOpen)} className="flex items-center space-x-4 focus:outline-none">
+              <button onClick={() => setProfileOpen(!isProfileOpen)} className="flex items-center space-x-4 focus:outline-none transition-transform duration-200 transform hover:scale-105 active:scale-95">
                   <span className="hidden md:inline text-right text-sm text-gray-800">
                       <div className="font-semibold">{userName}</div>
                       <div className="text-gray-500">Gayatri Timbers</div>

@@ -1,13 +1,14 @@
-
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
+
+type FilterType = 'all' | 'sales' | 'purchase';
 
 const TransactionsPage: React.FC = () => {
     const { invoices, purchaseInvoices } = useAppContext();
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
-    const [filterType, setFilterType] = useState<'all' | 'sales' | 'purchase'>('all');
+    const [filterType, setFilterType] = useState<FilterType>('all');
 
     const allActivities = useMemo(() => {
         const salesActivities = invoices.map(inv => ({
@@ -58,26 +59,55 @@ const TransactionsPage: React.FC = () => {
         });
     }, [allActivities, searchTerm, filterType]);
     
-    const FilterTabs: React.FC = () => (
-        <div className="flex space-x-2">
-            {(['all', 'sales', 'purchase'] as const).map(type => (
-                <button
-                    key={type}
-                    onClick={() => setFilterType(type)}
-                    className={`px-4 py-2 text-sm font-semibold rounded-full transition-colors ${
-                        filterType === type 
-                        ? 'bg-blue-600 text-white' 
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                >
-                    {type.charAt(0).toUpperCase() + type.slice(1)}
-                </button>
-            ))}
-        </div>
-    );
+    const FilterControl: React.FC = () => {
+        const filterOptions: { id: FilterType, label: string }[] = [
+            { id: 'all', label: 'All' },
+            { id: 'sales', label: 'Sales' },
+            { id: 'purchase', label: 'Purchase' }
+        ];
+
+        const buttonsRef = useRef<(HTMLButtonElement | null)[]>([]);
+        const [pillStyle, setPillStyle] = useState({});
+
+        useEffect(() => {
+            const activeIndex = filterOptions.findIndex(opt => opt.id === filterType);
+            const activeButton = buttonsRef.current[activeIndex];
+            
+            if (activeButton) {
+                setPillStyle({
+                    left: activeButton.offsetLeft,
+                    width: activeButton.offsetWidth,
+                    height: activeButton.offsetHeight,
+                });
+            }
+        }, [filterType]);
+
+        return (
+            <div className="relative bg-gray-100 p-1 rounded-full flex items-center">
+                {filterOptions.map((option, index) => (
+                    <button
+                        key={option.id}
+                        ref={el => buttonsRef.current[index] = el}
+                        onClick={() => setFilterType(option.id)}
+                        className={`relative z-10 px-4 py-1.5 text-sm font-semibold rounded-full transition-colors duration-300 outline-none ${
+                            filterType === option.id 
+                            ? 'text-blue-600' 
+                            : 'text-gray-600 hover:text-gray-800'
+                        }`}
+                    >
+                        {option.label}
+                    </button>
+                ))}
+                <div 
+                    className="absolute bg-white rounded-full shadow-sm transition-all duration-300 ease-in-out"
+                    style={pillStyle}
+                />
+            </div>
+        );
+    };
 
     return (
-        <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up">
+        <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up px-6">
             <div>
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <h1 className="text-2xl font-bold text-gray-900">All Transactions</h1>
@@ -96,8 +126,9 @@ const TransactionsPage: React.FC = () => {
                     />
                 </div>
                 
-                <div className="py-2">
-                    <FilterTabs />
+                <div className="flex items-center justify-between gap-2 py-2">
+                     <span className="text-sm font-semibold text-gray-600">Filter By:</span>
+                    <FilterControl />
                 </div>
             </div>
 
