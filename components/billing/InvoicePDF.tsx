@@ -24,7 +24,8 @@ const drawInvoicePage = async (
     copyType: 'Original' | 'Duplicate'
 ) => {
     const pageWidth = doc.internal.pageSize.getWidth();
-    const margin = 45; // Increased from 32 for more outer border gap
+    const margin = 50;
+    const padding = 5; // Gap between margin line and content
     const contentWidth = pageWidth - margin * 2;
     const isInterState = customer?.state && entityDetails.state && customer.state !== entityDetails.state;
 
@@ -40,10 +41,12 @@ const drawInvoicePage = async (
     const hasQr = !!entityDetails.upiId;
 
     if (hasQr) {
-        doc.addImage(await generateUpiQr(entityDetails.upiId!, entityDetails.name, invoice.totalAmount, invoice.invoiceNumber), 'PNG', margin, yPos, qrSize, qrSize);
+        // Shift QR slightly right
+        doc.addImage(await generateUpiQr(entityDetails.upiId!, entityDetails.name, invoice.totalAmount, invoice.invoiceNumber), 'PNG', margin + padding, yPos, qrSize, qrSize);
         doc.setFontSize(8);
         doc.setFont('helvetica', 'bold');
-        doc.text("PAY WITH UPI", margin + qrSize / 2, yPos + qrSize + 8, { align: 'center' });
+        // Center text under new QR position
+        doc.text("PAY WITH UPI", margin + padding + qrSize / 2, yPos + qrSize + 8, { align: 'center' });
     }
     
     doc.setFontSize(22);
@@ -100,24 +103,24 @@ const drawInvoicePage = async (
     let partyY = yPos + lineSpacing; 
 
     doc.setFont('helvetica', 'bold');
-    doc.text('M/s : ' + (invoice.customerName || 'CASH'), margin, partyY);
+    doc.text('M/s : ' + (invoice.customerName || 'CASH'), margin + padding, partyY);
     partyY += lineSpacing;
 
     doc.setFont('helvetica', 'normal');
     if (invoice.customerAddress) {
         const partyAddressLines = doc.splitTextToSize(invoice.customerAddress, addressWidth);
-        doc.text(partyAddressLines, margin, partyY);
+        doc.text(partyAddressLines, margin + padding, partyY);
         partyY += partyAddressLines.length * 10; 
     } else {
         partyY += lineSpacing; 
     }
     
     if (invoice.customerGstin) {
-        doc.text('GSTIN : ' + invoice.customerGstin, margin, partyY);
+        doc.text('GSTIN : ' + invoice.customerGstin, margin + padding, partyY);
         partyY += lineSpacing;
     }
 
-    doc.text('Phone : ' + (customer?.mobile || customer?.telephone || ''), margin, partyY);
+    doc.text('Phone : ' + (customer?.mobile || customer?.telephone || ''), margin + padding, partyY);
     partyY += lineSpacing;
     
     
@@ -278,7 +281,7 @@ const drawInvoicePage = async (
 
     // TOTALS BLOCK (Right side)
     const totalsX = contentWidth * 0.65 + margin;
-    const totalsValueX = pageWidth - margin;
+    const totalsValueX = pageWidth - margin - padding; // Shift slightly left from the edge
     let totalsCurrentY = footerY;
 
     const drawTotalLine = (label: string, value: string) => {
@@ -311,7 +314,7 @@ const drawInvoicePage = async (
     const gstSummaryText = `GST ${subTotal.toFixed(2)}*${gstRate}%+${gstRate}%=${(invoice.cgst || 0).toFixed(2)}CGST+${(invoice.sgst || 0).toFixed(2)}SGST, DELIVERY BY HAND TO HAND`;
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text(gstSummaryText, margin + 2, infoCurrentY, { maxWidth: contentWidth * 0.6 });
+    doc.text(gstSummaryText, margin + padding, infoCurrentY, { maxWidth: contentWidth * 0.6 });
     infoCurrentY += 10;
     
     const totalQty = invoice.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
@@ -336,7 +339,7 @@ const drawInvoicePage = async (
     doc.setFont('helvetica', 'normal');
     const amountInWords = `Rs. ${numberToWords(invoice.totalAmount || 0)} Only`;
     const amountInWordsLines = doc.splitTextToSize(amountInWords, contentWidth * 0.6 - 10);
-    doc.text(amountInWordsLines, margin + 2, grandTotalLineY);
+    doc.text(amountInWordsLines, margin + padding, grandTotalLineY);
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
@@ -359,29 +362,29 @@ const drawInvoicePage = async (
     // Left column content
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
-    doc.text("Terms & Conditions", margin, leftColumnY);
+    doc.text("Terms & Conditions", margin + padding, leftColumnY);
     leftColumnY += 10;
     doc.setFont('helvetica', 'normal');
     const terms = (entityDetails.termsAndConditions || 'E.&O.E.').replace(/\\n/g, '\n');
     const termsLines = doc.splitTextToSize(terms, col1WidthForBottom - 10);
-    doc.text(termsLines, margin, leftColumnY);
+    doc.text(termsLines, margin + padding, leftColumnY);
     leftColumnY += termsLines.length * 9 + 5;
 
     const bank = entityDetails.bankDetails;
     if (bank && bank.name && bank.accountNumber) {
         doc.setFont('helvetica', 'bold'); 
-        doc.text("BANK DETAIL:", margin, leftColumnY);
+        doc.text("BANK DETAIL:", margin + padding, leftColumnY);
         leftColumnY += 9;
-        doc.text(`${bank.name} BRANCH: ${bank.branch}`, margin, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
+        doc.text(`${bank.name} BRANCH: ${bank.branch}`, margin + padding, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
         leftColumnY += 9;
-        doc.text(`A/C.NO: ${bank.accountNumber}`, margin, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
+        doc.text(`A/C.NO: ${bank.accountNumber}`, margin + padding, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
         leftColumnY += 9;
-        doc.text(`IFSC CODE: ${bank.ifsc}`, margin, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
+        doc.text(`IFSC CODE: ${bank.ifsc}`, margin + padding, leftColumnY, { maxWidth: col1WidthForBottom - 5 });
         leftColumnY += 9;
     }
     
     doc.setFont('helvetica', 'normal');
-    doc.text("Received by", margin, leftColumnY + 5);
+    doc.text("Received by", margin + padding, leftColumnY + 5);
     leftColumnY += 15;
 
     // Right column content (Signature)
