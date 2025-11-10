@@ -150,9 +150,10 @@ const InvoiceForm: React.FC = () => {
     const [isCustomerModalOpen, setCustomerModalOpen] = useState(false);
     const [isUnitModalOpen, setUnitModalOpen] = useState(false);
     const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
+    const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+    const [numCopies, setNumCopies] = useState(2);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
-    const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
 
     const [invoiceNumber, setInvoiceNumber] = useState('');
     const [invoiceNumberError, setInvoiceNumberError] = useState('');
@@ -171,13 +172,10 @@ const InvoiceForm: React.FC = () => {
     const touchStartY = useRef(0);
 
     const isInterState = customerState && customerState !== entityDetails.state;
-    const isMobile = window.innerWidth < 768;
     
     const uniqueItemNames = useMemo(() => {
         return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
     }, [stockItems]);
-
-    const stateOptions = useMemo(() => INDIAN_STATES.map(s => ({ value: s, label: s })), []);
 
     const resetForm = useCallback(() => {
         setInvoiceNumber(nextInvoiceNumber);
@@ -244,25 +242,6 @@ const InvoiceForm: React.FC = () => {
             setCurrentIndex(-1);
         }
     }, [id, invoices, navigate, resetForm, showToast, populateForm, location.state]);
-
-    useEffect(() => {
-        if (mode === 'view' && viewedInvoice) {
-            setPdfBlob(null); // Invalidate old blob while new one is generating
-            const generateBlob = async () => {
-                const customer = customers.find(c => c.id === viewedInvoice.customerId);
-                try {
-                    const blob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'blob') as Blob;
-                    setPdfBlob(blob);
-                } catch (error) {
-                    console.error("Failed to pre-generate PDF blob:", error);
-                }
-            };
-            generateBlob();
-        } else {
-            setPdfBlob(null);
-        }
-    }, [mode, viewedInvoice, customers, entityDetails, stockItems, appSettings.print]);
-
 
     useEffect(() => {
         try {
@@ -557,106 +536,136 @@ const InvoiceForm: React.FC = () => {
     
     const handleShare = async () => {
         if (!viewedInvoice) {
-            showToast('Cannot share. Invoice data is not available.', 'error');
-            return;
-        }
-        if (!pdfBlob) {
-            showToast('PDF is still generating, please try again in a moment.', 'error');
-            return;
+            return showToast('Cannot share. Invoice data is not available.', 'error');
         }
     
-        const summary = `Invoice Summary for ${viewedInvoice.customerName}:\n` +
-            `Invoice No: ${viewedInvoice.invoiceNumber}\n` +
-            `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
-            `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
-            `Shared from Gayatri Timbers Accounting.`;
+        try {
+            const customer = customers.find(c => c.id === viewedInvoice.customerId);
+            const pdfBlob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 1, 'blob') as Blob;
     
-        if (navigator.clipboard) {
-            try {
-                await navigator.clipboard.writeText(summary);
-                showToast('Summary copied! You can paste it in your message.', 'success');
-            } catch (err) {
-                console.warn('Could not copy summary to clipboard:', err);
+            if (!pdfBlob) {
+                throw new Error('PDF generation returned an empty blob.');
+            }
+    
+            const summary = `Invoice Summary for ${viewedInvoice.customerName}:\n` +
+                `Invoice No: ${viewedInvoice.invoiceNumber}\n` +
+                `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
+                `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
+                `Shared from Gayatri Timbers Accounting.`;
+            
+            const pdfFile = new File([pdfBlob], `Invoice-${viewedInvoice.invoiceNumber}.pdf`, { type: 'application/pdf' });
+    
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    title: `Invoice #${viewedInvoice.invoiceNumber}`,
+                    text: summary,
+                    files: [pdfFile],
+                });
+            } else if (navigator.share) {
+                await navigator.share({
+                    title: `Invoice #${viewedInvoice.invoiceNumber}`,
+                    text: summary,
+                });
+                showToast('File sharing not supported, sharing text summary only.', 'success');
+            } else {
+                showToast('Sharing is not supported on this browser. Downloading instead.', 'error');
+                handleDownload();
+            }
+        } catch (error) {
+            if ((error as DOMException).name !== 'AbortError') {
+                console.error('Error sharing invoice:', error);
+                showToast(`Error sharing invoice: ${(error as Error).message}`, 'error');
             }
         }
+    };
     
-        if (!navigator.share) {
-            showToast('Sharing not supported. Downloading instead.', 'error');
+    const handleDownload = async () => {
+        if (!viewedInvoice) {
+            return showToast('Cannot download. Invoice data is not available.', 'error');
+        }
+        try {
+            const customer = customers.find(c => c.id === viewedInvoice.customerId);
+            const pdfBlob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 1, 'blob') as Blob;
+    
+            if (!pdfBlob) {
+                throw new Error('PDF generation returned an empty blob.');
+            }
+
             const url = URL.createObjectURL(pdfBlob);
             const a = document.createElement('a');
             a.href = url;
             a.download = `Invoice-${viewedInvoice.invoiceNumber}.pdf`;
             document.body.appendChild(a);
             a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            return;
-        }
+            
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
     
-        try {
-            const pdfFile = new File([pdfBlob], `Invoice-${viewedInvoice.invoiceNumber}.pdf`, {
-                type: 'application/pdf',
-            });
-    
-            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                await navigator.share({
-                    title: `Invoice #${viewedInvoice.invoiceNumber}`,
-                    text: summary,
-                    files: [pdfFile],
-                });
-            } else {
-                await navigator.share({
-                    title: `Invoice #${viewedInvoice.invoiceNumber}`,
-                    text: summary,
-                });
-                showToast('File sharing not supported, sharing text summary only.', 'success');
-            }
         } catch (error) {
-            if ((error as DOMException).name !== 'AbortError') {
-                console.error('Error sharing:', error);
-                showToast('Could not share the invoice.', 'error');
-            }
+            console.error('Failed to download invoice:', error);
+            showToast(`Failed to generate PDF for download: ${(error as Error).message}`, 'error');
         }
     };
     
-    const handlePrint = async () => {
-       if (viewedInvoice) {
-           const customer = customers.find(c => c.id === viewedInvoice.customerId);
-           const pdfDataUri = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'dataurlstring') as string;
-
-           if (!pdfDataUri) {
-               showToast('Failed to generate PDF for printing.', 'error');
-               return;
-           }
-
-           const iframe = document.createElement('iframe');
-           iframe.style.display = 'none';
-           iframe.src = pdfDataUri;
-           document.body.appendChild(iframe);
-
-           iframe.onload = () => {
-               try {
-                   iframe.contentWindow?.focus();
-                   iframe.contentWindow?.print();
-                   const newCounts = { ...printCounts };
-                   const count = (newCounts[viewedInvoice.id] || 0) + 1;
-                   newCounts[viewedInvoice.id] = count;
-                   setPrintCounts(newCounts);
-                   try {
-                       localStorage.setItem('invoicePrintCounts', JSON.stringify(newCounts));
-                       showToast(`Printed! (Count: ${count})`, 'success');
-                   } catch (e) {
-                       console.error("Failed to save print counts to localStorage", e);
-                   }
-               } catch (error) {
-                   showToast('Printing failed. Please try downloading and printing the file.', 'error');
-               } finally {
-                   setTimeout(() => {
-                       document.body.removeChild(iframe);
-                   }, 1000);
-               }
-           };
-       }
+    const confirmAndPrint = async () => {
+        if (!viewedInvoice) {
+            return showToast('Cannot print. Invoice data not available.', 'error');
+        }
+        setIsPrintModalOpen(false);
+    
+        try {
+            const customer = customers.find(c => c.id === viewedInvoice.customerId);
+            const pdfDataUri = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, numCopies, 'dataurlstring') as string;
+    
+            if (!pdfDataUri) {
+                throw new Error('PDF generation returned empty data.');
+            }
+    
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+    
+            iframe.src = pdfDataUri;
+    
+            const printPromise = new Promise<void>((resolve, reject) => {
+                iframe.onload = () => {
+                    try {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                        
+                        const newCounts = { ...printCounts };
+                        const count = (newCounts[viewedInvoice!.id] || 0) + 1;
+                        newCounts[viewedInvoice!.id] = count;
+                        setPrintCounts(newCounts);
+                        localStorage.setItem('invoicePrintCounts', JSON.stringify(newCounts));
+                        
+                        resolve();
+                    } catch (printError) {
+                        reject(printError);
+                    } finally {
+                        setTimeout(() => {
+                           if (document.body.contains(iframe)) {
+                                document.body.removeChild(iframe);
+                           }
+                        }, 1000);
+                    }
+                };
+                iframe.onerror = (err) => {
+                    reject(new Error('Failed to load PDF in iframe for printing.'));
+                    if (document.body.contains(iframe)) {
+                        document.body.removeChild(iframe);
+                    }
+                };
+            });
+    
+            await printPromise;
+    
+        } catch (error) {
+            console.error('Failed to generate or print invoice:', error);
+            showToast(`Failed to generate PDF for printing: ${(error as Error).message}`, 'error');
+        }
     };
 
     const handleMenuTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -701,6 +710,36 @@ const InvoiceForm: React.FC = () => {
     };
     
     const isViewOnly = mode === 'view';
+
+    const PrintCopiesModal: React.FC = () => {
+        if (!isPrintModalOpen) return null;
+        return (
+             <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/20 backdrop-blur-xs" onClick={() => setIsPrintModalOpen(false)}>
+                <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm" onClick={e => e.stopPropagation()}>
+                    <h2 className="text-xl font-bold text-gray-900 mb-4">Print Options</h2>
+                    <div className="space-y-4">
+                         <div>
+                            <label htmlFor="num-copies" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Number of Copies</label>
+                            <input
+                                id="num-copies"
+                                type="number"
+                                value={numCopies}
+                                onChange={(e) => setNumCopies(Math.max(1, parseInt(e.target.value) || 1))}
+                                className={inputStyle}
+                                min="1"
+                                autoFocus
+                            />
+                             <p className="text-xs text-gray-500 mt-1">Page 1 will be 'Original', others 'Duplicate'.</p>
+                        </div>
+                         <div className="flex justify-end gap-4 pt-4">
+                            <button type="button" onClick={() => setIsPrintModalOpen(false)} className="px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-colors">Cancel</button>
+                            <button type="button" onClick={confirmAndPrint} className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">Print</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col">
@@ -872,7 +911,8 @@ const InvoiceForm: React.FC = () => {
                         <button onClick={handleModify} className="px-4 py-3.5 text-sm font-semibold text-blue-600 bg-blue-100 border border-transparent rounded-lg hover:bg-blue-200">Modify</button>
                         <button onClick={handleDelete} className="px-4 py-3.5 text-sm font-semibold text-red-600 bg-red-100 border border-transparent rounded-lg hover:bg-red-200">Delete</button>
                         <button onClick={handleShare} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Share</button>
-                        <button onClick={handlePrint} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print</button>
+                        <button onClick={handleDownload} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Download</button>
+                        <button onClick={() => setIsPrintModalOpen(true)} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print</button>
                         <button onClick={handleCancel} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Cancel</button>
                     </div>
                     <button onClick={handleNext} disabled={currentIndex >= invoices.length - 1} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
@@ -901,7 +941,8 @@ const InvoiceForm: React.FC = () => {
                                <button onClick={() => { handleModify(); closeMobileMenu(); }} className="p-3 bg-blue-100 text-blue-700 rounded-lg font-semibold flex flex-col items-center gap-1">Modify</button>
                                <button onClick={() => { handleDelete(); closeMobileMenu(); }} className="p-3 bg-red-100 text-red-700 rounded-lg font-semibold flex flex-col items-center gap-1">Delete</button>
                                <button onClick={() => { handleShare(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Share</button>
-                               <button onClick={() => { handlePrint(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Print</button>
+                               <button onClick={() => { handleDownload(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Download</button>
+                               <button onClick={() => { setIsPrintModalOpen(true); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Print</button>
                                <button onClick={() => { handlePrevious(); closeMobileMenu(); }} disabled={currentIndex <= 0} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Previous</button>
                                <button onClick={() => { handleNext(); closeMobileMenu(); }} disabled={currentIndex >= invoices.length - 1} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Next</button>
                             </div>
@@ -937,6 +978,7 @@ const InvoiceForm: React.FC = () => {
                 title="Delete Invoice"
                 message={`Are you sure you want to delete Invoice #${viewedInvoice?.invoiceNumber}? This action will restore stock quantities and cannot be undone.`}
             />
+            <PrintCopiesModal />
         </div>
     );
 };
