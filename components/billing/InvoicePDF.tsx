@@ -137,7 +137,7 @@ const drawInvoicePage = async (
 
     // --- TABLE ---
     const tableStartY = yPos;
-    const tableFooterY = 700; // Fixed bottom position for the table
+    const tableFooterY = 580; // Fixed bottom position for the table
     const tableColumns = ["S.N", "DESCRIPTION", "HSN", "Unit", "Qty.", "M.R.P.", "Rate", "V.Dis", "Dis%", "GST%", "Amount"];
 
     const tableRows: any[][] = invoice.items.map((item, index) => {
@@ -233,42 +233,24 @@ const drawInvoicePage = async (
     doc.line(margin, tableFooterY, pageWidth - margin, tableFooterY);
 
     // --- FOOTER SECTION ---
-    let footerY = tableFooterY + 2;
+    let footerY = tableFooterY + 10; // Start footer content 10pt below the table line
 
-    const subTotal = invoice.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0);
-    const gstSummaryText = `GST ${subTotal.toFixed(2)} * ${(invoice.items[0]?.gstPercentage || 0)}% = ${invoice.cgst.toFixed(2)} SGST + ${invoice.sgst.toFixed(2)} CGST, DELEVERY BY HAND TO HAND`;
-    
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.text(gstSummaryText, margin + 2, footerY + 8);
-
-    // TOTALS BLOCK
+    // TOTALS BLOCK (Right side)
     const totalsX = contentWidth * 0.65 + margin;
     const totalsValueX = pageWidth - margin;
-    
-    // Calculate the number of lines in the totals block to dynamically position it
-    let numTotalLines = 1; // For SUB TOTAL
-    if (isInterState) {
-        numTotalLines++;
-    } else {
-        numTotalLines += 2; // For SGST, CGST
-    }
-    if ((invoice.roundingOff || 0) !== 0) {
-        numTotalLines++;
-    }
+    let totalsY = footerY;
 
-    const grandTotalTargetY = footerY + 35; // Align with "Amount in words"
-    let totalsY = grandTotalTargetY - (numTotalLines * 12); // Calculate starting Y to make GRAND TOTAL line up
-
-    const drawTotalLine = (label: string, value: string, isBold = false) => {
-        doc.setFontSize(isBold ? 10 : 9);
-        doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-        doc.text(label, totalsX, totalsY, { align: 'left' });
-        doc.text(value, totalsValueX, totalsY, { align: 'right' });
+    const drawTotalLine = (label: string, value: string) => {
+        const currentY = totalsY;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.text(label, totalsX, currentY, { align: 'left' });
+        doc.text(value, totalsValueX, currentY, { align: 'right' });
         totalsY += 12;
     };
     
-    drawTotalLine("SUB TOTAL", (subTotal || 0).toFixed(2));
+    const subTotal = invoice.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0);
+    drawTotalLine("SUB TOTAL", subTotal.toFixed(2));
     if (isInterState) {
         drawTotalLine(`IGST`, (invoice.igst || 0).toFixed(2));
     } else {
@@ -279,27 +261,52 @@ const drawInvoicePage = async (
         drawTotalLine("Roundoff", (invoice.roundingOff || 0).toFixed(2));
     }
     
-    doc.setDrawColor(titleColor);
-    doc.setLineWidth(1);
-    doc.line(totalsX, totalsY - 5, totalsValueX, totalsY - 5);
-    drawTotalLine("GRAND TOTAL", (invoice.totalAmount || 0).toFixed(2), true);
+    // INFO BLOCK (Left/Center side)
+    let infoY = footerY;
+    const gstSummaryText = `GST ${subTotal.toFixed(2)} * ${(invoice.items[0]?.gstPercentage || 0)}% = ${invoice.cgst.toFixed(2)} SGST + ${invoice.sgst.toFixed(2)} CGST, DELEVERY BY HAND TO HAND`;
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.text(gstSummaryText, margin + 2, infoY);
+    infoY += 10;
     
-    // AMOUNT IN WORDS & TOTAL QTY
     const totalQty = invoice.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    doc.text(`TOTAL QTY:`, contentWidth * 0.5 + margin, footerY + 18, { align: 'right' });
+    doc.text(`TOTAL QTY:`, contentWidth * 0.5 + margin, infoY, { align: 'right' });
     doc.setFont('helvetica', 'bold');
-    doc.text(`${totalQty.toFixed(3)}`, contentWidth * 0.5 + margin + 5, footerY + 18);
+    doc.text(`${totalQty.toFixed(3)}`, contentWidth * 0.5 + margin + 5, infoY);
+    infoY += 10;
     
-    doc.setLineWidth(0.5);
-    doc.line(margin, footerY + 25, pageWidth - margin, footerY + 25);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Rs. ${numberToWords(invoice.totalAmount || 0)} Only`, margin + 2, footerY + 35);
-    doc.line(margin, footerY + 40, pageWidth - margin, footerY + 40);
-    
-    footerY += 42;
+    // Position for next section is below the taller of the two columns
+    footerY = Math.max(totalsY, infoY) + 5;
 
+    // NEW GRAND TOTAL / AMOUNT IN WORDS SECTION
+    doc.setLineWidth(0.5);
+    doc.line(margin, footerY, pageWidth - margin, footerY); // Top border
+    
+    const grandTotalY = footerY + 12;
+
+    // Left side: Amount in Words
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    const amountInWords = `Rs. ${numberToWords(invoice.totalAmount || 0)} Only`;
+    const amountInWordsLines = doc.splitTextToSize(amountInWords, contentWidth * 0.6 - 10);
+    doc.text(amountInWordsLines, margin + 2, grandTotalY);
+
+    // Right side: Grand Total
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.text("GRAND TOTAL", totalsX, grandTotalY, { align: 'left' });
+    doc.text(`₹${(invoice.totalAmount || 0).toFixed(2)}`, totalsValueX, grandTotalY, { align: 'right' });
+
+    // Adjust footerY based on the height of the (potentially multiline) amount in words text
+    const textHeight = amountInWordsLines.length * 9; // Approx height for font size 9
+    footerY = grandTotalY + Math.max(textHeight, 10) - 8; // Adjust position for bottom border
+
+    doc.line(margin, footerY, pageWidth - margin, footerY); // Bottom border
+    
+    footerY += 2;
+    
     // BOTTOM SECTION (Terms, Bank, Signature)
     const col1Width = contentWidth * 0.7;
     const col2Xpos = margin + col1Width;
@@ -330,7 +337,7 @@ const drawInvoicePage = async (
     doc.text("Received by", margin, footerY);
 
     // Signature Area
-    const signatureY = tableFooterY + 50;
+    const signatureY = Math.max(totalsY, infoY) + 15;
     doc.setFont('helvetica', 'bold');
     doc.text(`For ${entityDetails.name.toUpperCase()}`, col2Xpos, signatureY, { align: 'left', maxWidth: contentWidth - col1Width });
     doc.text("Authorised signatory", col2Xpos, signatureY + 45, { align: 'left', maxWidth: contentWidth - col1Width });
@@ -339,11 +346,6 @@ const drawInvoicePage = async (
     doc.line(margin, footerY + 5, pageWidth - margin, footerY + 5);
     doc.line(margin, 28, margin, footerY + 5); // Left Page Border
     doc.line(pageWidth - margin, 28, pageWidth - margin, footerY + 5); // Right Page Border
-
-    // Software Marg
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'normal');
-    doc.text("Our Software Marg:7875419620/9146192728/29/30/57", pageWidth - margin, footerY + 15, { align: 'right' });
 };
 
 export const generateInvoicePDF = async (
