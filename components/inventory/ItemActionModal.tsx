@@ -145,28 +145,33 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
                         <th className="py-2 px-3 text-right font-semibold text-gray-600">Stock</th>
                         <th className="py-2 px-3 text-left font-semibold text-gray-600">Unit</th>
                         <th className="py-2 px-3 text-right font-semibold text-gray-600">Rate A</th>
+                        <th className="py-2 px-3 text-right font-semibold text-gray-600">F.Rate</th>
                         <th className="py-2 px-3 text-right font-semibold text-gray-600">P.Rate</th>
                         <th className="py-2 px-3 text-right font-semibold text-gray-600">MRP</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                    {itemVariants.map(variant => (
-                        <tr 
-                            key={variant.id}
-                            onContextMenu={(e) => handleContextMenu(e, variant)}
-                            onTouchStart={(e) => handleTouchStart(e, variant)}
-                            onTouchMove={handleTouchMove}
-                            onTouchEnd={handleTouchEnd}
-                            className="hover:bg-gray-100 transition-colors cursor-pointer"
-                        >
-                            <td className="py-2 px-3 font-medium text-gray-900">{variant.size}</td>
-                            <td className="py-2 px-3 text-right text-gray-700">{variant.quantity}</td>
-                            <td className="py-2 px-3 text-left text-gray-700">{variant.unit}</td>
-                            <td className="py-2 px-3 text-right text-gray-700">₹{(variant.rateA || 0).toFixed(2)}</td>
-                            <td className="py-2 px-3 text-right text-gray-700">{variant.purchaseRate ? `₹${(variant.purchaseRate).toFixed(2)}` : 'N/A'}</td>
-                            <td className="py-2 px-3 text-right text-gray-700">₹{(variant.mrp || 0).toFixed(2)}</td>
-                        </tr>
-                    ))}
+                    {itemVariants.map(variant => {
+                        const fRate = (variant.rateA || 0) * (1 + ((variant.gstPercentage || 0) / 100));
+                        return (
+                            <tr 
+                                key={variant.id}
+                                onContextMenu={(e) => handleContextMenu(e, variant)}
+                                onTouchStart={(e) => handleTouchStart(e, variant)}
+                                onTouchMove={handleTouchMove}
+                                onTouchEnd={handleTouchEnd}
+                                className="hover:bg-gray-100 transition-colors cursor-pointer"
+                            >
+                                <td className="py-2 px-3 font-medium text-gray-900">{variant.size}</td>
+                                <td className="py-2 px-3 text-right text-gray-700">{variant.quantity}</td>
+                                <td className="py-2 px-3 text-left text-gray-700">{variant.unit}</td>
+                                <td className="py-2 px-3 text-right text-gray-700">₹{(variant.rateA || 0).toFixed(2)}</td>
+                                <td className="py-2 px-3 text-right text-gray-700">₹{fRate.toFixed(2)}</td>
+                                <td className="py-2 px-3 text-right text-gray-700">{variant.purchaseRate ? `₹${(variant.purchaseRate).toFixed(2)}` : 'N/A'}</td>
+                                <td className="py-2 px-3 text-right text-gray-700">₹{(variant.mrp || 0).toFixed(2)}</td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
               </table>
             </div>

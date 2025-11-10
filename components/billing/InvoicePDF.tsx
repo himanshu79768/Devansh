@@ -2,15 +2,16 @@ import { Invoice, Customer, EntityDetails, StockItem, PrintSettings } from '../.
 import { numberToWords } from '../../services/numberToWords';
 
 declare const jspdf: any;
+declare const QRCode: any;
 
-export const generateInvoicePDF = (
+export const generateInvoicePDF = async (
     invoice: Invoice,
     customer: Customer | undefined,
     entityDetails: EntityDetails,
     stockItems: StockItem[],
     printSettings: PrintSettings,
     outputType: 'save' | 'dataurlstring' | 'blob' = 'save'
-): string | Blob | void => {
+): Promise<string | Blob | void> => {
     const { jsPDF } = jspdf;
     const doc = new jsPDF({
         format: printSettings.paperSize,
@@ -46,6 +47,19 @@ export const generateInvoicePDF = (
 
     // --- DETAILS SECTION ---
     let yPos = margin + 65;
+
+    // --- QR CODE ---
+    if (entityDetails.upiId) {
+        try {
+            const upiString = `upi://pay?pa=${entityDetails.upiId}&pn=${encodeURIComponent(entityDetails.name)}&am=${invoice.totalAmount.toFixed(2)}&cu=INR`;
+            const qrCodeDataUrl = await QRCode.toDataURL(upiString, { width: 90, margin: 1 });
+            doc.addImage(qrCodeDataUrl, 'PNG', margin, yPos, 70, 70);
+            yPos += 80; // Move yPos down past the QR code
+        } catch (err) {
+            console.error('Failed to generate QR code', err);
+        }
+    }
+
 
     // Left Column: Party Details
     const leftColX = margin;

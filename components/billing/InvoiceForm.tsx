@@ -561,12 +561,12 @@ const InvoiceForm: React.FC = () => {
     
         if (!navigator.share) {
             showToast('Sharing not supported. Downloading instead.', 'error');
-            generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'save');
+            await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'save');
             return;
         }
     
         try {
-            const pdfBlob = generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'blob') as Blob;
+            const pdfBlob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'blob') as Blob;
             if (!pdfBlob) {
                 throw new Error('Failed to generate PDF blob.');
             }
@@ -596,10 +596,10 @@ const InvoiceForm: React.FC = () => {
         }
     };
     
-    const handlePrint = () => {
+    const handlePrint = async () => {
        if (viewedInvoice) {
            const customer = customers.find(c => c.id === viewedInvoice.customerId);
-           const pdfDataUri = generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'dataurlstring') as string;
+           const pdfDataUri = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 'dataurlstring') as string;
 
            if (!pdfDataUri) {
                showToast('Failed to generate PDF for printing.', 'error');

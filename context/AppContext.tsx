@@ -80,6 +80,7 @@ const defaultEntityDetails: EntityDetails = {
   phone: "+919216153546",
   email: "gayatritimbers@gmail.com",
   state: "Goa (GA)",
+  upiId: "",
   bankDetails: {
     name: '',
     branch: '',

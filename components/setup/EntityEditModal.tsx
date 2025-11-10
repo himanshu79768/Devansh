@@ -68,6 +68,10 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
                 <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">Email</label>
                 <InputField name="email" type="email" value={formData.email} onChange={handleChange} />
             </div>
+            <div>
+                <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">UPI ID</label>
+                <InputField name="upiId" value={formData.upiId || ''} onChange={handleChange} placeholder="your-business@upi" />
+            </div>
 
             <div className="flex justify-end gap-4 pt-4">
                 <button 

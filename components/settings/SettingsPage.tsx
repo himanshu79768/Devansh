@@ -172,6 +172,7 @@ const SettingsPage: React.FC = () => {
     const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
     const [nameInput, setNameInput] = useState(userName);
     const [bankDetails, setBankDetails] = useState<BankDetails>(entityDetails.bankDetails || { name: '', branch: '', accountNumber: '', ifsc: '' });
+    const [tempUpiId, setTempUpiId] = useState(entityDetails.upiId || '');
     const [terms, setTerms] = useState(entityDetails.termsAndConditions || '');
     const [isNewBankModalOpen, setIsNewBankModalOpen] = useState(false);
     
@@ -184,6 +185,12 @@ const SettingsPage: React.FC = () => {
     });
     
     const bankNameOptions = useMemo(() => allBankNames.map(name => ({ value: name, label: name })), [allBankNames]);
+
+    useEffect(() => {
+        setBankDetails(entityDetails.bankDetails || { name: '', branch: '', accountNumber: '', ifsc: '' });
+        setTempUpiId(entityDetails.upiId || '');
+        setTerms(entityDetails.termsAndConditions || '');
+    }, [entityDetails]);
 
     const inputStyle = "w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
     const saveButtonStyle = "px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg text-sm hover:bg-blue-700";
@@ -249,9 +256,9 @@ const SettingsPage: React.FC = () => {
         setIsNewBankModalOpen(false);
     };
 
-    const handleSaveBankDetails = () => {
-        updateEntityDetails({ bankDetails });
-        showToast('Bank details saved!', 'success');
+    const handleSaveBankAndUpiDetails = () => {
+        updateEntityDetails({ bankDetails, upiId: tempUpiId });
+        showToast('Bank & UPI details saved!', 'success');
     };
 
     const handleSaveTerms = () => {
@@ -289,7 +296,7 @@ const SettingsPage: React.FC = () => {
                             </div>
                         </SettingsCard>
                         
-                        <SettingsCard title="Bank Details" description="Your bank information for display on invoices.">
+                        <SettingsCard title="Bank & UPI Details" description="Your payment information for display on invoices.">
                             <div className="space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
@@ -316,9 +323,13 @@ const SettingsPage: React.FC = () => {
                                         <input name="ifsc" value={bankDetails.ifsc} onChange={handleBankDetailsChange} className={inputStyle} />
                                     </div>
                                 </div>
+                                <div className="pt-4 border-t">
+                                    <label className="block text-sm font-semibold text-gray-700 mb-1">UPI ID (for QR Code)</label>
+                                    <input name="upiId" value={tempUpiId} onChange={(e) => setTempUpiId(e.target.value)} className={inputStyle} placeholder="your-business-id@okhdfcbank" />
+                                </div>
                             </div>
                             <div className="mt-4 pt-4 border-t flex justify-end">
-                                <button onClick={handleSaveBankDetails} className={saveButtonStyle}>Save Bank Details</button>
+                                <button onClick={handleSaveBankAndUpiDetails} className={saveButtonStyle}>Save Bank & UPI Details</button>
                             </div>
                         </SettingsCard>
                         

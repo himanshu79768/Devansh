@@ -11,7 +11,7 @@ const LogoComponent = () => (
     <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-28 w-auto mx-auto" />
 );
 
-const DetailRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+const DetailRow: React.FC<{ label: string; value: string | undefined }> = ({ label, value }) => (
     <div className="flex justify-between items-start py-3 border-b border-[#2b1f13]/10 last:border-b-0">
         <span className="w-1/2 text-base text-left text-[#2b1f13]/60 pr-4">{label}</span>
         <span className="w-1/2 text-base text-right text-[#2b1f13] font-bold break-words">{value}</span>
@@ -48,6 +48,7 @@ const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack, o
                   <DetailRow label="GSTIN" value={entityDetails.gstin} />
                   <DetailRow label="Phone Number" value={entityDetails.phone} />
                   <DetailRow label="Email" value={entityDetails.email} />
+                  <DetailRow label="UPI ID" value={entityDetails.upiId} />
               </div>
           </div>
         </main>

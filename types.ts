@@ -140,6 +140,7 @@ export interface EntityDetails {
   state: string;
   bankDetails?: BankDetails;
   termsAndConditions?: string;
+  upiId?: string;
 }
 
 export interface PrintSettings {
