@@ -332,7 +332,7 @@ const drawInvoicePage = async (
     const amountInWordsLines = doc.splitTextToSize(amountInWords, contentWidth * 0.6 - 10);
     doc.text(amountInWordsLines, margin + 2, grandTotalLineY);
 
-    doc.setFontSize(12);
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     if (doc.setCharSpace) doc.setCharSpace(0); // Critical fix
     doc.text("GRAND TOTAL", totalsX, grandTotalLineY, { align: 'left' });
