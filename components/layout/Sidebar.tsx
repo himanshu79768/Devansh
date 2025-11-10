@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { NAV_LINKS, SECONDARY_NAV_LINKS } from '../../constants';
+import { NAV_LINKS, SECONDARY_NAV_LINKS, SettingsIcon } from '../../constants';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -38,8 +38,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
     <div className="flex flex-col h-full">
         {/* Branding Header */}
         <div className="flex items-center justify-between h-20 flex-shrink-0 px-4">
-            <div className="flex items-center justify-center bg-gray-100 rounded-full py-3 px-4 w-full">
-                <h1 className="text-lg font-bold text-gray-800">Gayatri Timbers</h1>
+            <div className="flex items-center justify-center bg-gray-100 rounded-full py-3 px-4 w-full gap-2">
+                <div className="h-7 w-7 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center text-white font-bold text-base flex-shrink-0">
+                    G
+                </div>
+                <h1 className="text-lg font-bold text-gray-800 truncate">Gayatri Timbers</h1>
             </div>
              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -110,39 +113,64 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
               </NavLink>
             );
           })}
-        </nav>
-        
-        {/* Footer Navigation */}
-        <div className="px-4 py-4 space-y-3">
-            <hr className="border-gray-200/80 my-2"/>
-             {SECONDARY_NAV_LINKS.map((link) => (
+          
+           {/* Quick Links */}
+            <hr className="!my-3 border-gray-200/80"/>
+            
+            {SECONDARY_NAV_LINKS.find(s => s.heading === 'Books')?.links.map(link => (
                 <NavLink
                     key={link.name}
                     to={link.path}
                     onClick={() => window.innerWidth < 1024 && setOpen(false)}
-                     className={({ isActive }) => 
-                        `flex items-center px-3 py-1.5 text-sm rounded-xl transition-colors duration-200 ${
+                    className={({ isActive }) => 
+                        `flex items-center px-4 py-2.5 text-sm rounded-xl transition-colors duration-200 ${
                             isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                         }`
                     }
                 >
-                  <span className="ml-[36px]">{link.name}</span>
+                    <link.icon className="w-6 h-6 mr-4 text-gray-500" />
+                    <span>{link.name}</span>
                 </NavLink>
             ))}
+
+            <hr className="!my-3 border-gray-200/80"/>
+
+            {SECONDARY_NAV_LINKS.find(s => s.heading === 'Stock')?.links.map(link => (
+                <NavLink
+                    key={link.name}
+                    to={link.path}
+                    onClick={() => window.innerWidth < 1024 && setOpen(false)}
+                    className={({ isActive }) => 
+                        `flex items-center px-4 py-2.5 text-sm rounded-xl transition-colors duration-200 ${
+                            isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
+                        }`
+                    }
+                >
+                    <link.icon className="w-6 h-6 mr-4 text-gray-500" />
+                    <span>{link.name}</span>
+                </NavLink>
+            ))}
+
+            <hr className="!my-3 border-gray-200/80"/>
 
             <NavLink
               to="/settings"
               onClick={() => window.innerWidth < 1024 && setOpen(false)}
               className={({ isActive }) => 
-                  `flex items-center px-3 py-1.5 text-sm rounded-xl transition-colors duration-200 ${
+                  `flex items-center px-4 py-2.5 text-sm rounded-xl transition-colors duration-200 ${
                     isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                   }`
                 }
             >
-              <span className="ml-[36px]">Settings</span>
+              <SettingsIcon className="w-6 h-6 mr-4 text-gray-500"/>
+              <span>Settings</span>
             </NavLink>
-            
-            <div className="flex items-center justify-start text-xs text-gray-600 pt-4 gap-x-4">
+
+        </nav>
+        
+        {/* Footer actions */}
+        <div className="px-4 py-4 mt-auto">
+            <div className="flex items-center justify-start text-xs text-gray-600 pt-4 gap-x-4 border-t">
                 <button
                    onClick={onHelpClick}
                    className="flex-grow bg-white border border-gray-300/80 text-center px-3 py-2 rounded-full hover:bg-gray-100 font-semibold text-gray-800 transition-colors flex items-center justify-center gap-2"

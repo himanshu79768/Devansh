@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import InventoryTable from './InventoryTable';
 import { useAppContext } from '../../context/AppContext';
 import InventoryFormModal from './InventoryFormModal';
@@ -339,6 +340,9 @@ const InventoryPage: React.FC = () => {
     const [isActionModalOpen, setActionModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState<StockItem | null>(null);
     
+    const location = useLocation();
+    const navigate = useNavigate();
+
     const handleEdit = (item: StockItem) => {
         setEditingItem(item);
         setItemFormModalOpen(true);
@@ -349,10 +353,18 @@ const InventoryPage: React.FC = () => {
         setActionModalOpen(true);
     };
     
-    const handleAddNewGroup = () => {
+    const handleAddNewGroup = useCallback(() => {
         setEditingItem(undefined);
         setGroupFormModalOpen(true);
-    };
+    }, []);
+
+    useEffect(() => {
+        if (location.state?.openAddGroupModal) {
+            handleAddNewGroup();
+            // Clear the state from history to prevent re-triggering
+            navigate(location.pathname, { replace: true, state: {} });
+        }
+    }, [location.state, navigate, handleAddNewGroup]);
 
     const handleAddNewItemToGroup = (groupItem: StockItem) => {
         const newItemPrototype = {

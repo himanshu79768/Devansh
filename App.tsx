@@ -66,6 +66,8 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory/uom" element={<UnitOfMeasurementPage />} />
         <Route path="/inventory/stock-group-register/:name" element={<StockGroupRegisterPage />} />
         <Route path="/inventory/stock-item-register/:id" element={<StockItemRegisterPage />} />
+        <Route path="/inventory/add-group" element={<Navigate to="/inventory/stock-status" state={{ openAddGroupModal: true }} replace />} />
+
 
           {/* Ledger Routes */}
         <Route path="/ledgers" element={<LedgerOverviewPage />} />
@@ -190,8 +192,19 @@ const AppUI: React.FC = () => {
 
 
   useEffect(() => {
-    document.documentElement.classList.remove('font-size-small', 'font-size-medium', 'font-size-large');
-    document.documentElement.classList.add(`font-size-${appSettings.fontSize}`);
+    const applyFontSize = () => {
+      const sizeToApply = appSettings.fontSize;
+      
+      document.documentElement.classList.remove('font-size-small', 'font-size-medium', 'font-size-large');
+      document.documentElement.classList.add(`font-size-${sizeToApply}`);
+    };
+
+    applyFontSize(); // Apply on mount and when settings change
+
+    window.addEventListener('resize', applyFontSize);
+    return () => {
+      window.removeEventListener('resize', applyFontSize);
+    };
   }, [appSettings.fontSize]);
 
   const handleGetStartedComplete = () => {

@@ -19,11 +19,11 @@ const InventoryTable: React.FC<InventoryTableProps> = ({ items, onRowClick }) =>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {items.map((item) => (
-              <tr key={item.name} onClick={() => onRowClick(item)} className="hover:bg-gray-50 transition-all duration-200 cursor-pointer hover:shadow-sm">
-                <td className="py-4 px-4 whitespace-nowrap">
+              <tr key={item.name} onClick={() => onRowClick(item)} className="hover:bg-gray-50 transition-colors cursor-pointer hover:shadow-sm">
+                <td className="py-3 px-4 whitespace-nowrap">
                   <div className="font-medium text-gray-900">{item.name}</div>
                 </td>
-                <td className="py-4 px-4 whitespace-nowrap text-right font-medium text-lg text-gray-800">{item.quantity}</td>
+                <td className="py-3 px-4 whitespace-nowrap text-right font-bold text-sm text-gray-900">{item.quantity}</td>
               </tr>
             ))}
           </tbody>

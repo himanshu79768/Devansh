@@ -1005,7 +1005,7 @@ const PurchaseInvoiceForm: React.FC = () => {
                 
                 <div className="flex-grow"></div>
                 
-                <div className="pt-4 border-t">
+                <div className="pt-4 border-t px-4 md:px-0">
                     <div className="flex justify-end">
                         <div className="w-full max-w-sm space-y-2 text-gray-700">
                             <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">₹{totals.subTotal.toFixed(2)}</span></div>
@@ -1024,14 +1024,8 @@ const PurchaseInvoiceForm: React.FC = () => {
                         </div>
                     </div>
                     {mode !== 'view' && (
-                        <div className={`mt-4 w-full flex items-center gap-4 ${mode === 'create' ? 'justify-end' : 'justify-between'}`}>
-                            {mode === 'edit' && (
-                                <button type="button" onClick={handleCancel} className="flex items-center gap-1.5 text-gray-700 font-semibold hover:text-gray-900 transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0_0_24_24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-                                    Back
-                                </button>
-                            )}
-                            <button type="submit" className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+                        <div className="mt-4 pb-4 md:pb-0 md:mt-4 md:flex md:justify-end">
+                            <button type="submit" className="w-full md:w-auto px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
                                 {mode === 'create' ? 'Save' : 'Save Changes'}
                             </button>
                         </div>
@@ -1039,7 +1033,6 @@ const PurchaseInvoiceForm: React.FC = () => {
                 </div>
             </form>
 
-{/* FIX: Reconstruct truncated JSX for the view-only bottom bar and modals based on similar components. */}
             {isViewOnly && (
                 <div className="hidden md:flex sticky bottom-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-3 px-6 -mx-6 items-center justify-between">
                     <button onClick={handlePrevious} disabled={currentIndex <= 0} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
@@ -1118,5 +1111,4 @@ const PurchaseInvoiceForm: React.FC = () => {
     );
 };
 
-// FIX: Add default export for the component to be used in other files.
 export default PurchaseInvoiceForm;

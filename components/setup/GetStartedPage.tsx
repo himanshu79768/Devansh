@@ -7,7 +7,7 @@ interface GetStartedPageProps {
 
 // Logo component
 const LogoComponent = () => (
-    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-20 w-auto" />
+    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-24 sm:h-28 w-auto" />
 );
 
 
@@ -17,12 +17,12 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
 
   const handleStart = () => {
     if (!nameInput.trim()) return;
-    setUserName(nameInput.trim());
+    setUserName(nameInput.trim(), false); // Pass false to prevent toast
     onSetupComplete();
   };
 
   return (
-    <div className={`h-full w-full flex flex-col py-6 px-4 sm:py-8 sm:px-6 font-fkgrotesk antialiased`}>
+    <div className={`h-full w-full flex flex-col py-6 px-4 sm:py-8 sm:px-6 antialiased`}>
       <header className="w-full">
         <LogoComponent />
       </header>

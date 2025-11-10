@@ -8,7 +8,7 @@ interface EntityDetailsPageProps {
 }
 
 const LogoComponent = () => (
-    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-28 w-auto mx-auto" />
+    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-36 w-auto mx-auto" />
 );
 
 const DetailRow: React.FC<{ label: string; value: string | undefined }> = ({ label, value }) => (
@@ -23,7 +23,7 @@ const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack, o
 
   return (
     <>
-      <div className="h-full w-full flex flex-col font-fkgrotesk antialiased">
+      <div className="h-full w-full flex flex-col antialiased">
         <header className="relative w-full text-center py-4">
           <button 
             onClick={onBack} 

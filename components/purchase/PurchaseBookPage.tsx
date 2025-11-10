@@ -173,7 +173,7 @@ const PurchaseBookPage: React.FC = () => {
                                     <tr 
                                         key={invoice.id} 
                                         onClick={() => navigate(`/purchases/invoice/view/${invoice.id}`)} 
-                                        className="hover:bg-gray-50 transition-colors cursor-pointer item-row-animation"
+                                        className="hover:bg-gray-50 transition-colors cursor-pointer hover:shadow-sm item-row-animation"
                                         style={{ animationDelay: `${index * 25}ms` }}
                                     >
                                         <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-600">{new Date(invoice.date + 'T00:00:00').toLocaleDateString('en-GB')}</td>

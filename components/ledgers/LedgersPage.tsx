@@ -476,18 +476,18 @@ const LedgersPage: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-gray-200">
                                 {sortedAndFilteredLedgers.map(ledger => (
-                                     <tr key={ledger.id} onClick={() => handleRowClick(ledger.id)} className="hover:bg-gray-50 transition-colors cursor-pointer">
-                                        <td className="py-4 px-4 whitespace-nowrap font-medium text-gray-900">{ledger.name}</td>
-                                        <td className="py-4 px-4 whitespace-nowrap">
+                                     <tr key={ledger.id} onClick={() => handleRowClick(ledger.id)} className="hover:bg-gray-50 transition-colors cursor-pointer hover:shadow-sm">
+                                        <td className="py-3 px-4 whitespace-nowrap text-sm font-medium text-gray-900">{ledger.name}</td>
+                                        <td className="py-3 px-4 whitespace-nowrap">
                                             <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getGroupColor(ledger.group)}`}>
                                                 {ledger.group || 'N/A'}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-4 whitespace-nowrap text-gray-600">{ledger.station || 'N/A'}</td>
-                                        <td className={`py-4 px-4 whitespace-nowrap text-right font-bold text-lg ${ledger.balance > 0 ? 'text-green-600' : ledger.balance < 0 ? 'text-red-600' : 'text-gray-800'}`}>
+                                        <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-600">{ledger.station || 'N/A'}</td>
+                                        <td className={`py-3 px-4 whitespace-nowrap text-right font-bold text-sm ${ledger.balance > 0 ? 'text-green-600' : ledger.balance < 0 ? 'text-red-600' : 'text-gray-800'}`}>
                                             {formatBalance(ledger.balance)}
                                         </td>
-                                        <td className="py-4 px-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <td className="py-3 px-4 whitespace-nowrap text-right text-sm font-medium">
                                             <div className="flex justify-end items-center gap-2 sm:gap-4">
                                                 <button onClick={(e) => { e.stopPropagation(); handleEdit(ledger); }} className="px-3 py-1 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-100 rounded-full hover:bg-blue-200 transition-colors">Edit</button>
                                                 <button onClick={(e) => { e.stopPropagation(); handleDelete(ledger); }} className="px-3 py-1 text-xs sm:text-sm font-semibold text-red-700 bg-red-100 rounded-full hover:bg-red-200 transition-colors">Delete</button>

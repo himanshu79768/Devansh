@@ -65,7 +65,7 @@ interface AppContextType {
   deleteCustomer: (customerId: string) => Promise<void>;
   updateEntityDetails: (details: Partial<EntityDetails>) => Promise<void>;
   updateAppSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
-  setUserName: (name: string) => void;
+  setUserName: (name: string, showNotification?: boolean) => void;
   logout: () => void;
   toast: ToastState;
   showToast: (message: string, type?: 'success' | 'error') => void;
@@ -755,14 +755,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Settings updated!', 'success');
   };
 
-  const setUserName = (name: string) => {
+  const setUserName = (name: string, showNotification: boolean = true) => {
     try {
       localStorage.setItem('userName', name);
     } catch (error) {
        console.error("Could not write user name to localStorage:", error);
     }
     setUserNameState(name);
-    showToast('User name updated!', 'success');
+    if (showNotification) {
+      showToast('User name updated!', 'success');
+    }
   }
 
   const logout = () => {

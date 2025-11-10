@@ -161,7 +161,7 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
                                 onTouchStart={(e) => handleTouchStart(e, variant)}
                                 onTouchMove={handleTouchMove}
                                 onTouchEnd={handleTouchEnd}
-                                className="hover:bg-gray-100 transition-colors cursor-pointer"
+                                className="hover:bg-gray-50 hover:shadow-sm transition-colors cursor-pointer"
                             >
                                 <td className="py-2 px-3 font-medium text-gray-900">{variant.size}</td>
                                 <td className="py-2 px-3 text-right text-gray-700">{variant.quantity}</td>

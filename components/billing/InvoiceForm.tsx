@@ -10,6 +10,7 @@ import UnitFormModal from '../manage/UnitFormModal';
 import { INDIAN_STATES } from '../../constants';
 import ItemSelectionBottomSheet from '../shared/ItemSelectionBottomSheet';
 import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
+import ShareModal from '../shared/ShareModal';
 
 // A custom, searchable dropdown component to replace native selects.
 interface DropdownOption {
@@ -151,6 +152,8 @@ const InvoiceForm: React.FC = () => {
     const [isUnitModalOpen, setUnitModalOpen] = useState(false);
     const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
     const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+    const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+    const [pdfBlobForShare, setPdfBlobForShare] = useState<Blob | null>(null);
     const [numCopies, setNumCopies] = useState(2);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
@@ -558,44 +561,22 @@ const InvoiceForm: React.FC = () => {
         if (!viewedInvoice) {
             return showToast('Cannot share. Invoice data is not available.', 'error');
         }
-    
+        
+        showToast('Preparing invoice...', 'success');
+
         try {
             const customer = customers.find(c => c.id === viewedInvoice.customerId);
-            const pdfBlob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 1, 'blob') as Blob;
-    
-            if (!pdfBlob) {
-                throw new Error('PDF generation returned an empty blob.');
+            const blob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 1, 'blob') as Blob;
+
+            if (!blob) {
+                throw new Error('PDF generation failed.');
             }
-    
-            const summary = `Invoice Summary for ${viewedInvoice.customerName}:\n` +
-                `Invoice No: ${viewedInvoice.invoiceNumber}\n` +
-                `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
-                `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
-                `Shared from Gayatri Timbers Accounting.`;
-            
-            const pdfFile = new File([pdfBlob], `Invoice-${viewedInvoice.invoiceNumber}.pdf`, { type: 'application/pdf' });
-    
-            if (navigator.share && navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                await navigator.share({
-                    title: `Invoice #${viewedInvoice.invoiceNumber}`,
-                    text: summary,
-                    files: [pdfFile],
-                });
-            } else if (navigator.share) {
-                await navigator.share({
-                    title: `Invoice #${viewedInvoice.invoiceNumber}`,
-                    text: summary,
-                });
-                showToast('File sharing not supported, sharing text summary only.', 'success');
-            } else {
-                showToast('Sharing is not supported on this browser. Downloading instead.', 'error');
-                handleDownload();
-            }
+
+            setPdfBlobForShare(blob);
+            setIsShareModalOpen(true);
         } catch (error) {
-            if ((error as DOMException).name !== 'AbortError') {
-                console.error('Error sharing invoice:', error);
-                showToast(`Error sharing invoice: ${(error as Error).message}`, 'error');
-            }
+            console.error('Error preparing for share:', error);
+            showToast(`Failed to generate PDF for sharing: ${(error as Error).message}`, 'error');
         }
     };
     
@@ -907,7 +888,7 @@ const InvoiceForm: React.FC = () => {
 
                 <div className="flex-grow"></div>
                 
-                <div className="pt-4 border-t">
+                <div className="pt-4 border-t px-4 md:px-0">
                     <div className="flex justify-end"><div className="w-full max-w-sm space-y-2 text-gray-700">
                         <div className="flex justify-between"><span>Subtotal</span><span className="font-medium">₹{totals.subTotal.toFixed(2)}</span></div>
                         <div className="flex justify-between"><span>Discount</span><span className="font-medium text-green-600">- ₹{totals.totalDiscount.toFixed(2)}</span></div>
@@ -924,14 +905,8 @@ const InvoiceForm: React.FC = () => {
                         <div className="text-right text-sm text-gray-500 pt-1">({numberToWords(totals.totalAmount || 0)} Only)</div>
                     </div></div>
                     {mode !== 'view' && (
-                        <div className={`mt-4 flex items-center gap-4 ${mode === 'create' ? 'justify-end' : 'justify-between'}`}>
-                            {mode === 'edit' && (
-                                <button type="button" onClick={handleCancel} className="flex items-center gap-1.5 text-gray-700 font-semibold hover:text-gray-900 transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-                                    Back
-                                </button>
-                            )}
-                            <button type="submit" className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+                        <div className="mt-4 pb-4 md:pb-0 md:mt-4 md:flex md:justify-end">
+                            <button type="submit" className="w-full md:w-auto px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
                                 {mode === 'create' ? 'Save' : 'Save Changes'}
                             </button>
                         </div>
@@ -1014,6 +989,12 @@ const InvoiceForm: React.FC = () => {
                 message={`Are you sure you want to delete Invoice #${viewedInvoice?.invoiceNumber}? This action will restore stock quantities and cannot be undone.`}
             />
             <PrintCopiesModal />
+            <ShareModal
+                isOpen={isShareModalOpen}
+                onClose={() => setIsShareModalOpen(false)}
+                invoice={viewedInvoice}
+                pdfBlob={pdfBlobForShare}
+            />
         </div>
     );
 };
