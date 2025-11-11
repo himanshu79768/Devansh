@@ -174,6 +174,7 @@ const InvoiceForm: React.FC = () => {
     const [dragOffset, setDragOffset] = useState(0);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
     const touchStartY = useRef(0);
+    const animationFrameId = useRef<number>();
 
     const isInterState = customerState && customerState !== entityDetails.state;
     
@@ -684,17 +685,26 @@ const InvoiceForm: React.FC = () => {
         const deltaY = currentY - touchStartY.current;
         if (deltaY > 0) {
             e.preventDefault();
-            setDragOffset(deltaY);
+            if (animationFrameId.current) {
+                cancelAnimationFrame(animationFrameId.current);
+            }
+            animationFrameId.current = requestAnimationFrame(() => {
+                setDragOffset(deltaY);
+            });
         }
     };
 
     const handleMenuTouchEnd = () => {
         if (touchStartY.current === 0) return;
+        if (animationFrameId.current) {
+            cancelAnimationFrame(animationFrameId.current);
+        }
         const sheetHeight = mobileMenuRef.current?.offsetHeight || 0;
         if (dragOffset > sheetHeight / 4) {
             setMobileMenuOpen(false);
+        } else {
+            setDragOffset(0);
         }
-        setDragOffset(0);
         touchStartY.current = 0;
     };
 

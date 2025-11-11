@@ -21,6 +21,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
     const sheetRef = useRef<HTMLDivElement>(null);
     const touchStartY = useRef(0);
     const [dragOffset, setDragOffset] = useState(0);
+    const animationFrameId = useRef<number>();
 
     useEffect(() => {
         if (isOpen) {
@@ -64,17 +65,26 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
         const deltaY = currentY - touchStartY.current;
         if (deltaY > 0) {
             e.preventDefault();
-            setDragOffset(deltaY);
+            if (animationFrameId.current) {
+                cancelAnimationFrame(animationFrameId.current);
+            }
+            animationFrameId.current = requestAnimationFrame(() => {
+                setDragOffset(deltaY);
+            });
         }
     };
 
     const handleTouchEnd = () => {
         if (touchStartY.current === 0) return;
+        if (animationFrameId.current) {
+            cancelAnimationFrame(animationFrameId.current);
+        }
         const sheetHeight = sheetRef.current?.offsetHeight || 0;
         if (dragOffset > sheetHeight / 4) {
             handleClose();
+        } else {
+            setDragOffset(0);
         }
-        setDragOffset(0);
         touchStartY.current = 0;
     };
 
@@ -134,7 +144,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                             {uniqueItemNames.map(name => (
                                 <li key={name} onClick={() => { setSelectedItemName(name); setView('variants'); }} className="flex justify-between items-center py-4 border-b cursor-pointer group">
                                     <span className="font-semibold text-gray-800">{name}</span>
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7-7" /></svg>
                                 </li>
                             ))}
                         </ul>
