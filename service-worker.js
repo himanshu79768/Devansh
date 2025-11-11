@@ -1,11 +1,11 @@
-const CACHE_NAME = 'gayatri-timbers-cache-v2';
+const CACHE_NAME = 'gayatri-timbers-cache-v3';
 const urlsToCache = [
   '/',
   '/index.html',
   '/index.tsx',
   'https://r2cdn.perplexity.ai/fonts/FKGroteskNeue.woff2',
   '/Icons/logo.jpg',
-  '/Icons/Watermark.jpg'
+  '/Icons/watermark.jpg'
 ];
 
 self.addEventListener('install', event => {
