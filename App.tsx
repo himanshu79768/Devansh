@@ -1,4 +1,6 @@
-import React, { useState, useRef, TouchEvent, CSSProperties, useEffect } from 'react';
+
+
+import React, { useState, useRef, TouchEvent, CSSProperties, useEffect, useMemo, createContext, useContext } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
@@ -29,11 +31,24 @@ import StockItemRegisterPage from './components/inventory/StockItemRegisterPage'
 import PrivacyPage from './components/privacy/PrivacyPage';
 import TermsPage from './components/terms/TermsPage';
 import HelpModal from './components/shared/HelpModal';
+import HotkeysPage from './components/hotkeys/HotkeysPage';
 import SettingsPage from './components/settings/SettingsPage';
 import InitializationScreen from './components/setup/InitializationScreen';
 import SessionExpiredPage from './components/auth/SessionExpiredPage';
 import ConfirmDeleteModal from './components/shared/ConfirmDeleteModal';
 import { User } from './types';
+import HotkeyFooter from './components/shared/HotkeyFooter';
+
+
+// --- Hotkey Context ---
+interface HotkeyContextType {
+  registerSave: (action: () => void, id: string) => void;
+  unregisterSave: (id: string) => void;
+  registerEscape: (action: () => void, id: string) => void;
+  unregisterEscape: (id: string) => void;
+}
+const HotkeyContext = createContext<HotkeyContextType | null>(null);
+export const useHotkeys = () => useContext(HotkeyContext);
 
 
 // --- User Management Page Component ---
@@ -146,7 +161,9 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/inventory/stock-group-register/:name" element={<StockGroupRegisterPage />} />
         <Route path="/inventory/stock-item-register/:id" element={<StockItemRegisterPage />} />
         <Route path="/inventory/add-group" element={<Navigate to="/inventory/stock-status" state={{ openAddGroupModal: true }} replace />} />
-
+        
+        {/* Hotkeys Route */}
+        <Route path="/hotkeys" element={<HotkeysPage />} />
 
           {/* Ledger Routes */}
         <Route path="/ledgers" element={<LedgerOverviewPage />} />
@@ -187,6 +204,26 @@ const MainContent: React.FC = () => {
     const touchEndY = useRef(0);
     const SWIPE_THRESHOLD = 50; // Minimum distance for a swipe
     const navigate = useNavigate();
+    const location = useLocation();
+    const hotkeys = useHotkeys();
+
+    useEffect(() => {
+        if (!hotkeys) return;
+        const { registerEscape, unregisterEscape } = hotkeys;
+        const pageId = `page-${location.pathname}`;
+        const handleBack = () => navigate(-1);
+        
+        // Register the page-level escape hatch only if it's not the dashboard
+        if (location.pathname !== '/dashboard') {
+            registerEscape(handleBack, pageId);
+        }
+        
+        return () => {
+            if (location.pathname !== '/dashboard') {
+                unregisterEscape(pageId);
+            }
+        };
+    }, [location.pathname, navigate, hotkeys]);
 
     useEffect(() => {
         // On app start/restart, always navigate to the dashboard.
@@ -242,7 +279,7 @@ const MainContent: React.FC = () => {
                   isOpen={isSidebarOpen} 
                   setOpen={setSidebarOpen} 
                 />
-                <main className="flex-1 bg-white px-4 md:px-6 lg:px-8 relative pb-24 overscroll-y-contain">
+                <main className="flex-1 bg-white px-4 md:px-6 lg:px-8 relative pb-24 lg:pb-12 overscroll-y-contain">
                     <AnimatedRoutes />
                 </main>
             </div>
@@ -250,6 +287,7 @@ const MainContent: React.FC = () => {
                 isOpen={isHelpModalOpen} 
                 onClose={() => setHelpModalOpen(false)} 
             />
+            <HotkeyFooter />
         </div>
     );
 };
@@ -270,23 +308,113 @@ const AppUI: React.FC = () => {
   });
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [showInitScreen, setShowInitScreen] = useState(false);
+  
+  const saveActionsRef = useRef<Map<string, () => void>>(new Map());
+  const escapeActionsRef = useRef<Map<string, () => void>>(new Map());
 
+  const hotkeyContextValue = useMemo(() => ({
+    registerSave: (action: () => void, id: string) => {
+      saveActionsRef.current.set(id, action);
+    },
+    unregisterSave: (id: string) => {
+      saveActionsRef.current.delete(id);
+    },
+    registerEscape: (action: () => void, id: string) => {
+      escapeActionsRef.current.set(id, action);
+    },
+    unregisterEscape: (id: string) => {
+      escapeActionsRef.current.delete(id);
+    },
+  }), []);
+
+  const GlobalHotkeys: React.FC = () => {
+    const navigate = useNavigate();
+    useEffect(() => {
+      const handleKeyDown = (e: KeyboardEvent) => {
+        // Allow hotkeys only when not in an input, unless it's a special key
+        const activeEl = document.activeElement;
+        const isInputFocused = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+        
+        // Global Save & Escape
+        if (e.key === 'End') {
+          e.preventDefault();
+          // FIX: Explicitly type the 'actions' array to resolve type inference issue.
+          const actions: (() => void)[] = Array.from(saveActionsRef.current.values());
+          if (actions.length > 0) {
+            actions[actions.length - 1](); // Call the most recently registered action
+          }
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          // FIX: Explicitly type the 'actions' array to resolve type inference issue.
+          const actions: (() => void)[] = Array.from(escapeActionsRef.current.values());
+          if (actions.length > 0) {
+            actions[actions.length - 1](); // Call the most recently registered action
+          }
+        }
+        
+        // Global Search
+        if (e.key === '/' && !isInputFocused) {
+            e.preventDefault();
+            const searchInput = document.querySelector('input[name="search"]') as HTMLInputElement;
+            if (searchInput) {
+                searchInput.focus();
+            }
+        }
+
+        if (isInputFocused && !e.altKey) return;
+
+        // ALT + key navigation
+        if (e.altKey) {
+            let path = '';
+            switch (e.key.toLowerCase()) {
+                case 'd': path = '/dashboard'; break;
+                case 's': path = '/sales'; break;
+                case 'p': path = '/purchases'; break;
+                case 'l': path = '/ledgers'; break;
+                case 'i': path = '/inventory'; break;
+                case 'h': path = '/hotkeys'; break;
+            }
+            if (path) {
+                e.preventDefault();
+                navigate(path);
+            }
+        }
+
+        // F-key navigation
+        let fkeyPath = '';
+        let fkeyState = {};
+        switch (e.key) {
+            case 'F2': fkeyPath = '/sales/create-invoice'; break;
+            case 'F3': fkeyPath = '/purchases/add-invoice'; break;
+            case 'F4': fkeyPath = '/inventory/stock-status'; break;
+            case 'F5': fkeyPath = '/inventory/stock-status'; fkeyState = { openAddGroupModal: true }; break;
+            case 'F6': fkeyPath = '/sales/invoices'; break;
+            case 'F7': fkeyPath = '/purchases/purchase-book'; break;
+            case 'F8': fkeyPath = '/sales/ledger-book'; break;
+        }
+        if (fkeyPath) {
+            e.preventDefault();
+            navigate(fkeyPath, { state: fkeyState });
+        }
+      };
+
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [navigate]);
+    return null;
+  };
 
   useEffect(() => {
     const applyFontSize = () => {
       const sizeToApply = appSettings.fontSize;
-      
       document.documentElement.classList.remove('font-size-small', 'font-size-medium', 'font-size-large');
       document.documentElement.classList.add(`font-size-${sizeToApply}`);
     };
 
-    applyFontSize(); // Apply on mount and when settings change
-
-    window.addEventListener('resize', applyFontSize);
-    return () => {
-      window.removeEventListener('resize', applyFontSize);
-    };
+    applyFontSize();
   }, [appSettings.fontSize]);
+
 
   const handleGetStartedComplete = () => {
     try {
@@ -374,17 +502,20 @@ const AppUI: React.FC = () => {
         </div>
       </div>
       
-      <div className={`absolute inset-0 transition-opacity duration-700 ease-spring ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        <HashRouter>
-            <MainContent />
-        </HashRouter>
-      </div>
+      <HotkeyContext.Provider value={hotkeyContextValue}>
+        <div className={`absolute inset-0 transition-opacity duration-700 ease-spring ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+          <HashRouter>
+              <GlobalHotkeys />
+              <MainContent />
+          </HashRouter>
+        </div>
 
-      <EntityEditModal 
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-      />
-      <Toast />
+        <EntityEditModal 
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+        />
+        <Toast />
+      </HotkeyContext.Provider>
     </div>
   );
 };

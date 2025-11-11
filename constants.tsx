@@ -99,6 +99,13 @@ export const FeatureIcon = ({ className = "h-6 w-6" }: IconProps) => (
   </svg>
 );
 
+export const HotkeysIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.82m5.84-2.56a14.95 14.95 0 00-5.84-2.56m0 0a14.95 14.95 0 00-5.84 2.56m5.84-2.56V4.5" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+  </svg>
+);
+
 export const SettingsIcon = ({ className = "h-6 w-6" }: IconProps) => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
     <path d="M12 8H22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -156,11 +163,12 @@ export const AddGroupIcon = ({ className = "h-6 w-6" }: IconProps) => (
 // --- NAVIGATION STRUCTURE ---
 
 export const NAV_LINKS = [
-  { name: 'Dashboard', path: '/dashboard', icon: DashboardIcon },
+  { name: 'Dashboard', path: '/dashboard', icon: DashboardIcon, hotkey: 'D' },
   { 
     name: 'Sales', 
     icon: SalesIcon, 
     basePath: '/sales',
+    hotkey: 'S',
     subLinks: [
       { name: 'Create Invoice', path: '/sales/create-invoice' },
       { name: 'Sales Book', path: '/sales/invoices' },
@@ -170,6 +178,7 @@ export const NAV_LINKS = [
     name: 'Purchases', 
     icon: PurchasesIcon, 
     basePath: '/purchases',
+    hotkey: 'P',
     subLinks: [
       { name: 'Add Invoice', path: '/purchases/add-invoice' },
       { name: 'Purchase Book', path: '/purchases/purchase-book' },
@@ -179,6 +188,7 @@ export const NAV_LINKS = [
     name: 'Ledgers', 
     icon: AccountingIcon, 
     basePath: '/ledgers',
+    hotkey: 'L',
     subLinks: [
       { name: 'All Transactions', path: '/ledgers/transactions' },
       { name: 'Ledger Book', path: '/sales/ledger-book' },
@@ -188,6 +198,7 @@ export const NAV_LINKS = [
     name: 'Inventory', 
     icon: InventoryIcon, 
     basePath: '/inventory',
+    hotkey: 'I',
     subLinks: [
       { name: 'Stock Status', path: '/inventory/stock-status' },
       { name: 'Stock Categories', path: '/inventory/stock-categories' },
@@ -195,6 +206,7 @@ export const NAV_LINKS = [
       { name: 'Unit of Measurement', path: '/inventory/uom' },
     ]
   },
+  { name: 'Hotkeys', path: '/hotkeys', icon: HotkeysIcon, hotkey: 'H' },
 ];
 
 export const SECONDARY_NAV_LINKS = [
