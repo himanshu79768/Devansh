@@ -51,7 +51,9 @@ interface AppContextType {
   addMultipleInvoices: (invoices: Omit<Invoice, 'id'>[]) => Promise<void>;
   updateInvoice: (invoice: Invoice) => Promise<void>;
   deleteInvoice: (invoiceId: string) => Promise<void>;
+  deleteMultipleInvoices: (invoiceIds: string[]) => Promise<void>;
   deletePurchaseInvoice: (invoiceId: string) => Promise<void>;
+  deleteMultiplePurchaseInvoices: (invoiceIds: string[]) => Promise<void>;
   addStockCategory: (category: string) => Promise<void>;
   updateStockCategory: (oldCategory: string, newCategory: string) => Promise<void>;
   deleteStockCategory: (category: string) => Promise<void>;
@@ -63,6 +65,7 @@ interface AppContextType {
   addCustomer: (customer: Omit<Customer, 'id'>) => Promise<void>;
   updateCustomer: (customer: Customer) => Promise<void>;
   deleteCustomer: (customerId: string) => Promise<void>;
+  deleteMultipleCustomers: (customerIds: string[]) => Promise<void>;
   updateEntityDetails: (details: Partial<EntityDetails>) => Promise<void>;
   updateAppSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   setUserName: (name: string, showNotification?: boolean) => void;
@@ -535,6 +538,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Invoice deleted!', 'success');
   };
   
+  const deleteMultipleInvoices = async (invoiceIds: string[]) => {
+    if (invoiceIds.length === 0) return;
+
+    const updates: { [key: string]: any } = {};
+    const stockAdjustments = new Map<string, number>();
+
+    invoiceIds.forEach(invoiceId => {
+      const invoiceToDelete = invoices.find(inv => inv.id === invoiceId);
+      if (invoiceToDelete) {
+        updates[`/invoices/${invoiceId}`] = null; // Mark for deletion
+
+        invoiceToDelete.items.forEach(item => {
+          const currentAdjustment = stockAdjustments.get(item.stockItemId) || 0;
+          stockAdjustments.set(item.stockItemId, currentAdjustment + item.quantity);
+        });
+      }
+    });
+
+    stockAdjustments.forEach((quantityToAdd, stockItemId) => {
+      const stockItem = stockItems.find(si => si.id === stockItemId);
+      if (stockItem) {
+        updates[`/stockItems/${stockItemId}/quantity`] = (stockItem.quantity || 0) + quantityToAdd;
+      }
+    });
+
+    await db.ref().update(updates);
+    showToast(`${invoiceIds.length} invoice(s) deleted!`, 'success');
+  };
+
   const deletePurchaseInvoice = async (invoiceId: string) => {
     const invoiceToDelete = purchaseInvoices.find(inv => inv.id === invoiceId);
     if (!invoiceToDelete) {
@@ -555,6 +587,35 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     await db.ref().update(updates);
     showToast('Purchase invoice deleted!', 'success');
+  };
+
+  const deleteMultiplePurchaseInvoices = async (invoiceIds: string[]) => {
+    if (invoiceIds.length === 0) return;
+
+    const updates: { [key: string]: any } = {};
+    const stockAdjustments = new Map<string, number>();
+
+    invoiceIds.forEach(invoiceId => {
+      const invoiceToDelete = purchaseInvoices.find(inv => inv.id === invoiceId);
+      if (invoiceToDelete) {
+        updates[`/purchaseInvoices/${invoiceId}`] = null;
+
+        invoiceToDelete.items.forEach(item => {
+          const currentAdjustment = stockAdjustments.get(item.stockItemId) || 0;
+          stockAdjustments.set(item.stockItemId, currentAdjustment - item.quantity);
+        });
+      }
+    });
+
+    stockAdjustments.forEach((quantityToSubtract, stockItemId) => {
+      const stockItem = stockItems.find(si => si.id === stockItemId);
+      if (stockItem) {
+        updates[`/stockItems/${stockItemId}/quantity`] = (stockItem.quantity || 0) + quantityToSubtract; // a negative number is added
+      }
+    });
+
+    await db.ref().update(updates);
+    showToast(`${invoiceIds.length} purchase(s) deleted!`, 'success');
   };
 
   const addStockCategory = async (category: string) => {
@@ -724,18 +785,64 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
   
   const deleteCustomer = async (customerId: string) => {
-    const hasInvoices = invoices.some(inv => inv.customerId === customerId);
-    const hasPurchases = purchaseInvoices.some(inv => inv.customerId === customerId);
-    if (hasInvoices || hasPurchases) {
-        throw new Error("Cannot delete ledger with existing transactions.");
-    }
     const customerToDelete = customers.find(c => c.id === customerId);
-    await db.ref(`customers/${customerId}`).set(null);
-    if (customerToDelete) {
-        showToast(`Ledger "${customerToDelete.name}" deleted!`, 'success');
-    } else {
-        showToast('Ledger deleted!', 'success');
+    if (!customerToDelete) {
+        throw new Error("Customer not found for deletion.");
     }
+
+    const updates: { [key: string]: any } = {};
+    const stockAdjustments = new Map<string, number>();
+
+    // Find and prepare associated invoices for deletion
+    invoices.forEach(inv => {
+        if (inv.customerId === customerId) {
+            updates[`/invoices/${inv.id}`] = null;
+            inv.items.forEach(item => {
+                const currentAdjustment = stockAdjustments.get(item.stockItemId) || 0;
+                stockAdjustments.set(item.stockItemId, currentAdjustment + item.quantity);
+            });
+        }
+    });
+    
+    // Find and prepare associated purchase invoices for deletion
+    purchaseInvoices.forEach(pInv => {
+        if (pInv.customerId === customerId) {
+            updates[`/purchaseInvoices/${pInv.id}`] = null;
+            pInv.items.forEach(item => {
+                const currentAdjustment = stockAdjustments.get(item.stockItemId) || 0;
+                stockAdjustments.set(item.stockItemId, currentAdjustment - item.quantity);
+            });
+        }
+    });
+    
+    // Apply all stock adjustments
+    stockAdjustments.forEach((adjustment, stockItemId) => {
+        const stockItem = stockItems.find(si => si.id === stockItemId);
+        if (stockItem) {
+            updates[`/stockItems/${stockItemId}/quantity`] = (stockItem.quantity || 0) + adjustment;
+        }
+    });
+
+    // Mark customer for deletion
+    updates[`/customers/${customerId}`] = null;
+    
+    await db.ref().update(updates);
+    showToast(`Ledger "${customerToDelete.name}" and all related transactions deleted!`, 'success');
+  };
+
+  const deleteMultipleCustomers = async (customerIds: string[]) => {
+    if (customerIds.length === 0) return;
+
+    for (const customerId of customerIds) {
+        try {
+            await deleteCustomer(customerId);
+        } catch (error) {
+            const customer = customers.find(c => c.id === customerId);
+            showToast(`Failed to delete ${customer?.name || 'a ledger'}.`, 'error');
+            console.error(`Failed to delete customer ${customerId}:`, error);
+        }
+    }
+    showToast(`${customerIds.length} ledger(s) deleted!`, 'success');
   };
 
   const updateEntityDetails = async (details: Partial<EntityDetails>) => {
@@ -785,9 +892,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
     entityDetails, userName, appSettings, isLoggedOut, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
-    addPurchaseInvoice, addMultiplePurchaseInvoices, updatePurchaseInvoice, addInvoice, addMultipleInvoices, updateInvoice, deleteInvoice, deletePurchaseInvoice, addStockCategory,
+    addPurchaseInvoice, addMultiplePurchaseInvoices, updatePurchaseInvoice, addInvoice, addMultipleInvoices, updateInvoice, deleteInvoice, deleteMultipleInvoices, deletePurchaseInvoice, deleteMultiplePurchaseInvoices, addStockCategory,
     updateStockCategory, deleteStockCategory,
-    addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer,
+    addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer, deleteMultipleCustomers,
     updateEntityDetails, updateAppSettings, setUserName, logout,
     toast, showToast, hideToast,
   };

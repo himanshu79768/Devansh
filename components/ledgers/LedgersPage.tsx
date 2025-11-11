@@ -139,7 +139,7 @@ interface ActiveFilters {
 }
 
 const LedgersPage: React.FC = () => {
-    const { customers, invoices, purchaseInvoices, deleteCustomer, showToast, stations, ledgerGroups } = useAppContext();
+    const { customers, invoices, purchaseInvoices, deleteCustomer, showToast, stations, ledgerGroups, deleteMultipleCustomers } = useAppContext();
     const navigate = useNavigate();
     
     const [isFormModalOpen, setFormModalOpen] = useState(false);
@@ -154,6 +154,11 @@ const LedgersPage: React.FC = () => {
     });
     const [isFilterPopoverOpen, setFilterPopoverOpen] = useState(false);
     const filterRef = useRef<HTMLDivElement>(null);
+
+    // State for multi-select
+    const [isSelectionMode, setSelectionMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const longPressTimer = useRef<number>();
 
     const ledgersWithBalance = useMemo((): LedgerWithBalance[] => {
         return customers.map(customer => {
@@ -234,6 +239,12 @@ const LedgersPage: React.FC = () => {
         };
     }, [filterRef]);
     
+    useEffect(() => {
+        if (isSelectionMode && selectedIds.length === 0) {
+            cancelSelectionMode();
+        }
+    }, [selectedIds, isSelectionMode]);
+
     const handleAdd = () => {
         setSelectedCustomer(null);
         setFormModalOpen(true);
@@ -269,8 +280,45 @@ const LedgersPage: React.FC = () => {
         });
     };
     
-    const handleRowClick = (ledgerId: string) => {
-        navigate(`/ledgers/statement/${ledgerId}`);
+    const handleTouchStart = (ledgerId: string) => {
+        longPressTimer.current = window.setTimeout(() => {
+            setSelectionMode(true);
+            setSelectedIds([ledgerId]);
+        }, 500);
+    };
+
+    const handleTouchEnd = () => {
+        if (longPressTimer.current) {
+            clearTimeout(longPressTimer.current);
+        }
+    };
+
+    const handleRowClick = (ledger: LedgerWithBalance) => {
+        if (isSelectionMode) {
+            setSelectedIds(prev => 
+                prev.includes(ledger.id) 
+                ? prev.filter(id => id !== ledger.id) 
+                : [...prev, ledger.id]
+            );
+        } else {
+            navigate(`/ledgers/statement/${ledger.id}`);
+        }
+    };
+    
+    const cancelSelectionMode = () => {
+        setSelectionMode(false);
+        setSelectedIds([]);
+    };
+    
+    const handleMultiDelete = () => {
+        if (selectedIds.length > 0) {
+            setDeleteModalOpen(true);
+        }
+    };
+
+    const confirmMultiDelete = async () => {
+        await deleteMultipleCustomers(selectedIds);
+        cancelSelectionMode();
     };
 
     const formatBalance = (balance: number) => {
@@ -425,28 +473,44 @@ const LedgersPage: React.FC = () => {
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col">
-            <div className="flex items-center justify-between gap-4 mb-4">
-                <h1 className="text-2xl font-bold text-gray-900">Ledger Book</h1>
-                <div className="flex items-center gap-2">
-                    <div ref={filterRef} className="relative">
-                        <button onClick={() => setFilterPopoverOpen(o => !o)} className="relative flex items-center gap-2 border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors px-4 py-2">
-                            <FilterIcon />
-                            <span>Filter</span>
-                            {totalActiveFilters > 0 && (
-                                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-bold">{totalActiveFilters}</span>
-                            )}
+            {isSelectionMode ? (
+                <div className="flex items-center justify-between gap-4 mb-4">
+                    <div className="flex items-center gap-2">
+                        <button onClick={cancelSelectionMode} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
-                        {isFilterPopoverOpen && <FilterPopover />}
+                        <h1 className="text-xl font-bold text-gray-900">{selectedIds.length} selected</h1>
                     </div>
-                    <button
-                        onClick={handleAdd}
-                        className="flex items-center gap-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 active:scale-95 px-4 py-2"
-                    >
-                        <AddIcon />
-                        <span className="hidden sm:inline">Add Ledger</span>
+                    <button onClick={handleMultiDelete} className="flex items-center gap-2 text-red-600 font-semibold bg-red-100 rounded-lg hover:bg-red-200 transition-all px-4 py-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        Delete
                     </button>
                 </div>
-            </div>
+            ) : (
+                <div className="flex items-center justify-between gap-4 mb-4">
+                    <h1 className="text-2xl font-bold text-gray-900">Ledger Book</h1>
+                    <div className="flex items-center gap-2">
+                        <div ref={filterRef} className="relative">
+                            <button onClick={() => setFilterPopoverOpen(o => !o)} className="relative flex items-center gap-2 border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors px-4 py-2">
+                                <FilterIcon />
+                                <span>Filter</span>
+                                {totalActiveFilters > 0 && (
+                                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-bold">{totalActiveFilters}</span>
+                                )}
+                            </button>
+                            {isFilterPopoverOpen && <FilterPopover />}
+                        </div>
+                        <button
+                            onClick={handleAdd}
+                            className="flex items-center gap-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 active:scale-95 px-4 py-2"
+                        >
+                            <AddIcon />
+                            <span className="hidden sm:inline">Add Ledger</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
 
             <div className="relative mb-4">
                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
@@ -458,6 +522,7 @@ const LedgersPage: React.FC = () => {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full pl-10 pr-4 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    disabled={isSelectionMode}
                 />
             </div>
 
@@ -476,7 +541,17 @@ const LedgersPage: React.FC = () => {
                             </thead>
                             <tbody className="divide-y divide-gray-200">
                                 {sortedAndFilteredLedgers.map(ledger => (
-                                     <tr key={ledger.id} onClick={() => handleRowClick(ledger.id)} className="hover:bg-gray-50 transition-colors cursor-pointer hover:shadow-sm">
+                                     <tr 
+                                        key={ledger.id} 
+                                        onClick={() => handleRowClick(ledger)} 
+                                        onTouchStart={() => handleTouchStart(ledger.id)}
+                                        onMouseDown={() => handleTouchStart(ledger.id)}
+                                        onTouchEnd={handleTouchEnd}
+                                        onMouseUp={handleTouchEnd}
+                                        onMouseLeave={handleTouchEnd}
+                                        onContextMenu={(e) => { e.preventDefault(); }}
+                                        className={`transition-colors cursor-pointer ${isSelectionMode ? 'select-none' : 'hover:bg-gray-50'} ${selectedIds.includes(ledger.id) ? 'bg-blue-100 hover:bg-blue-200' : ''}`}
+                                    >
                                         <td className="py-3 px-4 whitespace-nowrap text-sm font-medium text-gray-900">{ledger.name}</td>
                                         <td className="py-3 px-4 whitespace-nowrap">
                                             <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getGroupColor(ledger.group)}`}>
@@ -488,10 +563,16 @@ const LedgersPage: React.FC = () => {
                                             {formatBalance(ledger.balance)}
                                         </td>
                                         <td className="py-3 px-4 whitespace-nowrap text-right text-sm font-medium">
-                                            <div className="flex justify-end items-center gap-2 sm:gap-4">
-                                                <button onClick={(e) => { e.stopPropagation(); handleEdit(ledger); }} className="px-3 py-1 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-100 rounded-full hover:bg-blue-200 transition-colors">Edit</button>
-                                                <button onClick={(e) => { e.stopPropagation(); handleDelete(ledger); }} className="px-3 py-1 text-xs sm:text-sm font-semibold text-red-700 bg-red-100 rounded-full hover:bg-red-200 transition-colors">Delete</button>
-                                            </div>
+                                            {isSelectionMode ? (
+                                                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ml-auto ${selectedIds.includes(ledger.id) ? 'bg-blue-600 border-blue-600' : 'border-gray-400'}`}>
+                                                    {selectedIds.includes(ledger.id) && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                                                </div>
+                                            ) : (
+                                                <div className="flex justify-end items-center gap-2 sm:gap-4">
+                                                    <button onClick={(e) => { e.stopPropagation(); handleEdit(ledger); }} className="px-3 py-1 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-100 rounded-full hover:bg-blue-200 transition-colors">Edit</button>
+                                                    <button onClick={(e) => { e.stopPropagation(); handleDelete(ledger); }} className="px-3 py-1 text-xs sm:text-sm font-semibold text-red-700 bg-red-100 rounded-full hover:bg-red-200 transition-colors">Delete</button>
+                                                </div>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -516,10 +597,12 @@ const LedgersPage: React.FC = () => {
             />
              <ConfirmDeleteModal
                 isOpen={isDeleteModalOpen}
-                onClose={() => setDeleteModalOpen(false)}
-                onConfirm={confirmDelete}
-                title="Delete Ledger"
-                message={`Are you sure you want to delete "${selectedCustomer?.name}"? This action cannot be undone.`}
+                onClose={() => { setDeleteModalOpen(false); setSelectedCustomer(null); }}
+                onConfirm={isSelectionMode ? confirmMultiDelete : confirmDelete}
+                title={isSelectionMode ? `Delete ${selectedIds.length} Ledgers?` : "Delete Ledger"}
+                message={isSelectionMode 
+                    ? `This will also delete all associated sales and purchase invoices for the selected ledgers. This action cannot be undone.` 
+                    : `Are you sure you want to delete "${selectedCustomer?.name}"? This will also delete all their invoices.`}
             />
         </div>
     );

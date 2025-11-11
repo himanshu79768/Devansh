@@ -14,6 +14,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+      html, body {
+        scroll-behavior: smooth;
+      }
       body {
         -webkit-user-select: none; /* Safari */
         -moz-user-select: none; /* Firefox */
@@ -24,6 +27,7 @@
       /* Hide all scrollbars */
       * {
         scrollbar-width: none; /* Firefox */
+        -webkit-overflow-scrolling: touch;
       }
       *::-webkit-scrollbar {
         display: none; /* Safari and Chrome */
@@ -38,14 +42,14 @@
         font-family: 'Poppins', "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
       }
       .page-fade-in {
-        animation: fadeIn 0.3s ease-out;
+        animation: fadeIn 0.35s cubic-bezier(0.25, 0.8, 0.5, 1);
       }
       @keyframes fadeIn {
         from { opacity: 0; transform: translateY(10px) scale(0.99); }
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
       .item-row-animation {
-        animation: fadeInDown 0.3s ease-out forwards;
+        animation: fadeInDown 0.35s cubic-bezier(0.25, 0.8, 0.5, 1) forwards;
       }
       @keyframes fadeInDown {
         from { opacity: 0; transform: translateY(-10px); }
@@ -67,6 +71,10 @@
       tailwind.config = {
         theme: {
           extend: {
+            transitionTimingFunction: {
+              'spring': 'cubic-bezier(0.25, 0.8, 0.5, 1)',
+              'soft-bounce': 'cubic-bezier(.15,1.15,.35,1)',
+            },
             colors: {
               blue: {
                 DEFAULT: '#007aff',
@@ -123,11 +131,11 @@
               }
             },
             animation: {
-              'slide-out-left': 'slideOutLeft 0.5s ease-in-out forwards',
-              'fade-in-up': 'fadeInUp 0.3s ease-out forwards',
-              'fade-out-down': 'fadeOutDown 0.25s ease-out forwards',
-              'toast-out': 'toastOut 0.3s ease-out forwards',
-              'subtle-pulse': 'subtlePulse 1.5s ease-in-out infinite',
+              'slide-out-left': 'slideOutLeft 0.5s cubic-bezier(0.25, 0.8, 0.5, 1) forwards',
+              'fade-in-up': 'fadeInUp 0.35s cubic-bezier(.15,1.15,.35,1) forwards',
+              'fade-out-down': 'fadeOutDown 0.35s cubic-bezier(0.25, 0.8, 0.5, 1) forwards',
+              'toast-out': 'toastOut 0.35s cubic-bezier(0.25, 0.8, 0.5, 1) forwards',
+              'subtle-pulse': 'subtlePulse 1.5s cubic-bezier(0.25, 0.8, 0.5, 1) infinite',
             },
             zIndex: {
               '60': '60',
@@ -136,10 +144,6 @@
         },
       }
     </script>
-    <!-- Recharts for charts -->
-    <script defer src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script defer src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script defer src="https://unpkg.com/recharts/umd/Recharts.min.js"></script>
     <!-- jspdf for PDF generation -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>

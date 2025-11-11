@@ -38,7 +38,7 @@ const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ isOpen, onClose
         onClick={onClose}
     >
       <div 
-        className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm m-4 text-center transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+        className={`bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm m-4 text-center transition-all duration-300 ease-soft-bounce ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
         onClick={e => e.stopPropagation()}
         onTransitionEnd={handleTransitionEnd}
       >

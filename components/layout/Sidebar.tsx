@@ -75,7 +75,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
-                  <div className={`transition-[max-height] duration-300 ease-in-out overflow-hidden hidden lg:block ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
+                  <div className={`transition-[max-height] duration-300 ease-spring overflow-hidden hidden lg:block ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
                     <div className="pl-5 pt-2 pb-2 space-y-1 border-l-2 ml-5 border-gray-200/80">
                       {link.subLinks.map(subLink => (
                         <NavLink
@@ -210,7 +210,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
         aria-hidden="true"
       ></div>
       <aside
-        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-300 ease-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-300 ease-soft-bounce lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

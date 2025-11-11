@@ -43,7 +43,7 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
         onClick={onClose}
     >
       <div 
-        className={`bg-white/95 rounded-xl shadow-2xl p-6 w-full max-w-md m-4 transition-all duration-300 ease-in-out ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+        className={`bg-white/95 rounded-xl shadow-2xl p-6 w-full max-w-md m-4 transition-all duration-300 ease-soft-bounce ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
         onClick={e => e.stopPropagation()}
       >
         <h2 className="text-2xl font-bold text-[#2b1f13] mb-6 text-center">Edit Entity Details</h2>

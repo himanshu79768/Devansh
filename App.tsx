@@ -271,8 +271,8 @@ const AppUI: React.FC = () => {
       
       {showInitScreen && <InitializationScreen />}
       
-      <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-        <div className={`flex h-full w-[300%] ${getSetupTransformClass()} transition-transform duration-500 ease-in-out`}>
+      <div className={`absolute inset-0 transition-opacity duration-500 ease-spring ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`flex h-full w-[300%] ${getSetupTransformClass()} transition-transform duration-500 ease-soft-bounce`}>
           <div className="h-full w-1/3 shrink-0">
             <GetStartedPage onSetupComplete={handleGetStartedComplete} />
           </div>
@@ -292,7 +292,7 @@ const AppUI: React.FC = () => {
         </div>
       </div>
       
-      <div className={`absolute inset-0 transition-opacity duration-500 ease-in-out ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+      <div className={`absolute inset-0 transition-opacity duration-500 ease-spring ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <HashRouter>
             <MainContent />
         </HashRouter>

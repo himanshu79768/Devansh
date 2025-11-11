@@ -4,7 +4,8 @@ const urlsToCache = [
   '/index.html',
   '/index.tsx',
   'https://r2cdn.perplexity.ai/fonts/FKGroteskNeue.woff2',
-  '/Icons/logo.jpg'
+  '/Icons/logo.jpg',
+  '/Icon/Watermark.jpg'
 ];
 
 self.addEventListener('install', event => {

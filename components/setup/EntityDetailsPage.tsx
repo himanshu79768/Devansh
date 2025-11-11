@@ -8,7 +8,7 @@ interface EntityDetailsPageProps {
 }
 
 const LogoComponent = () => (
-    <img src="Icons/Watermark.jpg" alt="Gayatri Timbers Logo" className="h-36 w-auto mx-auto" />
+    <img src="Icons/logo.jpg" alt="Gayatri Timbers Logo" className="h-36 w-auto mx-auto" />
 );
 
 const DetailRow: React.FC<{ label: string; value: string | undefined }> = ({ label, value }) => (

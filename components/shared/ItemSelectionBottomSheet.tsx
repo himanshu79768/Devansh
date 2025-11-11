@@ -101,7 +101,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
             ></div>
             <div
                 ref={sheetRef}
-                className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl z-50 flex flex-col ${dragOffset > 0 ? '' : 'transition-transform duration-250 ease-in-out'}`}
+                className={`fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl z-50 flex flex-col ${dragOffset > 0 ? '' : 'transition-transform duration-250 ease-soft-bounce'}`}
                 style={{
                     height: '85vh',
                     maxHeight: '700px',
@@ -118,7 +118,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                 </div>
 
                 <div className="flex-1 relative overflow-hidden">
-                    <div className={`absolute inset-0 transition-transform duration-300 ease-in-out flex flex-col ${view === 'list' ? 'translate-x-0' : '-translate-x-full'}`}>
+                    <div className={`absolute inset-0 transition-transform duration-300 ease-spring flex flex-col ${view === 'list' ? 'translate-x-0' : '-translate-x-full'}`}>
                         <div className="px-4 pb-2">
                            <h2 className="text-xl font-bold text-gray-900 mb-2">Select Stock Group</h2>
                             <div className="relative">
@@ -145,7 +145,7 @@ const ItemSelectionBottomSheet: React.FC<ItemSelectionBottomSheetProps> = ({ isO
                          )}
                     </div>
 
-                    <div className={`absolute inset-0 transition-transform duration-300 ease-in-out flex flex-col ${view === 'variants' ? 'translate-x-0' : 'translate-x-full'}`}>
+                    <div className={`absolute inset-0 transition-transform duration-300 ease-spring flex flex-col ${view === 'variants' ? 'translate-x-0' : 'translate-x-full'}`}>
                         <div className="flex-shrink-0 p-4 flex items-center border-b">
                             <button onClick={() => setView('list')} className="p-2 -ml-2 text-gray-600">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>

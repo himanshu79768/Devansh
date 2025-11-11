@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import SalesCsvImportModal from './SalesCsvImportModal';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 const AddIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -18,13 +19,19 @@ const CsvIcon = () => (
 type SortByType = 'date' | 'partyName' | 'station';
 
 const AllInvoicesPage: React.FC = () => {
-    const { invoices, customers } = useAppContext();
+    const { invoices, customers, deleteMultipleInvoices } = useAppContext();
     const navigate = useNavigate();
 
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState<SortByType>('date');
     const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
     const [isCsvModalOpen, setCsvModalOpen] = useState(false);
+    
+    // State for multi-select
+    const [isSelectionMode, setSelectionMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
+    const longPressTimer = useRef<number>();
 
 
     useEffect(() => {
@@ -68,6 +75,53 @@ const AllInvoicesPage: React.FC = () => {
             inv.invoiceNumber.toLowerCase().includes(lowerCaseSearchTerm)
         );
     }, [sortedInvoices, searchTerm]);
+
+    const handleTouchStart = (invoiceId: string) => {
+        longPressTimer.current = window.setTimeout(() => {
+            setSelectionMode(true);
+            setSelectedIds([invoiceId]);
+        }, 500);
+    };
+
+    const handleTouchEnd = () => {
+        if (longPressTimer.current) {
+            clearTimeout(longPressTimer.current);
+        }
+    };
+
+    const handleRowClick = (invoiceId: string) => {
+        if (isSelectionMode) {
+            setSelectedIds(prev => 
+                prev.includes(invoiceId) 
+                ? prev.filter(id => id !== invoiceId) 
+                : [...prev, invoiceId]
+            );
+        } else {
+            navigate(`/sales/invoice/view/${invoiceId}`);
+        }
+    };
+
+    const cancelSelectionMode = () => {
+        setSelectionMode(false);
+        setSelectedIds([]);
+    };
+    
+    const handleMultiDelete = () => {
+        if (selectedIds.length > 0) {
+            setDeleteModalOpen(true);
+        }
+    };
+
+    const confirmMultiDelete = async () => {
+        await deleteMultipleInvoices(selectedIds);
+        cancelSelectionMode();
+    };
+
+    useEffect(() => {
+        if (isSelectionMode && selectedIds.length === 0) {
+            cancelSelectionMode();
+        }
+    }, [selectedIds, isSelectionMode]);
 
     const SortControl: React.FC = () => {
         const sortOptions: { id: SortByType, label: string }[] = [
@@ -119,22 +173,38 @@ const AllInvoicesPage: React.FC = () => {
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full flex flex-col animate-fade-in-up">
             <div className="px-6">
-                <div className="flex items-center justify-between gap-4 mb-4">
-                    <h1 className="text-2xl font-bold text-gray-900">Sales Book</h1>
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => setCsvModalOpen(true)}
-                            className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
-                        >
-                            <CsvIcon />
-                            <span className="hidden sm:inline sm:ml-2">Import CSV</span>
+                {isSelectionMode ? (
+                     <div className="flex items-center justify-between gap-4 mb-4">
+                        <div className="flex items-center gap-2">
+                            <button onClick={cancelSelectionMode} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                            <h1 className="text-xl font-bold text-gray-900">{selectedIds.length} selected</h1>
+                        </div>
+                        <button onClick={handleMultiDelete} className="flex items-center gap-2 text-red-600 font-semibold bg-red-100 rounded-lg hover:bg-red-200 transition-all px-4 py-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Delete
                         </button>
-                        <Link to="/sales/create-invoice" className="flex items-center gap-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 active:scale-95 px-4 py-2">
-                            <AddIcon />
-                            <span className="hidden sm:inline">Add Invoice</span>
-                        </Link>
                     </div>
-                </div>
+                ) : (
+                    <div className="flex items-center justify-between gap-4 mb-4">
+                        <h1 className="text-2xl font-bold text-gray-900">Sales Book</h1>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setCsvModalOpen(true)}
+                                className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
+                            >
+                                <CsvIcon />
+                                <span className="hidden sm:inline sm:ml-2">Import CSV</span>
+                            </button>
+                            <Link to="/sales/create-invoice" className="flex items-center gap-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 transform hover:scale-105 active:scale-95 px-4 py-2">
+                                <AddIcon />
+                                <span className="hidden sm:inline">Add Invoice</span>
+                            </Link>
+                        </div>
+                    </div>
+                )}
+
 
                 <div className="relative mb-2">
                     <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
@@ -146,6 +216,7 @@ const AllInvoicesPage: React.FC = () => {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        disabled={isSelectionMode}
                     />
                 </div>
                 
@@ -173,8 +244,14 @@ const AllInvoicesPage: React.FC = () => {
                                 {filteredInvoices.map((invoice, index) => (
                                     <tr 
                                         key={invoice.id} 
-                                        onClick={() => navigate(`/sales/invoice/view/${invoice.id}`)} 
-                                        className="hover:bg-gray-50 transition-colors cursor-pointer hover:shadow-sm item-row-animation"
+                                        onClick={() => handleRowClick(invoice.id)} 
+                                        onTouchStart={() => handleTouchStart(invoice.id)}
+                                        onMouseDown={() => handleTouchStart(invoice.id)}
+                                        onTouchEnd={handleTouchEnd}
+                                        onMouseUp={handleTouchEnd}
+                                        onMouseLeave={handleTouchEnd}
+                                        onContextMenu={(e) => { e.preventDefault(); }}
+                                        className={`transition-colors cursor-pointer ${isSelectionMode ? 'select-none' : 'hover:bg-gray-50'} ${selectedIds.includes(invoice.id) ? 'bg-blue-100 hover:bg-blue-200' : ''}`}
                                         style={{ animationDelay: `${index * 25}ms` }}
                                     >
                                         <td className="py-3 px-4 whitespace-nowrap text-sm text-gray-600">{new Date(invoice.date + 'T00:00:00').toLocaleDateString('en-GB')}</td>
@@ -185,12 +262,18 @@ const AllInvoicesPage: React.FC = () => {
                                             {invoice.totalAmount.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                                         </td>
                                         <td className="py-3 px-4 whitespace-nowrap text-center">
-                                            <span
-                                                className="inline-block w-8 text-center px-2 py-1 text-sm font-bold text-gray-700 bg-gray-100 rounded-full"
-                                                aria-label={`Prints: ${printCounts[invoice.id] || 0}`}
-                                            >
-                                                {printCounts[invoice.id] || '-'}
-                                            </span>
+                                            {isSelectionMode ? (
+                                                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mx-auto ${selectedIds.includes(invoice.id) ? 'bg-blue-600 border-blue-600' : 'border-gray-400'}`}>
+                                                    {selectedIds.includes(invoice.id) && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
+                                                </div>
+                                            ) : (
+                                                <span
+                                                    className="inline-block w-8 text-center px-2 py-1 text-sm font-bold text-gray-700 bg-gray-100 rounded-full"
+                                                    aria-label={`Prints: ${printCounts[invoice.id] || 0}`}
+                                                >
+                                                    {printCounts[invoice.id] || '-'}
+                                                </span>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -210,6 +293,13 @@ const AllInvoicesPage: React.FC = () => {
             <SalesCsvImportModal
                 isOpen={isCsvModalOpen}
                 onClose={() => setCsvModalOpen(false)}
+            />
+             <ConfirmDeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setDeleteModalOpen(false)}
+                onConfirm={confirmMultiDelete}
+                title={`Delete ${selectedIds.length} Invoices?`}
+                message={`This will restore stock quantities for the deleted invoices. This action cannot be undone.`}
             />
         </div>
     );
