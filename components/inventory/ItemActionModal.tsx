@@ -9,6 +9,7 @@ interface ItemActionModalProps {
   item: StockItem | null;
   onEdit: (item: StockItem) => void;
   onAddNewItem: (item: StockItem) => void;
+  onDelete: (item: StockItem) => void;
 }
 
 // Helper to get current financial year dates
@@ -37,7 +38,7 @@ const AddIcon = () => (
 );
 
 
-const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item, onEdit, onAddNewItem }) => {
+const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item, onEdit, onAddNewItem, onDelete }) => {
   const [view, setView] = useState<'main' | 'stockStatus'>('main');
   const { stockItems } = useAppContext();
   const navigate = useNavigate();
@@ -189,6 +190,8 @@ const ItemActionModal: React.FC<ItemActionModalProps> = ({ isOpen, onClose, item
               <ul className="py-1">
                 <li><button onClick={() => { handleShowRegister(false); setContextMenuOpen(false); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Register</button></li>
                 <li><button onClick={() => { if (selectedVariantForContext) { onEdit(selectedVariantForContext); } setContextMenuOpen(false); }} className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Edit</button></li>
+                <li><hr className="my-1"/></li>
+                <li><button onClick={() => { if (selectedVariantForContext) { onDelete(selectedVariantForContext); } setContextMenuOpen(false); }} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</button></li>
               </ul>
             </div>
           </>

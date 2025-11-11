@@ -12,12 +12,12 @@ const LogoComponent = () => (
 
 
 const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
-  const { setUserName } = useAppContext();
+  const { login } = useAppContext();
   const [nameInput, setNameInput] = useState(''); // State for the name input
 
-  const handleStart = () => {
+  const handleStart = async () => {
     if (!nameInput.trim()) return;
-    setUserName(nameInput.trim(), false); // Pass false to prevent toast
+    await login(nameInput.trim());
     onSetupComplete();
   };
 

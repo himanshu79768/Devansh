@@ -4,6 +4,7 @@ import { useAppContext } from '../../context/AppContext';
 import { AppSettings, BankDetails } from '../../types';
 import EntityEditModal from '../setup/EntityEditModal';
 import HelpModal from '../shared/HelpModal';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 const PREDEFINED_BANKS = [
   'State Bank of India (SBI)', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank',
@@ -166,7 +167,7 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
 
 const SettingsPage: React.FC = () => {
     const navigate = useNavigate();
-    const { entityDetails, userName, setUserName, showToast, appSettings, updateAppSettings, updateEntityDetails } = useAppContext();
+    const { entityDetails, userName, appSettings, updateAppSettings, updateEntityDetails, users, isAdmin, currentUser, deleteUser } = useAppContext();
 
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
@@ -175,6 +176,7 @@ const SettingsPage: React.FC = () => {
     const [tempUpiId, setTempUpiId] = useState(entityDetails.upiId || '');
     const [terms, setTerms] = useState(entityDetails.termsAndConditions || '');
     const [isNewBankModalOpen, setIsNewBankModalOpen] = useState(false);
+    const [isDeleteMyAccountModalOpen, setDeleteMyAccountModalOpen] = useState(false);
     
     const [allBankNames, setAllBankNames] = useState<string[]>(() => {
         const options = new Set(PREDEFINED_BANKS);
@@ -231,11 +233,9 @@ const SettingsPage: React.FC = () => {
     };
 
     const handleSaveUserName = () => {
-        if (nameInput.trim()) {
-            setUserName(nameInput.trim());
-        } else {
-            showToast('User name cannot be empty.', 'error');
-        }
+        // User name change is handled via login now. This is for display name only.
+        // The actual login name remains.
+        alert("Changing user name is not supported after login. Please log out and log in with a new name.");
     };
 
     const handleBankDetailsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -262,6 +262,13 @@ const SettingsPage: React.FC = () => {
     const handleSaveTerms = () => {
         updateEntityDetails({ termsAndConditions: terms });
     };
+    
+    const handleSelfDelete = () => {
+        if (currentUser) {
+            deleteUser(currentUser.id);
+            // Auto-logout will be triggered by the context listener
+        }
+    };
 
     return (
         <div className="bg-white min-h-full">
@@ -278,6 +285,16 @@ const SettingsPage: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Main Settings Column */}
                     <div className="lg:col-span-2 space-y-6">
+                        {isAdmin && (
+                            <SettingsCard title="User Management" description={`There are ${users.length} users in the system.`}>
+                                <div className="mt-4 flex justify-end">
+                                    <Link to="/settings/user-management" className={saveButtonStyle}>
+                                        Manage Users
+                                    </Link>
+                                </div>
+                            </SettingsCard>
+                        )}
+
                         <SettingsCard title="Business Entity Details" description="Manage your company's core information.">
                             <div className="space-y-2">
                                 <DetailRow label="Business Name" value={entityDetails.name} />
@@ -345,7 +362,7 @@ const SettingsPage: React.FC = () => {
                             </div>
                         </SettingsCard>
 
-                        <SettingsCard title="Customization & Personalization" description="Adjust settings to fit your workflow.">
+                        <SettingsCard title="Customization & Account" description="Adjust settings to fit your workflow.">
                             <div className="space-y-6">
                                 <div>
                                     <label className="block text-sm font-semibold text-gray-700 mb-2">Application Font Size</label>
@@ -362,13 +379,23 @@ const SettingsPage: React.FC = () => {
                                             id="userName" 
                                             value={nameInput}
                                             onChange={(e) => setNameInput(e.target.value)}
-                                            className="flex-grow w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                                            className="flex-grow w-full px-3 py-2 bg-gray-200 cursor-not-allowed text-gray-900 border border-gray-300 rounded-lg" 
+                                            readOnly
                                         />
-                                        <button onClick={handleSaveUserName} className={saveButtonStyle}>
+                                        <button onClick={handleSaveUserName} className={`${saveButtonStyle} bg-gray-400 hover:bg-gray-400 cursor-not-allowed`}>
                                             Save
                                         </button>
                                     </div>
-                                    <p className="text-xs text-gray-500 mt-1">This name is displayed in the header.</p>
+                                    <p className="text-xs text-gray-500 mt-1">To change your name, please log out and sign in with a new name.</p>
+                                </div>
+                                <div className="mt-4 pt-4 border-t">
+                                    <h4 className="text-md font-semibold text-red-600">Delete Account</h4>
+                                    <p className="text-sm text-gray-500 mt-1">Permanently delete your account. This action cannot be undone.</p>
+                                    <div className="flex justify-end mt-2">
+                                        <button onClick={() => setDeleteMyAccountModalOpen(true)} className="px-4 py-2 bg-red-600 text-white font-semibold rounded-lg text-sm hover:bg-red-700">
+                                            Delete My Account
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </SettingsCard>
@@ -406,6 +433,13 @@ const SettingsPage: React.FC = () => {
                 onClose={() => setIsNewBankModalOpen(false)}
                 onSave={handleAddNewBank}
                 title="Add New Bank"
+            />
+            <ConfirmDeleteModal
+                isOpen={isDeleteMyAccountModalOpen}
+                onClose={() => setDeleteMyAccountModalOpen(false)}
+                onConfirm={handleSelfDelete}
+                title="Delete Your Account?"
+                message="Are you sure? This will permanently remove your user profile. This action cannot be undone."
             />
         </div>
     );

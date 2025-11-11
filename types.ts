@@ -1,5 +1,10 @@
 
 
+export interface User {
+  id: string;
+  name: string;
+}
+
 export interface StockItem {
   id: string;
   name: string;

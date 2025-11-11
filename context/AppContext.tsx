@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails, AppSettings, PrintSettings } from '../types';
+import { StockItem, Customer, Invoice, PurchaseInvoice, EntityDetails, AppSettings, User } from '../types';
 import { db } from '../services/firebase';
 
 // Since firebase is loaded from a script, declare the type for the global variable.
@@ -33,6 +33,9 @@ interface AppContextType {
   stations: string[];
   ledgerGroups: string[];
   entityDetails: EntityDetails;
+  users: User[];
+  currentUser: User | null;
+  isAdmin: boolean;
   userName: string;
   appSettings: AppSettings;
   isLoggedOut: boolean;
@@ -43,7 +46,10 @@ interface AppContextType {
   addStockItem: (item: Omit<StockItem, 'id'>) => Promise<string>;
   addMultipleStockItems: (items: Omit<StockItem, 'id'>[]) => Promise<void>;
   updateStockItem: (item: StockItem) => Promise<void>;
+  // FIX: Add deleteStockItem and deleteMultipleStockItemsByNames to the context type.
+  deleteStockItem: (itemId: string) => Promise<void>;
   deleteStockItemsByName: (name: string) => Promise<void>;
+  deleteMultipleStockItemsByNames: (names: string[]) => Promise<void>;
   addPurchaseInvoice: (invoice: Omit<PurchaseInvoice, 'id'>) => Promise<PurchaseInvoice>;
   addMultiplePurchaseInvoices: (invoices: Omit<PurchaseInvoice, 'id'>[]) => Promise<void>;
   updatePurchaseInvoice: (invoice: PurchaseInvoice) => Promise<void>;
@@ -68,7 +74,8 @@ interface AppContextType {
   deleteMultipleCustomers: (customerIds: string[]) => Promise<void>;
   updateEntityDetails: (details: Partial<EntityDetails>) => Promise<void>;
   updateAppSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
-  setUserName: (name: string, showNotification?: boolean) => void;
+  login: (name: string) => Promise<void>;
+  deleteUser: (userId: string) => Promise<void>;
   logout: () => void;
   toast: ToastState;
   showToast: (message: string, type?: 'success' | 'error') => void;
@@ -123,13 +130,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [toast, setToast] = useState<ToastState>({ message: '', show: false, type: 'success' });
   const [isLoggedOut, setIsLoggedOut] = useState(false);
   
-  const [userName, setUserNameState] = useState<string>(() => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
-      return localStorage.getItem('userName') || 'Admin User';
+      const stored = localStorage.getItem('currentUser');
+      return stored ? JSON.parse(stored) : null;
     } catch {
-      return 'Admin User';
+      return null;
     }
   });
+  const isAdmin = currentUser?.name === 'Himanshu79';
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, show: true, type });
@@ -138,6 +148,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const hideToast = () => {
     setToast(prev => ({...prev, show: false}));
   };
+  
+  const logout = () => {
+    try {
+      localStorage.removeItem('currentUser');
+      localStorage.removeItem('setupStep');
+      localStorage.removeItem('hasLoggedInBefore');
+      setCurrentUser(null);
+      setIsLoggedOut(true);
+    } catch (error) {
+       console.error("Could not clear localStorage for logout:", error);
+       window.location.reload();
+    }
+  }
 
   useEffect(() => {
     // Helper to transform RTDB object response to an array
@@ -160,6 +183,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         });
     });
     
+    // User listener
+    const usersRef = db.ref('users');
+    usersRef.on('value', snapshot => {
+        const usersArray = snapshotToArray(snapshot);
+        setUsers(usersArray);
+        
+        // Auto-logout logic if current user is deleted by admin
+        if (currentUser) {
+            const stillExists = usersArray.some((u: User) => u.id === currentUser.id);
+            if (!stillExists) {
+                logout();
+            }
+        }
+    });
+
     // Listener for settings
     const settingsRef = db.ref('settings');
     settingsRef.on('value', snapshot => {
@@ -225,8 +263,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return () => {
       paths.forEach(p => db.ref(p.path).off());
       settingsRef.off();
+      usersRef.off();
     };
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser]); // Re-run effect if current user changes
 
   // Effect for SALES invoice number
   useEffect(() => {
@@ -327,6 +367,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await db.ref(`stockItems/${id}`).update(data);
     showToast('Stock item updated!', 'success');
   };
+
+  // FIX: Implement deleteStockItem to allow deleting a single stock item variant.
+  const deleteStockItem = async (itemId: string) => {
+    const itemToDelete = stockItems.find(item => item.id === itemId);
+    if (!itemToDelete) {
+        console.warn(`No stock item found with id: ${itemId}`);
+        showToast('Stock item not found for deletion.', 'error');
+        return;
+    }
+    await db.ref(`stockItems/${itemId}`).remove();
+    showToast(`Stock item "${itemToDelete.name} (${itemToDelete.size})" deleted!`, 'success');
+  };
   
   const deleteStockItemsByName = async (name: string) => {
     const itemsToDelete = stockItems.filter(item => item.name === name);
@@ -334,12 +386,31 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         console.warn(`No stock items found with name: ${name}`);
         return;
     }
+    
     const updates: { [key: string]: null } = {};
     itemsToDelete.forEach(item => {
         updates[`/stockItems/${item.id}`] = null;
     });
     await db.ref().update(updates);
     showToast(`Stock group "${name}" deleted!`, 'success');
+  };
+
+  // FIX: Implement deleteMultipleStockItemsByNames for bulk deletion of stock groups.
+  const deleteMultipleStockItemsByNames = async (names: string[]) => {
+    if (names.length === 0) return;
+
+    const itemsToDelete = stockItems.filter(item => names.includes(item.name));
+    if (itemsToDelete.length === 0) {
+        console.warn(`No stock items found for names: ${names.join(', ')}`);
+        return;
+    }
+    
+    const updates: { [key: string]: null } = {};
+    itemsToDelete.forEach(item => {
+        updates[`/stockItems/${item.id}`] = null;
+    });
+    await db.ref().update(updates);
+    showToast(`${names.length} stock group(s) deleted!`, 'success');
   };
 
   const addPurchaseInvoice = async (invoice: Omit<PurchaseInvoice, 'id'>): Promise<PurchaseInvoice> => {
@@ -864,39 +935,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Settings updated!', 'success');
   };
 
-  const setUserName = (name: string, showNotification: boolean = true) => {
+  const login = async (name: string) => {
+    const existingUser = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+    let userToLogin: User;
+    if (existingUser) {
+        userToLogin = existingUser;
+    } else {
+        const newUserRef = db.ref('users').push();
+        const newUser = { name };
+        await newUserRef.set(newUser);
+        if (!newUserRef.key) throw new Error("Failed to create user");
+        userToLogin = { id: newUserRef.key, name };
+    }
     try {
-      localStorage.setItem('userName', name);
-    } catch (error) {
-       console.error("Could not write user name to localStorage:", error);
+        localStorage.setItem('currentUser', JSON.stringify(userToLogin));
+    } catch (e) {
+        console.error("Could not write to localStorage", e);
     }
-    setUserNameState(name);
-    if (showNotification) {
-      showToast('User name updated!', 'success');
-    }
-  }
+    setCurrentUser(userToLogin);
+  };
 
-  const logout = () => {
-    try {
-      localStorage.removeItem('setupStep');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('hasLoggedInBefore');
-      setIsLoggedOut(true);
-    } catch (error) {
-       console.error("Could not clear localStorage for logout:", error);
-       // Fallback in case state update fails
-       window.location.reload();
+  const deleteUser = async (userId: string) => {
+    const userToDelete = users.find(u => u.id === userId);
+    if (userToDelete?.name === 'Himanshu79') {
+        showToast("Cannot delete the admin account.", "error");
+        return;
     }
-  }
+    await db.ref(`users/${userId}`).remove();
+    showToast('User account deleted successfully.', 'success');
+  };
 
   const contextValue = {
     stockItems, customers, invoices, purchaseInvoices, stockCategories, units, stations, ledgerGroups,
-    entityDetails, userName, appSettings, isLoggedOut, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken, addStockItem, addMultipleStockItems, updateStockItem, deleteStockItemsByName,
+    entityDetails, appSettings, isLoggedOut, nextInvoiceNumber, nextPurchaseEntryNumber, isInvoiceNumberTaken, isPurchaseEntryNumberTaken,
+    // FIX: Expose the new deletion functions through the context value.
+    addStockItem, addMultipleStockItems, updateStockItem, deleteStockItem, deleteStockItemsByName, deleteMultipleStockItemsByNames,
     addPurchaseInvoice, addMultiplePurchaseInvoices, updatePurchaseInvoice, addInvoice, addMultipleInvoices, updateInvoice, deleteInvoice, deleteMultipleInvoices, deletePurchaseInvoice, deleteMultiplePurchaseInvoices, addStockCategory,
     updateStockCategory, deleteStockCategory,
     addUnit, updateUnit, deleteUnit, addStation, addLedgerGroup, addCustomer, updateCustomer, deleteCustomer, deleteMultipleCustomers,
-    updateEntityDetails, updateAppSettings, setUserName, logout,
+    updateEntityDetails, updateAppSettings,
     toast, showToast, hideToast,
+    users, currentUser, isAdmin, userName: currentUser?.name || '',
+    login, logout, deleteUser
   };
 
   return (

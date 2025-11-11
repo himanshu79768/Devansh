@@ -1,5 +1,5 @@
 import React, { useState, useRef, TouchEvent, CSSProperties, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import Dashboard from './components/dashboard/Dashboard';
@@ -32,6 +32,87 @@ import HelpModal from './components/shared/HelpModal';
 import SettingsPage from './components/settings/SettingsPage';
 import InitializationScreen from './components/setup/InitializationScreen';
 import SessionExpiredPage from './components/auth/SessionExpiredPage';
+import ConfirmDeleteModal from './components/shared/ConfirmDeleteModal';
+import { User } from './types';
+
+
+// --- User Management Page Component ---
+const UserManagementPage: React.FC = () => {
+    const { users, currentUser, isAdmin, deleteUser, showToast } = useAppContext();
+    const navigate = useNavigate();
+    const [userToDelete, setUserToDelete] = useState<User | null>(null);
+
+    useEffect(() => {
+        if (!isAdmin) {
+            showToast("You don't have permission to access this page.", "error");
+            navigate('/settings', { replace: true });
+        }
+    }, [isAdmin, navigate, showToast]);
+
+    if (!isAdmin) return null;
+
+    const handleDeleteClick = (user: User) => {
+        setUserToDelete(user);
+    };
+
+    const confirmDelete = () => {
+        if (userToDelete) {
+            deleteUser(userToDelete.id);
+            setUserToDelete(null);
+        }
+    };
+
+    return (
+        <div className="bg-white pt-6 rounded-xl min-h-full">
+            <header className="flex items-center gap-4 mb-6">
+                <button onClick={() => navigate(-1)} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
+            </header>
+            <div className="border border-gray-200 rounded-lg overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="min-w-full bg-white">
+                        <thead className="bg-gray-50">
+                            <tr>
+                                <th className="py-3 px-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Name</th>
+                                <th className="py-3 px-4 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200">
+                            {users.map(user => (
+                                <tr key={user.id} className="hover:bg-gray-50">
+                                    <td className="py-4 px-4 font-medium text-gray-900">
+                                        {user.name}
+                                        {user.id === currentUser?.id && <span className="ml-2 text-xs font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded-full">YOU</span>}
+                                        {user.name === 'Himanshu79' && <span className="ml-2 text-xs font-bold text-purple-600 bg-purple-100 px-2 py-1 rounded-full">ADMIN</span>}
+                                    </td>
+                                    <td className="py-4 px-4 text-right">
+                                        {user.name !== 'Himanshu79' && (
+                                            <button onClick={() => handleDeleteClick(user)} className="px-3 py-1 text-xs font-semibold text-red-700 bg-red-100 rounded-full hover:bg-red-200">
+                                                Remove
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <ConfirmDeleteModal
+                isOpen={!!userToDelete}
+                onClose={() => setUserToDelete(null)}
+                onConfirm={confirmDelete}
+                title="Delete User?"
+                message={`Are you sure you want to remove ${userToDelete?.name}? They will be logged out and their account will be deleted.`}
+            />
+        </div>
+    );
+};
+
 
 type SetupStep = 'getStarted' | 'entityDetails' | 'userGuide' | 'complete';
 
@@ -74,6 +155,7 @@ const AnimatedRoutes: React.FC = () => {
         
         {/* Settings Route */}
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/user-management" element={<UserManagementPage />} />
 
         {/* Privacy Route */}
         <Route path="/privacy" element={<PrivacyPage />} />

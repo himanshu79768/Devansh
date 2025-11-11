@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import InventoryTable from './InventoryTable';
 import { useAppContext } from '../../context/AppContext';
@@ -6,6 +6,7 @@ import InventoryFormModal from './InventoryFormModal';
 import { StockItem } from '../../types';
 import ItemActionModal from './ItemActionModal';
 import StockGroupFormModal from './StockGroupFormModal';
+import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 
 const CsvIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -331,7 +332,7 @@ const CsvImportModal: React.FC<{ isOpen: boolean; onClose: () => void; }> = ({ i
 
 
 const InventoryPage: React.FC = () => {
-    const { stockItems } = useAppContext();
+    const { stockItems, deleteMultipleStockItemsByNames, deleteStockItem, showToast } = useAppContext();
     const [searchTerm, setSearchTerm] = useState('');
     const [isItemFormModalOpen, setItemFormModalOpen] = useState(false);
     const [isGroupFormModalOpen, setGroupFormModalOpen] = useState(false);
@@ -340,18 +341,16 @@ const InventoryPage: React.FC = () => {
     const [isActionModalOpen, setActionModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState<StockItem | null>(null);
     
+    // State for selection and deletion
+    const [isSelectionMode, setSelectionMode] = useState(false);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]); // These will be stock item group names
+    const [isGroupDeleteModalOpen, setGroupDeleteModalOpen] = useState(false);
+    const [isItemDeleteModalOpen, setItemDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState<StockItem | null>(null);
+    const longPressTimer = useRef<number>();
+
     const location = useLocation();
     const navigate = useNavigate();
-
-    const handleEdit = (item: StockItem) => {
-        setEditingItem(item);
-        setItemFormModalOpen(true);
-    }
-
-    const handleRowClick = (item: StockItem) => {
-        setSelectedItem(item);
-        setActionModalOpen(true);
-    };
     
     const handleAddNewGroup = useCallback(() => {
         setEditingItem(undefined);
@@ -361,7 +360,6 @@ const InventoryPage: React.FC = () => {
     useEffect(() => {
         if (location.state?.openAddGroupModal) {
             handleAddNewGroup();
-            // Clear the state from history to prevent re-triggering
             navigate(location.pathname, { replace: true, state: {} });
         }
     }, [location.state, navigate, handleAddNewGroup]);
@@ -369,14 +367,8 @@ const InventoryPage: React.FC = () => {
     const handleAddNewItemToGroup = (groupItem: StockItem) => {
         const newItemPrototype = {
             ...groupItem,
-            id: '', // no id signifies a new item
-            size: '',
-            mrp: 0,
-            rateA: 0,
-            rateB: 0,
-            rateC: 0,
-            quantity: 0,
-            purchaseRate: 0,
+            id: '', 
+            size: '', mrp: 0, rateA: 0, rateB: 0, rateC: 0, quantity: 0, purchaseRate: 0,
         } as StockItem;
         setEditingItem(newItemPrototype);
         setItemFormModalOpen(true);
@@ -384,6 +376,73 @@ const InventoryPage: React.FC = () => {
 
     const handleGroupSave = (name: string) => {
         setGroupFormModalOpen(false);
+    };
+    
+    // Handlers for selection mode
+    const handleTouchStart = (itemName: string) => {
+        longPressTimer.current = window.setTimeout(() => {
+            setSelectionMode(true);
+            setSelectedIds([itemName]);
+        }, 500);
+    };
+
+    const handleTouchEnd = () => {
+        if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    };
+
+    const handleRowClick = (item: StockItem) => {
+        if (isSelectionMode) {
+            setSelectedIds(prev => 
+                prev.includes(item.name) 
+                ? prev.filter(name => name !== item.name) 
+                : [...prev, item.name]
+            );
+        } else {
+            setSelectedItem(item);
+            setActionModalOpen(true);
+        }
+    };
+
+    const cancelSelectionMode = () => {
+        setSelectionMode(false);
+        setSelectedIds([]);
+    };
+
+    useEffect(() => {
+        if (isSelectionMode && selectedIds.length === 0) {
+            cancelSelectionMode();
+        }
+    }, [selectedIds, isSelectionMode]);
+
+    // Handlers for deletion
+    const handleMultiDelete = () => {
+        if (selectedIds.length > 0) setGroupDeleteModalOpen(true);
+    };
+
+    const confirmGroupDelete = async () => {
+        try {
+            await deleteMultipleStockItemsByNames(selectedIds);
+            cancelSelectionMode();
+        } catch (error) {
+            console.error("Failed to delete stock groups:", error);
+        }
+    };
+
+    const handleItemDeleteRequest = (item: StockItem) => {
+        setItemToDelete(item);
+        setItemDeleteModalOpen(true);
+        setActionModalOpen(false);
+    };
+
+    const confirmItemDelete = async () => {
+        if (itemToDelete) {
+            try {
+                await deleteStockItem(itemToDelete.id);
+            } catch (error) {
+                console.error("Failed to delete stock item:", error);
+            }
+        }
+        setItemToDelete(null);
     };
 
     const filteredAndGroupedItems = useMemo(() => {
@@ -403,42 +462,48 @@ const InventoryPage: React.FC = () => {
             if (representativeItem) {
                 representativeItem.totalQuantity += item.quantity || 0;
             } else {
-                grouped.set(item.name, { 
-                    ...item,
-                    totalQuantity: item.quantity || 0 
-                });
+                grouped.set(item.name, { ...item, totalQuantity: item.quantity || 0 });
             }
         });
 
         return Array.from(grouped.values()).map(item => ({
             ...item,
-            quantity: item.totalQuantity, // Overwrite quantity with the sum
-        })).sort((a, b) => a.name.localeCompare(b.name)); // Sort alphabetically for consistency
+            quantity: item.totalQuantity,
+        })).sort((a, b) => a.name.localeCompare(b.name));
 
     }, [stockItems, searchTerm]);
 
     return (
         <div className="bg-white pt-6 rounded-xl min-h-full">
             <div className="mb-4">
-                <div className="flex items-center justify-between gap-4">
-                    <h1 className="text-2xl font-bold text-gray-900">Stock Status</h1>
-                    <div className="flex items-center gap-2">
-                        <button
-                            onClick={() => setCsvModalOpen(true)}
-                            className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
-                        >
-                            <CsvIcon />
-                            <span className="hidden sm:inline sm:ml-2">Import CSV</span>
-                        </button>
-                        <button
-                            onClick={handleAddNewGroup}
-                            className="bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2"
-                        >
-                            <AddIcon />
-                            <span className="hidden sm:inline sm:ml-2">Add New Stock Group</span>
+                {isSelectionMode ? (
+                    <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-2">
+                            <button onClick={cancelSelectionMode} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-100 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                            <h1 className="text-xl font-bold text-gray-900">{selectedIds.length} selected</h1>
+                        </div>
+                        <button onClick={handleMultiDelete} className="flex items-center gap-2 text-red-600 font-semibold bg-red-100 rounded-lg hover:bg-red-200 transition-all px-4 py-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                            Delete
                         </button>
                     </div>
-                </div>
+                ) : (
+                    <div className="flex items-center justify-between gap-4">
+                        <h1 className="text-2xl font-bold text-gray-900">Stock Status</h1>
+                        <div className="flex items-center gap-2">
+                            <button onClick={() => setCsvModalOpen(true)} className="cursor-pointer border border-gray-300 text-gray-800 font-semibold bg-white rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2">
+                                <CsvIcon />
+                                <span className="hidden sm:inline sm:ml-2">Import CSV</span>
+                            </button>
+                            <button onClick={handleAddNewGroup} className="bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center p-2 sm:px-4 sm:py-2">
+                                <AddIcon />
+                                <span className="hidden sm:inline sm:ml-2">Add New Stock Group</span>
+                            </button>
+                        </div>
+                    </div>
+                )}
                  <div className="mt-4 relative w-full sm:w-64">
                     <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -451,11 +516,19 @@ const InventoryPage: React.FC = () => {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 bg-gray-100 text-gray-900 placeholder:text-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        disabled={isSelectionMode}
                     />
                 </div>
             </div>
 
-            <InventoryTable items={filteredAndGroupedItems} onRowClick={handleRowClick} />
+            <InventoryTable 
+                items={filteredAndGroupedItems} 
+                onRowClick={handleRowClick}
+                isSelectionMode={isSelectionMode}
+                selectedIds={selectedIds}
+                onRowTouchStart={handleTouchStart}
+                onRowTouchEnd={handleTouchEnd}
+            />
             
             <InventoryFormModal
                 isOpen={isItemFormModalOpen}
@@ -474,19 +547,29 @@ const InventoryPage: React.FC = () => {
                 isOpen={isActionModalOpen}
                 onClose={() => setActionModalOpen(false)}
                 item={selectedItem}
-                onEdit={(itemToEdit) => {
-                    handleEdit(itemToEdit);
-                    setActionModalOpen(false);
-                }}
-                onAddNewItem={(groupItem) => {
-                    handleAddNewItemToGroup(groupItem);
-                    setActionModalOpen(false);
-                }}
+                onEdit={(itemToEdit) => { setEditingItem(itemToEdit); setActionModalOpen(false); setItemFormModalOpen(true); }}
+                onAddNewItem={(groupItem) => { handleAddNewItemToGroup(groupItem); setActionModalOpen(false); }}
+                onDelete={handleItemDeleteRequest}
             />
 
             <CsvImportModal
                 isOpen={isCsvModalOpen}
                 onClose={() => setCsvModalOpen(false)}
+            />
+
+            <ConfirmDeleteModal
+                isOpen={isGroupDeleteModalOpen}
+                onClose={() => setGroupDeleteModalOpen(false)}
+                onConfirm={confirmGroupDelete}
+                title={`Delete ${selectedIds.length} Stock Group(s)?`}
+                message={`This will delete all stock items within the selected groups. This action cannot be undone.`}
+            />
+            <ConfirmDeleteModal
+                isOpen={isItemDeleteModalOpen}
+                onClose={() => setItemDeleteModalOpen(false)}
+                onConfirm={confirmItemDelete}
+                title="Delete Stock Item?"
+                message={`Are you sure you want to delete "${itemToDelete?.name} (${itemToDelete?.size})"? This action cannot be undone.`}
             />
         </div>
     );
