@@ -265,7 +265,7 @@ const SettingsPage: React.FC = () => {
 
     return (
         <div className="bg-white min-h-full">
-            <div className="max-w-5xl mx-auto">
+            <div>
                 <header className="flex items-center gap-4 mb-6">
                     <button onClick={() => navigate(-1)} className="p-2 text-gray-700 hover:text-gray-900 rounded-full hover:bg-gray-200 transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -376,13 +376,6 @@ const SettingsPage: React.FC = () => {
 
                     {/* Sidebar Column */}
                     <div className="space-y-6">
-                         <SettingsCard title="User Manual" description="Quick-start guide for main features.">
-                            <div className="text-sm text-gray-600 space-y-2">
-                                <p><strong>Sales/Purchases:</strong> Use the forms to create new invoices. Select a ledger and add items from your inventory.</p>
-                                <p><strong>Inventory:</strong> Manage stock groups and items from the 'Stock Status' page. You can add new items or import them via CSV.</p>
-                                <p><strong>Ledgers:</strong> Create and manage customer and supplier ledgers from the 'Ledger Book' page.</p>
-                            </div>
-                        </SettingsCard>
                         <SettingsCard title="Help & Information" description="Get help or view legal information.">
                            <div className="space-y-2">
                                 <button onClick={() => setIsHelpModalOpen(true)} className="w-full text-left px-4 py-2.5 bg-gray-100 text-gray-800 font-semibold rounded-lg text-sm hover:bg-gray-200 transition-colors">
