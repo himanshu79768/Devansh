@@ -155,12 +155,12 @@ const MainContent: React.FC = () => {
                 setOpen={setSidebarOpen} 
                 onHelpClick={() => setHelpModalOpen(true)}
             />
-            <div className="flex-1 flex flex-col overflow-y-auto lg:ml-64">
+            <div className="flex-1 flex flex-col overflow-y-auto lg:ml-64 overscroll-y-contain">
                 <Header 
                   isOpen={isSidebarOpen} 
                   setOpen={setSidebarOpen} 
                 />
-                <main className="flex-1 bg-white px-4 md:px-6 lg:px-8 relative">
+                <main className="flex-1 bg-white px-4 md:px-6 lg:px-8 relative pb-24 overscroll-y-contain">
                     <AnimatedRoutes />
                 </main>
             </div>
@@ -271,8 +271,8 @@ const AppUI: React.FC = () => {
       
       {showInitScreen && <InitializationScreen />}
       
-      <div className={`absolute inset-0 transition-opacity duration-500 ease-spring ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-        <div className={`flex h-full w-[300%] ${getSetupTransformClass()} transition-transform duration-500 ease-soft-bounce`}>
+      <div className={`absolute inset-0 transition-opacity duration-700 ease-spring ${setupStep === 'complete' ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+        <div className={`flex h-full w-[300%] ${getSetupTransformClass()} transition-transform duration-700 ease-soft-bounce`}>
           <div className="h-full w-1/3 shrink-0">
             <GetStartedPage onSetupComplete={handleGetStartedComplete} />
           </div>
@@ -292,7 +292,7 @@ const AppUI: React.FC = () => {
         </div>
       </div>
       
-      <div className={`absolute inset-0 transition-opacity duration-500 ease-spring ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+      <div className={`absolute inset-0 transition-opacity duration-700 ease-spring ${setupStep === 'complete' ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         <HashRouter>
             <MainContent />
         </HashRouter>

@@ -81,7 +81,7 @@ const Header: React.FC<HeaderProps> = ({ isOpen, setOpen }) => {
               </button>
               {/* Profile Popup */}
               <div 
-                className={`absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200/80 overflow-hidden transition-all duration-200 ease-soft-bounce origin-top-right ${isProfileOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}
+                className={`absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200/80 overflow-hidden transition-all duration-300 ease-soft-bounce origin-top-right ${isProfileOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}
               >
                 <div className="p-4 border-b">
                   <p className="font-semibold text-gray-800">{userName}</p>

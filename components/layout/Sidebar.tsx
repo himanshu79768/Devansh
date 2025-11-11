@@ -50,7 +50,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
         </div>
         
         {/* Main Navigation */}
-        <nav className="flex-1 px-4 py-2 space-y-1 overflow-y-auto sidebar-nav-scroll">
+        <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto overscroll-y-contain pb-16">
           {NAV_LINKS.map((link) => {
             if (link.subLinks) {
               const isSectionActive = link.basePath ? location.pathname.startsWith(link.basePath) : false;
@@ -63,7 +63,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                       handleSectionClick(link.name, link.basePath);
                       if (window.innerWidth < 1024) setOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-4 py-3 text-base rounded-xl transition-colors duration-200 text-left ${
+                    className={`w-full flex items-center justify-between px-4 py-3 text-base rounded-xl transition-colors duration-300 text-left ${
                       isSectionActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                     }`}
                   >
@@ -75,7 +75,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
-                  <div className={`transition-[max-height] duration-300 ease-spring overflow-hidden hidden lg:block ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
+                  <div className={`transition-[max-height] duration-500 ease-spring overflow-hidden hidden lg:block ${isSectionOpen ? 'max-h-96' : 'max-h-0'}`}>
                     <div className="pl-5 pt-2 pb-2 space-y-1 border-l-2 ml-5 border-gray-200/80">
                       {link.subLinks.map(subLink => (
                         <NavLink
@@ -103,7 +103,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                 to={link.path!}
                 onClick={() => window.innerWidth < 1024 && setOpen(false)}
                 className={({ isActive }) => 
-                  `flex items-center px-4 py-3 text-base rounded-xl transition-colors duration-200 ${
+                  `flex items-center px-4 py-3 text-base rounded-xl transition-colors duration-300 ${
                     isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                   }`
                 }
@@ -203,14 +203,14 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
     <>
       {/* Mobile Sidebar with Overlay */}
       <div
-        className={`fixed inset-0 z-40 bg-black/20 backdrop-blur-xs transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-40 bg-black/20 backdrop-blur-xs transition-opacity duration-500 lg:hidden ${
           isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setOpen(false)}
         aria-hidden="true"
       ></div>
       <aside
-        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-300 ease-soft-bounce lg:hidden ${
+        className={`fixed inset-y-0 left-0 flex flex-col bg-white w-72 z-50 transition-transform duration-500 ease-soft-bounce lg:hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
