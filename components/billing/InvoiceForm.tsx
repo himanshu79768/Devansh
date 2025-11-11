@@ -778,7 +778,9 @@ const InvoiceForm: React.FC = () => {
                         </>
                     </div>
                     <div className="space-y-4">
-                         <h2 className="font-semibold text-gray-700">Invoice Details</h2><div><input id="invoiceNumber" type="text" value={invoiceNumber} onChange={handleInvoiceNumberChange} required className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`} disabled={isViewOnly}/>{invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}</div><input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} disabled={isViewOnly} />
+                         <h2 className="font-semibold text-gray-700">Invoice Details</h2>
+                         <div><input id="invoiceNumber" type="text" value={invoiceNumber} onChange={handleInvoiceNumberChange} required className={`${inputStyle} ${invoiceNumberError ? 'border-red-500 ring-red-500' : ''}`} disabled={isViewOnly}/>{invoiceNumberError && <p className="text-sm text-red-600 mt-1">{invoiceNumberError}</p>}</div>
+                         <input type="date" value={date} onChange={e => setDate(e.target.value)} required className={inputStyle} disabled={isViewOnly} />
                          <div className={`transition-all duration-300 ease-in-out overflow-hidden ${totals.totalAmount > 50000 || (isViewOnly && ewayBillNumber) ? 'max-h-24 opacity-100' : 'max-h-0 opacity-0'}`}>
                             <div className={`${totals.totalAmount > 50000 || (isViewOnly && ewayBillNumber) ? 'pt-4 pb-1 px-1' : 'px-1'}`}>
                                 <label htmlFor="ewayBillNumber" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">E-Way Bill Number</label>

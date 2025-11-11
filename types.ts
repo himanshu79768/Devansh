@@ -136,12 +136,14 @@ export interface EntityDetails {
   name: string;
   address: string;
   gstin: string;
+  pan?: string;
   phone: string;
   email: string;
   state: string;
   bankDetails?: BankDetails;
   termsAndConditions?: string;
   upiId?: string;
+  vehicleNumber?: string;
 }
 
 export interface PrintSettings {

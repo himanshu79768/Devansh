@@ -78,10 +78,12 @@ const defaultEntityDetails: EntityDetails = {
   name: "Gayatri Timbers",
   address: "Harmal Mapusa Goa",
   gstin: "",
+  pan: "",
   phone: "+919216153546",
   email: "gayatritimbers@gmail.com",
   state: "Goa (GA)",
   upiId: "",
+  vehicleNumber: "",
   bankDetails: {
     name: '',
     branch: '',

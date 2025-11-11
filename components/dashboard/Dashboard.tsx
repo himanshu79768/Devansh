@@ -98,7 +98,7 @@ const Dashboard: React.FC = () => {
     return (
         <div className="space-y-6 min-h-full">
             <div>
-                <h1 className="text-3xl font-bold text-gray-900">Hi, {userName}</h1>
+                <h1 className="text-3xl font-medium text-gray-900">Hi, {userName}</h1>
                 <p className="text-sm text-[#2b1f13]/80">{isFirstLogin ? 'Welcome' : 'Welcome back'}</p>
             </div>
             

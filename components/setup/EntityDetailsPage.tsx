@@ -46,9 +46,11 @@ const EntityDetailsPage: React.FC<EntityDetailsPageProps> = ({ onNext, onBack, o
                   <DetailRow label="Business Entity Name" value={entityDetails.name} />
                   <DetailRow label="Address" value={entityDetails.address} />
                   <DetailRow label="GSTIN" value={entityDetails.gstin} />
+                  <DetailRow label="PAN" value={entityDetails.pan} />
                   <DetailRow label="Phone Number" value={entityDetails.phone} />
                   <DetailRow label="Email" value={entityDetails.email} />
                   <DetailRow label="UPI ID" value={entityDetails.upiId} />
+                  <DetailRow label="Vehicle No." value={entityDetails.vehicleNumber} />
               </div>
           </div>
         </main>

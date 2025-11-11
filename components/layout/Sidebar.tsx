@@ -128,7 +128,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                         }`
                     }
                 >
-                    <link.icon className="w-6 h-6 mr-4 text-gray-500" />
                     <span>{link.name}</span>
                 </NavLink>
             ))}
@@ -146,7 +145,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                         }`
                     }
                 >
-                    <link.icon className="w-6 h-6 mr-4 text-gray-500" />
                     <span>{link.name}</span>
                 </NavLink>
             ))}
@@ -162,7 +160,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
                   }`
                 }
             >
-              <SettingsIcon className="w-6 h-6 mr-4 text-gray-500"/>
               <span>Settings</span>
             </NavLink>
 

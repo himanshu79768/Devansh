@@ -31,7 +31,8 @@ export const generatePurchasePDF = (
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(textColor);
-    doc.text(entityDetails.address, 20, 32);
+    const entityStateName = entityDetails.state ? entityDetails.state.split(' (')[0] : '';
+    doc.text(`${entityDetails.address} State: ${entityStateName}`, 20, 32);
     doc.text(`GSTIN: ${entityDetails.gstin} | Email: ${entityDetails.email}`, 20, 37);
 
     doc.setFontSize(18);
@@ -51,8 +52,10 @@ export const generatePurchasePDF = (
     doc.setFont("helvetica", "normal");
     doc.setTextColor(textColor);
     doc.text(ledger.name, 20, 61);
-    if(ledger.address) {
-        const addressLines = doc.splitTextToSize(ledger.address, 80);
+    if(ledger.address || ledger.state) {
+        const ledgerStateName = ledger.state ? ledger.state.split(' (')[0] : '';
+        const fullLedgerAddress = `${ledger.address || ''} State: ${ledgerStateName}`;
+        const addressLines = doc.splitTextToSize(fullLedgerAddress.trim(), 80);
         doc.text(addressLines, 20, 67);
     }
     if (ledger.gstin) {

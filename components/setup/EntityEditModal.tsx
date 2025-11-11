@@ -61,6 +61,10 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
                 <InputField name="gstin" value={formData.gstin} onChange={handleChange} />
             </div>
             <div>
+                <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">PAN</label>
+                <InputField name="pan" value={formData.pan || ''} onChange={handleChange} />
+            </div>
+            <div>
                 <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">Phone</label>
                 <InputField name="phone" value={formData.phone} onChange={handleChange} />
             </div>
@@ -71,6 +75,10 @@ const EntityEditModal: React.FC<EntityEditModalProps> = ({ isOpen, onClose }) =>
             <div>
                 <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">UPI ID</label>
                 <InputField name="upiId" value={formData.upiId || ''} onChange={handleChange} placeholder="your-business@upi" />
+            </div>
+            <div>
+                <label className="text-sm font-semibold text-[#2b1f13]/80 ml-1 mb-1 block">Vehicle No.</label>
+                <InputField name="vehicleNumber" value={formData.vehicleNumber || ''} onChange={handleChange} placeholder="e.g., GA 01 AB 1234" />
             </div>
 
             <div className="flex justify-end gap-4 pt-4">

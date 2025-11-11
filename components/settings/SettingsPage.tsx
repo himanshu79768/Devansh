@@ -281,10 +281,12 @@ const SettingsPage: React.FC = () => {
                         <SettingsCard title="Business Entity Details" description="Manage your company's core information.">
                             <div className="space-y-2">
                                 <DetailRow label="Business Name" value={entityDetails.name} />
-                                <DetailRow label="GSTIN" value={entityDetails.gstin} />
                                 <DetailRow label="Address" value={entityDetails.address} />
+                                <DetailRow label="GSTIN" value={entityDetails.gstin} />
+                                <DetailRow label="PAN" value={entityDetails.pan} />
                                 <DetailRow label="Phone" value={entityDetails.phone} />
                                 <DetailRow label="Email" value={entityDetails.email} />
+                                <DetailRow label="Vehicle No." value={entityDetails.vehicleNumber} />
                             </div>
                             <div className="mt-4 pt-4 border-t flex justify-end">
                                 <button onClick={() => setIsEditModalOpen(true)} className={saveButtonStyle}>
