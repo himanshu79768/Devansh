@@ -7,7 +7,7 @@ declare const jspdf: any;
 const getLogoBase64 = async (): Promise<string> => {
     try {
         const response = await fetch('/Icons/Watermark.jpg');
-        if (!response.ok) throw new Error('Watermark image not found');
+        if (!response.ok) throw new Error(`Watermark image fetch failed with status: ${response.status}`);
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
@@ -16,7 +16,7 @@ const getLogoBase64 = async (): Promise<string> => {
             reader.readAsDataURL(blob);
         });
     } catch (error) {
-        console.error("Failed to load watermark logo:", error);
+        console.error("Failed to load and process watermark logo for PDF:", error);
         return ''; // Return empty string on failure
     }
 };
@@ -350,8 +350,8 @@ const drawInvoicePage = async (
                 const y = (pageHeight - imgHeight) / 2;
 
                 doc.saveGraphicsState();
-                doc.setGState(new doc.GState({ opacity: 0.08 }));
-                doc.addImage(logoBase64, 'JPEG', x, y, imgWidth, imgHeight);
+                doc.setGState(new doc.GState({ opacity: 0.1 }));
+                doc.addImage(logoBase64, x, y, imgWidth, imgHeight);
                 doc.restoreGraphicsState();
             }
         }
