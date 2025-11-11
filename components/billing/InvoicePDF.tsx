@@ -6,7 +6,7 @@ declare const jspdf: any;
 
 const getLogoBase64 = async (): Promise<string> => {
     try {
-        const response = await fetch('/Icon/Watermark.jpg');
+        const response = await fetch('/Icons/Watermark.jpg');
         if (!response.ok) throw new Error('Watermark image not found');
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
