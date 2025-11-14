@@ -102,13 +102,15 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setOpen, onHelpClick }) => {
               );
             }
 
+            const visibilityClass = link.name === 'Hotkeys' ? 'hidden lg:flex' : 'flex';
+
             return (
               <NavLink
                 key={link.name}
                 to={link.path!}
                 onClick={() => window.innerWidth < 1024 && setOpen(false)}
                 className={({ isActive }) => 
-                  `flex items-center px-4 py-3 text-base rounded-xl transition-colors duration-300 ${
+                  `${visibilityClass} items-center px-4 py-3 text-base rounded-xl transition-colors duration-300 ${
                     isActive ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-700 font-medium hover:bg-gray-100 hover:text-gray-900'
                   }`
                 }

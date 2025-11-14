@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useHotkeys } from '../../App';
 
 interface StockCategoryFormModalProps {
   isOpen: boolean;
@@ -9,18 +10,61 @@ interface StockCategoryFormModalProps {
 
 const StockCategoryFormModal: React.FC<StockCategoryFormModalProps> = ({ isOpen, onClose, onSave, categoryToEdit }) => {
     const [name, setName] = useState('');
+    const inputRef = useRef<HTMLInputElement>(null);
+    const formRef = useRef<HTMLFormElement>(null);
+    const hotkeys = useHotkeys();
 
     useEffect(() => {
         if (isOpen) {
             setName(categoryToEdit || '');
+            setTimeout(() => {
+                inputRef.current?.focus();
+            }, 100);
         }
     }, [isOpen, categoryToEdit]);
+
+    const handleSave = useCallback(() => {
+        if (formRef.current) {
+            formRef.current.requestSubmit();
+        }
+    }, []);
+    
+    useEffect(() => {
+        if (isOpen && hotkeys) {
+            hotkeys.registerSave(handleSave, 'stock-category-form-modal');
+            return () => {
+                hotkeys.unregisterSave('stock-category-form-modal');
+            };
+        }
+    }, [isOpen, hotkeys, handleSave]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (name.trim()) {
             onSave(categoryToEdit, name.trim());
             onClose();
+        }
+    };
+    
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+        if (e.key === 'Enter') {
+            const target = e.target as HTMLElement;
+            if (target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const focusable = Array.from(
+                    form.querySelectorAll('input, textarea, select, button')
+                ).filter(
+                    (el: any) => !el.disabled && el.offsetParent !== null
+                ) as HTMLElement[];
+
+                const index = focusable.indexOf(target);
+                if (index > -1 && index < focusable.length - 1) {
+                    focusable[index + 1].focus();
+                } else if (index === focusable.length - 1) {
+                    handleSave();
+                }
+            }
         }
     };
 
@@ -32,7 +76,7 @@ const StockCategoryFormModal: React.FC<StockCategoryFormModalProps> = ({ isOpen,
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs" onClick={onClose}>
             <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm" onClick={e => e.stopPropagation()}>
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">{categoryToEdit ? 'Edit Category' : 'Create New Category'}</h2>
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-4">
                     <div>
                         <label htmlFor="category-name" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Category Name</label>
                         <input
@@ -41,8 +85,8 @@ const StockCategoryFormModal: React.FC<StockCategoryFormModalProps> = ({ isOpen,
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g., Plywood, Laminates"
                             className={inputStyle}
+                            ref={inputRef}
                             required
-                            autoFocus
                         />
                     </div>
                      <div className="flex justify-end gap-4 pt-4">

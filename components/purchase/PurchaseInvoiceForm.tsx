@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { PurchaseInvoiceItem, PurchaseInvoice, Customer, StockItem } from '../../types';
-import { generatePurchasePDF } from './PurchaseInvoicePDF';
 import CustomerFormModal from '../manage/CustomerFormModal';
 import UnitFormModal from '../manage/UnitFormModal';
 import { numberToWords } from '../../services/numberToWords';
@@ -153,8 +152,6 @@ const PurchaseInvoiceForm: React.FC = () => {
     const [isDeleteModalOpen, setDeleteModalOpen] = useState(false);
     const [currentItemIndex, setCurrentItemIndex] = useState<number | null>(null);
     const [currentItemIndexForCreation, setCurrentItemIndexForCreation] = useState<number | null>(null);
-    const [printCounts, setPrintCounts] = useState<Record<string, number>>({});
-    const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
     
     const [customerId, setCustomerId] = useState('');
     const [entryNumber, setEntryNumber] = useState('');
@@ -232,37 +229,6 @@ const PurchaseInvoiceForm: React.FC = () => {
         }
     }, [id, purchaseInvoices, navigate, resetForm, showToast, populateForm, location.state]);
 
-    useEffect(() => {
-        if (mode === 'view' && viewedInvoice) {
-            setPdfBlob(null); // Invalidate old blob
-            const generateBlob = () => {
-                const ledger = customers.find(c => c.id === viewedInvoice.customerId);
-                if (ledger) {
-                    try {
-                        const blob = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'blob') as Blob;
-                        setPdfBlob(blob);
-                    } catch (error) {
-                        console.error("Failed to pre-generate purchase PDF blob:", error);
-                    }
-                }
-            };
-            generateBlob();
-        } else {
-            setPdfBlob(null);
-        }
-    }, [mode, viewedInvoice, customers, entityDetails, appSettings.print]);
-
-    useEffect(() => {
-        try {
-            const storedCounts = localStorage.getItem('purchasePrintCounts');
-            if (storedCounts) {
-                setPrintCounts(JSON.parse(storedCounts));
-            }
-        } catch (e) {
-            console.error("Failed to load purchase print counts from localStorage", e);
-        }
-    }, []);
-    
      useEffect(() => {
       const handleEsc = (event: KeyboardEvent) => {
         if (event.key === 'Escape' && (mode === 'view' || mode === 'edit')) {
@@ -677,120 +643,6 @@ const PurchaseInvoiceForm: React.FC = () => {
         }
     };
     
-    const handleShare = async () => {
-        if (!viewedInvoice) {
-            showToast('Cannot share. Invoice data is not available.', 'error');
-            return;
-        }
-        if (!pdfBlob) {
-            showToast('PDF is still generating, please try again in a moment.', 'error');
-            return;
-        }
-        const ledger = customers.find(c => c.id === viewedInvoice.customerId);
-        if (!ledger) {
-            showToast('Ledger details not found.', 'error');
-            return;
-        }
-    
-        const summary = `Purchase Invoice Summary from ${viewedInvoice.customerName}:\n` +
-            `Entry No: ${viewedInvoice.entryNumber}\n` +
-            `Supplier Inv No: ${viewedInvoice.invoiceNumber}\n` +
-            `Date: ${new Date(viewedInvoice.date + 'T00:00:00').toLocaleDateString('en-GB')}\n` +
-            `Total Amount: ₹${viewedInvoice.totalAmount.toLocaleString('en-IN')}\n\n` +
-            `Shared from Gayatri Timbers Accounting.`;
-    
-        if (navigator.clipboard) {
-            try {
-                await navigator.clipboard.writeText(summary);
-                showToast('Summary copied! You can paste it in your message.', 'success');
-            } catch (err) {
-                console.warn('Could not copy summary to clipboard:', err);
-            }
-        }
-    
-        if (!navigator.share) {
-            showToast('Sharing is not supported on your browser. Downloading instead.', 'error');
-            const url = URL.createObjectURL(pdfBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Purchase-Entry-${viewedInvoice.entryNumber}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            return;
-        }
-    
-        try {
-            const pdfFile = new File([pdfBlob], `Purchase-Entry-${viewedInvoice.entryNumber}.pdf`, {
-                type: 'application/pdf',
-            });
-    
-            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-                await navigator.share({
-                    title: `Purchase Entry #${viewedInvoice.entryNumber}`,
-                    text: summary,
-                    files: [pdfFile],
-                });
-            } else {
-                await navigator.share({
-                    title: `Purchase Entry #${viewedInvoice.entryNumber}`,
-                    text: summary,
-                });
-                showToast('File sharing not supported, sharing text summary only.', 'success');
-            }
-        } catch (error) {
-            if ((error as DOMException).name !== 'AbortError') {
-                console.error('Error sharing:', error);
-                showToast('Could not share the purchase invoice.', 'error');
-            }
-        }
-    };
-    
-    const handlePrint = () => {
-       if (viewedInvoice) {
-           const ledger = customers.find(c => c.id === viewedInvoice.customerId);
-           if (ledger) {
-               const pdfDataUri = generatePurchasePDF(viewedInvoice, ledger, entityDetails, appSettings.print, 'dataurlstring') as string;
-
-               if (!pdfDataUri) {
-                   showToast('Failed to generate PDF for printing.', 'error');
-                   return;
-               }
-
-               const iframe = document.createElement('iframe');
-               iframe.style.display = 'none';
-               iframe.src = pdfDataUri;
-               document.body.appendChild(iframe);
-
-               iframe.onload = () => {
-                   try {
-                       iframe.contentWindow?.focus();
-                       iframe.contentWindow?.print();
-                       const newCounts = { ...printCounts };
-                       const count = (newCounts[viewedInvoice.id] || 0) + 1;
-                       newCounts[viewedInvoice.id] = count;
-                       setPrintCounts(newCounts);
-                       try {
-                           localStorage.setItem('purchasePrintCounts', JSON.stringify(newCounts));
-                           showToast(`Printed! (Count: ${count})`, 'success');
-                       } catch (e) {
-                           console.error("Failed to save purchase print counts to localStorage", e);
-                       }
-                   } catch (error) {
-                       showToast('Printing failed. Please try downloading and printing the file.', 'error');
-                   } finally {
-                       setTimeout(() => {
-                           document.body.removeChild(iframe);
-                       }, 1000);
-                   }
-               };
-           } else {
-               showToast('Ledger details not found for PDF generation.', 'error');
-           }
-       }
-    };
-
     const handleMenuTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
         const target = e.target as HTMLElement;
         if (target.closest('.drag-handle')) {
@@ -1049,8 +901,6 @@ const PurchaseInvoiceForm: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <button onClick={handleModify} className="px-4 py-3.5 text-sm font-semibold text-blue-600 bg-blue-100 border border-transparent rounded-lg hover:bg-blue-200">Modify</button>
                         <button onClick={handleDelete} className="px-4 py-3.5 text-sm font-semibold text-red-600 bg-red-100 border border-transparent rounded-lg hover:bg-red-200">Delete</button>
-                        <button onClick={handleShare} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Share</button>
-                        <button onClick={handlePrint} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Print/Download</button>
                         <button onClick={handleCancel} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50">Cancel</button>
                     </div>
                     <button onClick={handleNext} disabled={currentIndex >= purchaseInvoices.length - 1} className="px-4 py-3.5 text-sm font-semibold text-gray-700 bg-white border rounded-lg shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
@@ -1075,11 +925,9 @@ const PurchaseInvoiceForm: React.FC = () => {
                             <div className="w-12 h-1.5 bg-gray-300 rounded-full"></div>
                         </div>
                         <div className="overflow-y-auto">
-                            <div className="grid grid-cols-3 gap-3 text-center">
+                            <div className="grid grid-cols-2 gap-3 text-center">
                                <button onClick={() => { handleModify(); closeMobileMenu(); }} className="p-3 bg-blue-100 text-blue-700 rounded-lg font-semibold flex flex-col items-center gap-1">Modify</button>
                                <button onClick={() => { handleDelete(); closeMobileMenu(); }} className="p-3 bg-red-100 text-red-700 rounded-lg font-semibold flex flex-col items-center gap-1">Delete</button>
-                               <button onClick={() => { handleShare(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Share</button>
-                               <button onClick={() => { handlePrint(); closeMobileMenu(); }} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 flex flex-col items-center gap-1">Print</button>
                                <button onClick={() => { handlePrevious(); closeMobileMenu(); }} disabled={currentIndex <= 0} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Previous</button>
                                <button onClick={() => { handleNext(); closeMobileMenu(); }} disabled={currentIndex >= purchaseInvoices.length - 1} className="p-3 bg-gray-100 rounded-lg font-semibold text-gray-800 disabled:opacity-50 flex flex-col items-center gap-1">Next</button>
                             </div>

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppContext } from '../../context/AppContext';
+import { useHotkeys } from '../../App';
 
 interface UnitFormModalProps {
   isOpen: boolean;
@@ -11,6 +12,9 @@ interface UnitFormModalProps {
 const UnitFormModal: React.FC<UnitFormModalProps> = ({ isOpen, onClose, onSave, unitToEdit }) => {
     const { addUnit } = useAppContext();
     const [unit, setUnit] = useState({ name: '', alias: '' });
+    const firstInputRef = useRef<HTMLInputElement>(null);
+    const formRef = useRef<HTMLFormElement>(null);
+    const hotkeys = useHotkeys();
 
     useEffect(() => {
         if (isOpen) {
@@ -18,8 +22,26 @@ const UnitFormModal: React.FC<UnitFormModalProps> = ({ isOpen, onClose, onSave, 
                 name: unitToEdit?.name || '',
                 alias: unitToEdit?.alias || ''
             });
+            setTimeout(() => {
+                firstInputRef.current?.focus();
+            }, 100);
         }
     }, [isOpen, unitToEdit]);
+
+    const handleSave = useCallback(() => {
+        if (formRef.current) {
+            formRef.current.requestSubmit();
+        }
+    }, []);
+    
+    useEffect(() => {
+        if (isOpen && hotkeys) {
+            hotkeys.registerSave(handleSave, 'unit-form-modal');
+            return () => {
+                hotkeys.unregisterSave('unit-form-modal');
+            };
+        }
+    }, [isOpen, hotkeys, handleSave]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
@@ -41,6 +63,28 @@ const UnitFormModal: React.FC<UnitFormModalProps> = ({ isOpen, onClose, onSave, 
             onClose();
         }
     };
+    
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+        if (e.key === 'Enter') {
+            const target = e.target as HTMLElement;
+            if (target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const focusable = Array.from(
+                    form.querySelectorAll('input, textarea, select, button')
+                ).filter(
+                    (el: any) => !el.disabled && el.offsetParent !== null
+                ) as HTMLElement[];
+
+                const index = focusable.indexOf(target);
+                if (index > -1 && index < focusable.length - 1) {
+                    focusable[index + 1].focus();
+                } else if (index === focusable.length - 1) {
+                    handleSave();
+                }
+            }
+        }
+    };
 
     if (!isOpen) return null;
     
@@ -50,7 +94,7 @@ const UnitFormModal: React.FC<UnitFormModalProps> = ({ isOpen, onClose, onSave, 
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-xs" onClick={onClose}>
             <div className="bg-white rounded-xl shadow-xl p-6 md:p-8 w-full max-w-sm" onClick={e => e.stopPropagation()}>
                 <h2 className="text-2xl font-bold text-gray-900 mb-6">{unitToEdit ? 'Edit Unit' : 'Create New Unit'}</h2>
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="space-y-4">
                     <div>
                         <label htmlFor="unit-name" className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Unit Name (Short Form)</label>
                         <input
@@ -60,8 +104,8 @@ const UnitFormModal: React.FC<UnitFormModalProps> = ({ isOpen, onClose, onSave, 
                             onChange={handleChange}
                             placeholder="e.g., PCS, BOX, SQFT"
                             className={inputStyle}
+                            ref={firstInputRef}
                             required
-                            autoFocus
                         />
                     </div>
                     <div>

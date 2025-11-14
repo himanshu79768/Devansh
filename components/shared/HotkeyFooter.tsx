@@ -17,7 +17,7 @@ const functionKeyHotkeys: HotkeyItem[] = [
 ];
 
 const globalHotkeys: HotkeyItem[] = [
-    { keys: ['End'], description: 'Save' },
+    { keys: ['Alt', 'S'], description: 'Save' },
     { keys: ['Esc'], description: 'Back / Close' },
     { keys: ['Enter'], description: 'Next Input' },
     { keys: ['/'], description: 'Search' },

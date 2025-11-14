@@ -21,6 +21,13 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
     onSetupComplete();
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && nameInput.trim()) {
+        e.preventDefault();
+        handleStart();
+    }
+  };
+
   return (
     <div className={`h-full w-full flex flex-col py-6 px-4 sm:py-8 sm:px-6 antialiased`}>
       <header className="w-full">
@@ -43,9 +50,11 @@ const GetStartedPage: React.FC<GetStartedPageProps> = ({ onSetupComplete }) => {
             type="text"
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
+            onKeyDown={handleKeyDown}
             placeholder="What's your name?"
             className="w-full max-w-sm bg-gray-100 text-[#2b1f13] placeholder:text-[#2b1f13]/60 font-bold py-4 px-6 rounded-full text-base focus:outline-none focus:ring-4 focus:ring-[#0f3a29]/50 mb-4 text-center"
             aria-label="User name input"
+            autoFocus
           />
           <button 
             onClick={handleStart}

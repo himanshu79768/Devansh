@@ -336,9 +336,8 @@ const AppUI: React.FC = () => {
         const isInputFocused = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
         
         // Global Save & Escape
-        if (e.key === 'End') {
+        if (e.altKey && e.key.toLowerCase() === 's') {
           e.preventDefault();
-          // FIX: Explicitly type the 'actions' array to resolve type inference issue.
           const actions: (() => void)[] = Array.from(saveActionsRef.current.values());
           if (actions.length > 0) {
             actions[actions.length - 1](); // Call the most recently registered action
@@ -346,7 +345,6 @@ const AppUI: React.FC = () => {
         }
         if (e.key === 'Escape') {
           e.preventDefault();
-          // FIX: Explicitly type the 'actions' array to resolve type inference issue.
           const actions: (() => void)[] = Array.from(escapeActionsRef.current.values());
           if (actions.length > 0) {
             actions[actions.length - 1](); // Call the most recently registered action
@@ -369,7 +367,7 @@ const AppUI: React.FC = () => {
             let path = '';
             switch (e.key.toLowerCase()) {
                 case 'd': path = '/dashboard'; break;
-                case 's': path = '/sales'; break;
+                // 's' is now for save
                 case 'p': path = '/purchases'; break;
                 case 'l': path = '/ledgers'; break;
                 case 'i': path = '/inventory'; break;

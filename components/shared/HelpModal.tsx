@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -13,9 +13,15 @@ const SupportIcon: React.FC<{ className?: string }> = ({ className = 'h-12 w-12'
 
 const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
   const [isRendered, setIsRendered] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (isOpen) setIsRendered(true);
+    if (isOpen) {
+        setIsRendered(true);
+        setTimeout(() => {
+            closeButtonRef.current?.focus();
+        }, 100);
+    }
   }, [isOpen]);
 
   const handleTransitionEnd = () => {
@@ -62,6 +68,7 @@ const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
 
         <div className="mt-8">
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             className="w-full px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"

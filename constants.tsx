@@ -100,9 +100,8 @@ export const FeatureIcon = ({ className = "h-6 w-6" }: IconProps) => (
 );
 
 export const HotkeysIcon = ({ className = "h-6 w-6" }: IconProps) => (
-  <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.82m5.84-2.56a14.95 14.95 0 00-5.84-2.56m0 0a14.95 14.95 0 00-5.84 2.56m5.84-2.56V4.5" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+  <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <path d="M13.25 10.5C14.44 10.5 15.42 11.43 15.5 12.6V19.75C15.5 20.94 14.57 21.92 13.4 22H4.25C3.06 22 2.08 21.07 2 19.9V12.75C2 11.56 2.93 10.58 4.1 10.5H13.25ZM21.25 10.5C21.63 10.5 21.94 10.78 22 11.15V19.75C22 20.94 21.07 21.92 19.9 22H17.75C17.34 22 17 21.66 17 21.25C17 20.87 17.28 20.56 17.65 20.51H19.75C20.13 20.5 20.44 20.22 20.5 19.85V11.25C20.5 10.84 20.84 10.5 21.25 10.5ZM13.25 12H4.25C3.87 12 3.56 12.28 3.5 12.75V19.75C3.5 20.13 3.78 20.44 4.15 20.5H13.25C13.63 20.5 13.94 20.22 14 19.85V12.75C14 12.34 13.66 12 13.25 12ZM10.75 17.5C11.16 17.5 11.5 17.84 11.5 18.25C11.5 18.63 11.16 19 10.75 19H6.75C6.34 19 6 18.66 6 18.25C6 17.87 6.34 17.5 6.75 17.5H10.75ZM6 13.5C6.55 13.5 7 13.95 7 14.5C7 15.05 6.55 15.5 6 15.5C5.45 15.5 5 15.05 5 14.5C5 13.95 5.45 13.5 6 13.5ZM11.5 13.5C12.05 13.5 12.5 13.95 12.5 14.5C12.5 15.05 12.05 15.5 11.5 15.5C10.95 15.5 10.5 15.05 10.5 14.5C10.5 13.95 10.95 13.5 11.5 13.5ZM8.75 13.5C9.3 13.5 9.75 13.95 9.75 14.5C9.75 15.05 9.3 15.5 8.75 15.5C8.2 15.5 7.75 15.05 7.75 14.5C7.75 13.95 8.2 13.5 8.75 13.5ZM21.25 2C21.66 2 22 2.34 22 2.75V7.75C22 8.16 21.66 8.5 21.25 8.5C20.87 8.5 20.56 8.22 20.5 7.85V4.56L16.03 9.03C15.74 9.32 15.26 9.32 14.97 9.03C14.7 8.76 14.68 8.35 14.9 8.05L19.44 3.5H16.25C15.87 3.5 15.56 3.22 15.5 2.85C15.5 2.37 15.78 2.06 16.15 2H21.25ZM12.75 2C13.16 2 13.5 2.34 13.5 2.75C13.5 3.13 13.22 3.44 12.85 3.49H4.25C3.87 3.5 3.56 3.78 3.5 4.25V8.25C3.5 8.66 3.16 9 2.75 9C2.37 9 2.06 8.72 2 8.35V4.25C2 3.06 2.93 2.08 4.1 2H12.75Z"/>
   </svg>
 );
 
@@ -159,6 +158,16 @@ export const AddGroupIcon = ({ className = "h-6 w-6" }: IconProps) => (
   </svg>
 );
 
+export const StockGroupIcon = ({ className = "h-6 w-6" }: IconProps) => (
+  <svg viewBox="0 0 32 32" fill="currentColor" xmlns="http://www.w3.org/2000/svg" className={className}>
+    <rect x="19" y="24" width="4" height="4"/>
+    <rect x="26" y="24" width="4" height="4"/>
+    <rect x="19" y="17" width="4" height="4"/>
+    <rect x="26" y="17" width="4" height="4"/>
+    <path d="M17 24H4V10H28v5h2V10a2 2 0 0 0-2-2H22V4a2 2 0 0 0-2-2H12a2 2 0 0 0-2 2V8H4a2 2 0 0 0-2 2V24a2 2 0 0 0 2 2H17ZM12 4h8V8H12Z"/>
+  </svg>
+);
+
 
 // --- NAVIGATION STRUCTURE ---
 
@@ -168,7 +177,6 @@ export const NAV_LINKS = [
     name: 'Sales', 
     icon: SalesIcon, 
     basePath: '/sales',
-    hotkey: 'S',
     subLinks: [
       { name: 'Create Invoice', path: '/sales/create-invoice' },
       { name: 'Sales Book', path: '/sales/invoices' },

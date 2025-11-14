@@ -15,7 +15,7 @@ const hotkeyData: HotkeyCategory[] = [
     {
         title: 'Global Actions',
         hotkeys: [
-            { keys: ['End'], description: 'Save current form, bill, or popup' },
+            { keys: ['Alt', 'S'], description: 'Save current form, bill, or popup' },
             { keys: ['Esc'], description: 'Close modal, popup, or navigate back' },
             { keys: ['/'], description: 'Focus on the global search bar' },
         ],
@@ -24,7 +24,6 @@ const hotkeyData: HotkeyCategory[] = [
         title: 'Navigation',
         hotkeys: [
             { keys: ['Alt', 'D'], description: 'Go to Dashboard' },
-            { keys: ['Alt', 'S'], description: 'Go to Sales overview' },
             { keys: ['Alt', 'P'], description: 'Go to Purchases overview' },
             { keys: ['Alt', 'L'], description: 'Go to Ledgers overview' },
             { keys: ['Alt', 'I'], description: 'Go to Inventory overview' },
@@ -47,8 +46,9 @@ const hotkeyData: HotkeyCategory[] = [
         title: 'Forms & Inputs',
         hotkeys: [
             { keys: ['Enter'], description: 'Move to the next input field' },
-            { keys: ['↑', '↓'], description: 'Navigate options in a dropdown (PC)' },
-            { keys: ['Enter'], description: 'Select highlighted option in a dropdown (PC)' },
+            { keys: ['Tab'], description: 'Move to the next input field' },
+            { keys: ['↑', '↓'], description: 'Navigate options in a dropdown' },
+            { keys: ['Enter'], description: 'Select highlighted option in a dropdown' },
         ],
     },
 ];

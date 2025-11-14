@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { StockItem } from '../../types';
 import { useAppContext } from '../../context/AppContext';
+import { useHotkeys } from '../../App';
 
 interface StockGroupFormModalProps {
   isOpen: boolean;
@@ -52,14 +53,12 @@ interface CustomDropdownProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
-  searchable?: boolean;
   onAddNew?: () => void;
   addNewLabel?: string;
 }
 
-const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, searchable = true, onAddNew, addNewLabel = "Create New" }) => {
+const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChange, placeholder, className, disabled, onAddNew, addNewLabel = "Create New" }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selectedOption = options.find(opt => opt.value === value);
@@ -68,25 +67,19 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
-        setSearchTerm('');
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
   
-  const filteredOptions = searchable 
-    ? options.filter(option => (option.label || '').toLowerCase().includes(searchTerm.toLowerCase()))
-    : options;
-
   const handleSelect = (optionValue: string | number) => {
     onChange(String(optionValue));
     setIsOpen(false);
-    setSearchTerm('');
   };
 
   return (
-    <div className={`relative ${className}`} ref={dropdownRef}>
+    <div className={`relative ${className} no-enter-nav`} ref={dropdownRef}>
       <div
         className={`w-full px-3 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded-lg flex justify-between items-center ${disabled ? 'cursor-not-allowed bg-gray-200' : 'cursor-pointer'}`}
         onClick={() => !disabled && setIsOpen(!isOpen)}
@@ -100,20 +93,9 @@ const CustomDropdown: React.FC<CustomDropdownProps> = ({ options, value, onChang
       </div>
 
       <div className={`absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg flex flex-col max-h-64 transition-all duration-200 ease-out origin-top ${isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'}`}>
-          {searchable && (
-            <div className="p-2 border-b border-gray-200">
-              <input
-                type="text"
-                placeholder="Search..."
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          )}
           <ul className="flex-1 overflow-y-auto">
-            {filteredOptions.length > 0 ? (
-              filteredOptions.map(option => (
+            {options.length > 0 ? (
+              options.map(option => (
                 <li
                   key={option.value}
                   className={`px-4 py-2 cursor-pointer hover:bg-blue-50 text-gray-900 ${value === option.value ? 'bg-blue-100' : ''}`}
@@ -185,6 +167,8 @@ const InputField = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
 const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClose, onSave }) => {
   const [formData, setFormData] = useState<FormState>(initialFormState);
   const { addStockItem, stockCategories, units, addStockCategory, addUnit } = useAppContext();
+  const formRef = useRef<HTMLFormElement>(null);
+  const hotkeys = useHotkeys();
 
   // Local state for dynamic HSN codes
   const [localHsnCodes, setLocalHsnCodes] = useState<string[]>(HSN_CODES);
@@ -197,6 +181,21 @@ const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClo
       setFormData(initialFormState);
     }
   }, [isOpen]);
+
+  const handleSave = useCallback(() => {
+    if (formRef.current) {
+        formRef.current.requestSubmit();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isOpen && hotkeys) {
+        hotkeys.registerSave(handleSave, 'stock-group-form-modal');
+        return () => {
+            hotkeys.unregisterSave('stock-group-form-modal');
+        };
+    }
+  }, [isOpen, hotkeys, handleSave]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -262,6 +261,27 @@ const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClo
       }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === 'Enter') {
+        const target = e.target as HTMLElement;
+        const isCustomDropdown = target.closest('.no-enter-nav');
+        if (target.tagName !== 'TEXTAREA' && target.tagName !== 'BUTTON' && !isCustomDropdown) {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const focusable = Array.from(
+                form.querySelectorAll('input, textarea, select, button, [tabindex]:not([tabindex="-1"])')
+            ).filter(
+                (el: any) => !el.disabled && el.offsetParent !== null
+            ) as HTMLElement[];
+
+            const index = focusable.indexOf(target);
+            if (index > -1 && index < focusable.length - 1) {
+                focusable[index + 1].focus();
+            }
+        }
+    }
+  };
+
   if (!isOpen) return null;
   
   // FIX: `units` is an array of `Unit` objects. We need to map `u.name` to the value and label properties.
@@ -270,7 +290,7 @@ const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClo
   const hsnCodeOptions: DropdownOption[] = localHsnCodes.map(h => ({ value: h, label: h }));
   
   const formContent = (
-    <form onSubmit={handleSubmit} className="flex flex-col h-full">
+    <form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col h-full">
       <header className="flex-shrink-0 flex items-center justify-between p-4 bg-white border-b">
         <button type="button" onClick={onClose} className="p-2 text-gray-600 hover:text-gray-900">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
@@ -286,19 +306,19 @@ const StockGroupFormModal: React.FC<StockGroupFormModalProps> = ({ isOpen, onClo
           </div>
           <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Unit</label>
-              <CustomDropdown options={unitOptions} value={formData.unit} onChange={(val) => handleSelectChange('unit', val)} placeholder="Select Unit" searchable={false} onAddNew={() => handleAddNew('unit')} />
+              <CustomDropdown options={unitOptions} value={formData.unit} onChange={(val) => handleSelectChange('unit', val)} placeholder="Select Unit" onAddNew={() => handleAddNew('unit')} />
           </div>
           <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Stock Category</label>
-              <CustomDropdown options={stockCategoryOptions} value={formData.stockCategory} onChange={(val) => handleSelectChange('stockCategory', val)} placeholder="Select Category" searchable={false} onAddNew={() => handleAddNew('category')} />
+              <CustomDropdown options={stockCategoryOptions} value={formData.stockCategory} onChange={(val) => handleSelectChange('stockCategory', val)} placeholder="Select Category" onAddNew={() => handleAddNew('category')} />
           </div>
           <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">HSN</label>
-              <CustomDropdown options={hsnCodeOptions} value={formData.hsnCode} onChange={(val) => handleSelectChange('hsnCode', val)} placeholder="Select HSN" searchable={false} onAddNew={() => handleAddNew('hsn')} />
+              <CustomDropdown options={hsnCodeOptions} value={formData.hsnCode} onChange={(val) => handleSelectChange('hsnCode', val)} placeholder="Select HSN" onAddNew={() => handleAddNew('hsn')} />
           </div>
           <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1 ml-1">Tax Slab</label>
-              <CustomDropdown options={TAX_SLABS} value={formData.gstPercentage} onChange={(val) => handleSelectChange('gstPercentage', val)} searchable={false} />
+              <CustomDropdown options={TAX_SLABS} value={formData.gstPercentage} onChange={(val) => handleSelectChange('gstPercentage', val)} />
           </div>
           <div className="grid grid-cols-3 gap-x-4">
               <div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -16,9 +16,15 @@ const TrashIcon = () => (
 
 const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ isOpen, onClose, onConfirm, title, message }) => {
   const [isRendered, setIsRendered] = useState(false);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (isOpen) setIsRendered(true);
+    if (isOpen) {
+        setIsRendered(true);
+        setTimeout(() => {
+            cancelButtonRef.current?.focus();
+        }, 100);
+    }
   }, [isOpen]);
 
   const handleTransitionEnd = () => {
@@ -49,6 +55,7 @@ const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ isOpen, onClose
         <p className="text-gray-600 mt-2">{message}</p>
         <div className="flex justify-center gap-4 mt-8">
           <button 
+            ref={cancelButtonRef}
             type="button" 
             onClick={onClose} 
             className="w-full px-5 py-2.5 bg-gray-200 text-gray-800 font-semibold rounded-lg hover:bg-gray-300 transition-all transform hover:-translate-y-0.5"

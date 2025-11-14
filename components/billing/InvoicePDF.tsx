@@ -38,7 +38,7 @@ const drawInvoicePage = async (
     entityDetails: EntityDetails,
     stockItems: StockItem[],
     printSettings: PrintSettings,
-    copyType: 'Original' | 'Duplicate',
+    copyType: string,
     logoBase64: string
 ) => {
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -69,17 +69,17 @@ const drawInvoicePage = async (
     }
     
     // ---- BUSINESS NAME (FIXED, NO GAPS) ----
-doc.setFontSize(22);
-doc.setFont('times', 'bold');
-doc.setTextColor(headerColor);
-
-const businessName = entityDetails.name.toUpperCase();
-
-// Perfect center – no manual width, no spacing issues
-doc.text(businessName, pageWidth / 2, yPos + 10, { align: "center" });
-
-yPos += 18;
+    doc.setFontSize(22);
+    doc.setFont('times', 'bold');
+    doc.setTextColor(headerColor);
     
+    const businessName = entityDetails.name.toUpperCase();
+    
+    // Perfect center – no manual width, no spacing issues
+    doc.text(businessName, pageWidth / 2, yPos + 10, { align: "center" });
+    
+    yPos += 18;
+
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(titleColor);
@@ -123,7 +123,8 @@ yPos += 18;
     
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(copyType, pageWidth - margin - 5, yPos + 13, { align: 'right'});
+    doc.setTextColor(titleColor);
+    doc.text(copyType, pageWidth - margin - padding, yPos - 5, { align: 'right'});
     
     yPos += 20;
     doc.line(margin, yPos, pageWidth - margin, yPos); 
@@ -504,11 +505,14 @@ export const generateInvoicePDF = async (
 
         const logoBase64 = await getLogoBase64();
 
-        await drawInvoicePage(doc, invoice, customer, entityDetails, stockItems, printSettings, 'Original', logoBase64);
+        const copyTypes = ['Original', 'Duplicate', 'Triplicate'];
 
-        for (let i = 2; i <= numCopies; i++) {
-            doc.addPage();
-            await drawInvoicePage(doc, invoice, customer, entityDetails, stockItems, printSettings, 'Duplicate', logoBase64);
+        for (let i = 1; i <= numCopies; i++) {
+            if (i > 1) {
+                doc.addPage();
+            }
+            const copyType = copyTypes[i - 1] || 'Copy';
+            await drawInvoicePage(doc, invoice, customer, entityDetails, stockItems, printSettings, copyType, logoBase64);
         }
         
         if (outputType === 'dataurlstring') {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
-import { SalesIcon, InventoryIcon, AccountingIcon } from '../../constants';
+import { SalesIcon, AccountingIcon, StockGroupIcon } from '../../constants';
 
 interface InfoCardProps {
   value: number | string;
@@ -81,9 +81,7 @@ const Dashboard: React.FC = () => {
     const totalSalesBills = useMemo(() => invoices.length, [invoices]);
 
     const totalStockGroups = useMemo(() => 
-        // FIX: Property 'stockGroup' does not exist on type 'StockItem'.
-        // In this app, "Stock Group" refers to the `name` of a stock item, which groups variants.
-        new Set(stockItems.map(item => item.name)).size, 
+        new Set(stockItems.map(item => item.name?.trim()).filter(Boolean)).size, 
         [stockItems]
     );
 
@@ -98,7 +96,7 @@ const Dashboard: React.FC = () => {
     return (
         <div className="space-y-6 min-h-full">
             <div>
-                <h1 className="text-3xl font-medium text-gray-900">Hi, {userName}</h1>
+                <h1 className="text-3xl font-medium text-gray-900 font-serif">Hi, {userName}</h1>
                 <p className="text-sm text-[#2b1f13]/80">{isFirstLogin ? 'Welcome' : 'Welcome back'}</p>
             </div>
             
@@ -123,7 +121,7 @@ const Dashboard: React.FC = () => {
                 <InfoCard 
                     value={totalStockGroups} 
                     label="Stock Groups" 
-                    icon={InventoryIcon} 
+                    icon={StockGroupIcon} 
                     colors={{ bg: 'bg-green-100', text: 'text-green-600' }} 
                 />
                 <InfoCard 
