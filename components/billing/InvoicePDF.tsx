@@ -68,39 +68,18 @@ const drawInvoicePage = async (
         doc.text("PAY WITH UPI", margin + padding + qrSize / 2, yPos + qrSize + 8, { align: 'center' });
     }
     
-    doc.setFontSize(22);
-    doc.setFont('times', 'bold');
-    doc.setTextColor(headerColor);
+    // ---- BUSINESS NAME (FIXED, NO GAPS) ----
+doc.setFontSize(22);
+doc.setFont('times', 'bold');
+doc.setTextColor(headerColor);
+
+const businessName = entityDetails.name.toUpperCase();
+
+// Perfect center – no manual width, no spacing issues
+doc.text(businessName, pageWidth / 2, yPos + 10, { align: "center" });
+
+yPos += 18;
     
-    const businessName = entityDetails.name.toUpperCase();
-    const nameParts = businessName.split(' ');
-    const firstWord = '   ' + nameParts[0];
-    const restOfName = nameParts.slice(1).join(' ');
-
-    const canvas = doc.canvas;
-    const ctx = canvas.getContext('2d');
-    ctx.save();
-    ctx.font = 'bold 22pt times'; // Match jsPDF font settings
-    
-    const firstWordWidth = ctx.measureText(firstWord).width * 0.95; // Apply scaling factor
-    const spaceWidth = ctx.measureText(' ').width * 0.8; // Reduce space between words
-    const restOfNameWidth = ctx.measureText(restOfName).width;
-    const totalWidth = firstWordWidth + (restOfName ? spaceWidth + restOfNameWidth : 0);
-
-    const startX = pageWidth / 2 - totalWidth / 2;
-
-    doc.saveGraphicsState();
-    doc.setGState(new doc.GState({ "horizontalScaling": 0.95 }));
-    doc.text(firstWord, startX, yPos + 10);
-    doc.restoreGraphicsState();
-    
-    if (restOfName) {
-        doc.text(restOfName, startX + firstWordWidth + spaceWidth, yPos + 10);
-    }
-    ctx.restore();
-
-    yPos += 18;
-
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(titleColor);
