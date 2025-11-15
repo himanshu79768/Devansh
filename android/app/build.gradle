@@ -20,20 +20,14 @@ android {
       sourceCompatibility JavaVersion.VERSION_17
       targetCompatibility JavaVersion.VERSION_17
     }
-                                
-    kotlinOptions {
-      jvmTarget = '17'
-    }
-                                                    // END OF ADDED LINES
-                                                        
-    }
+                                                    // END OF ADDED LINES                                             
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
-
+}
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
