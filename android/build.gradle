@@ -27,11 +27,3 @@ allprojects {
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
-
-allprojects {
-        tasks.withType(JavaCompile).configureEach {
-                it.sourceCompatibility = JavaVersion.VERSION_17
-                        it.targetCompatibility = JavaVersion.VERSION_17
-                                    }
-                                    }
-
