@@ -35,7 +35,6 @@ jobs:
           run: |
             cd android
             chmod +x gradlew
-            export JAVA_HOME=$JAVA_HOME
             ./gradlew assembleDebug --stacktrace
             env:
             JAVA_HOME: ${{ env.JAVA_HOME }}
