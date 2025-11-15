@@ -32,7 +32,6 @@ allprojects {
         tasks.withType(JavaCompile).configureEach {
                 it.sourceCompatibility = JavaVersion.VERSION_17
                         it.targetCompatibility = JavaVersion.VERSION_17
-                                it.options.release = 17   // <-- THIS IS THE FIX
                                     }
                                     }
 
