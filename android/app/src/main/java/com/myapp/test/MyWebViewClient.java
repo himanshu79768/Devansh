@@ -3,7 +3,6 @@ package com.myapp.test;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Environment;
 import android.webkit.URLUtil;
 import android.webkit.WebView;
@@ -23,12 +22,10 @@ public class MyWebViewClient {
                 request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType));
                 request.setDescription("Downloading...");
 
-                // Required for API 29+
                 request.setNotificationVisibility(
                         DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
                 );
 
-                // Safe download path
                 request.setDestinationInExternalPublicDir(
                         Environment.DIRECTORY_DOWNLOADS,
                         URLUtil.guessFileName(url, contentDisposition, mimeType)
