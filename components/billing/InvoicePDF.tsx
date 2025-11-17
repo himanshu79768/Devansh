@@ -494,7 +494,7 @@ export const generateInvoicePDF = async (
     stockItems: StockItem[],
     printSettings: PrintSettings,
     numCopies: number = 1,
-    outputType: 'save' | 'dataurlstring' | 'blob' = 'save'
+    outputType: 'save' | 'dataurlstring' | 'blob' | 'base64' = 'save'
 ): Promise<string | Blob | void> => {
     try {
         const { jsPDF } = jspdf;
@@ -502,11 +502,10 @@ export const generateInvoicePDF = async (
             format: printSettings.paperSize,
             unit: 'pt'
         });
-
+        
         const logoBase64 = await getLogoBase64();
-
         const copyTypes = ['Original', 'Duplicate', 'Triplicate'];
-
+        
         for (let i = 1; i <= numCopies; i++) {
             if (i > 1) {
                 doc.addPage();
@@ -519,6 +518,24 @@ export const generateInvoicePDF = async (
             return doc.output('dataurlstring');
         } else if (outputType === 'blob') {
             return doc.output('blob');
+        } else if (outputType === 'base64') {
+            // Convert PDF to base64 for Android
+            const pdfBlob = doc.output('blob') as Blob;
+            
+            return new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const dataUrl = reader.result as string;
+                    // Extract base64 from data URL (remove "data:application/pdf;base64," prefix)
+                    const base64 = dataUrl.split(',')[1];
+                    console.log('PDF base64 generated, length:', base64?.length || 0);
+                    resolve(base64);
+                };
+                reader.onerror = () => {
+                    reject(new Error('Failed to convert PDF blob to base64'));
+                };
+                reader.readAsDataURL(pdfBlob);
+            });
         } else {
             doc.save(`Invoice-${invoice.invoiceNumber}.pdf`);
         }
