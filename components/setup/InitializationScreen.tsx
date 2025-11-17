@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from 'react';
 
-const messages = [
-    "Configuring dashboard...",
-    "Loading modules...",
-    "Preparing your workspace...",
-    "Finalizing setup...",
-];
-
 const SpinnerIcon: React.FC = () => (
     <svg className="animate-spin h-8 w-8 text-[#0f3a29]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
