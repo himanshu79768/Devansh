@@ -1,54 +1,92 @@
 package com.myapp.test;
 
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
-import android.util.Base64;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import android.os.Environment;
-
 import com.getcapacitor.BridgeActivity;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+
 public class MainActivity extends BridgeActivity {
+
+    private static final String TAG = "MainActivity";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        Log.d(TAG, "MainActivity onCreate called");
+
         this.bridge.getActivity().runOnUiThread(() -> {
             WebView webView = bridge.getWebView();
 
             if (webView != null) {
-                // JS → Android bridge
+                Log.d(TAG, "WebView found, adding AndroidInterface");
                 webView.addJavascriptInterface(new AndroidInterface(), "AndroidInterface");
+                webView.getSettings().setJavaScriptEnabled(true);
+            } else {
+                Log.e(TAG, "WebView is null!");
             }
         });
     }
 
-    // This interface receives Base64 PDF from JS and saves/shares it
     public class AndroidInterface {
 
         @JavascriptInterface
         public void saveBase64File(String base64, String filename) {
+            Log.d(TAG, "saveBase64File called with filename: " + filename);
+            
             try {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                Log.d(TAG, "Base64 decoded, bytes length: " + bytes.length);
 
-                File file = new File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    filename
-                );
+                // For Android 10+ (API 29+), use MediaStore instead of direct file access
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    // Android 10+ - Use MediaStore
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
 
-                FileOutputStream fos = new FileOutputStream(file);
-                fos.write(bytes);
-                fos.flush();
-                fos.close();
+                    ContentResolver resolver = getContentResolver();
+                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+
+                    if (uri != null) {
+                        OutputStream outputStream = resolver.openOutputStream(uri);
+                        if (outputStream != null) {
+                            outputStream.write(bytes);
+                            outputStream.close();
+                            Log.d(TAG, "File saved successfully via MediaStore");
+                        }
+                    }
+                } else {
+                    // Android 9 and below - Direct file access
+                    File file = new File(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        filename
+                    );
+
+                    FileOutputStream fos = new FileOutputStream(file);
+                    fos.write(bytes);
+                    fos.flush();
+                    fos.close();
+
+                    Log.d(TAG, "File saved successfully at: " + file.getAbsolutePath());
+                }
 
                 runOnUiThread(() -> {
                     Toast.makeText(
@@ -59,6 +97,7 @@ public class MainActivity extends BridgeActivity {
                 });
 
             } catch (Exception e) {
+                Log.e(TAG, "Error saving file", e);
                 e.printStackTrace();
                 runOnUiThread(() -> {
                     Toast.makeText(
@@ -72,10 +111,12 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void shareBase64File(String base64, String filename) {
+            Log.d(TAG, "shareBase64File called with filename: " + filename);
+            
             try {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                Log.d(TAG, "Base64 decoded for share, bytes length: " + bytes.length);
 
-                // Save to cache directory for sharing
                 File cacheDir = getCacheDir();
                 File file = new File(cacheDir, filename);
 
@@ -84,14 +125,19 @@ public class MainActivity extends BridgeActivity {
                 fos.flush();
                 fos.close();
 
-                // Get URI using FileProvider
+                Log.d(TAG, "File saved to cache at: " + file.getAbsolutePath());
+
+                String authority = getApplicationContext().getPackageName() + ".fileprovider";
+                Log.d(TAG, "FileProvider authority: " + authority);
+                
                 Uri fileUri = FileProvider.getUriForFile(
                     MainActivity.this,
-                    getApplicationContext().getPackageName() + ".fileprovider",
+                    authority,
                     file
                 );
 
-                // Create share intent
+                Log.d(TAG, "FileProvider URI: " + fileUri.toString());
+
                 Intent shareIntent = new Intent(Intent.ACTION_SEND);
                 shareIntent.setType("application/pdf");
                 shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
@@ -102,7 +148,10 @@ public class MainActivity extends BridgeActivity {
                     startActivity(Intent.createChooser(shareIntent, "Share Invoice"));
                 });
 
+                Log.d(TAG, "Share intent launched successfully");
+
             } catch (Exception e) {
+                Log.e(TAG, "Error sharing file", e);
                 e.printStackTrace();
                 runOnUiThread(() -> {
                     Toast.makeText(
