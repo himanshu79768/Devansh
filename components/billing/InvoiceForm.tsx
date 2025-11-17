@@ -11,7 +11,7 @@ import { INDIAN_STATES } from '../../constants';
 import ItemSelectionBottomSheet from '../shared/ItemSelectionBottomSheet';
 import ConfirmDeleteModal from '../shared/ConfirmDeleteModal';
 import ShareModal from '../shared/ShareModal';
-import { isAndroidApp, downloadPDFAndroid, sharePDFAndroid } from '../../utils/androidBridge';
+import { isAndroidApp, downloadPDFAndroid, sharePDFAndroid } from '@/utils/androidBridge';
 
 // A custom, searchable dropdown component to replace native selects.
 interface DropdownOption {
