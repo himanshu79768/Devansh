@@ -558,63 +558,102 @@ const InvoiceForm: React.FC = () => {
         if (currentIndex > 0) navigate(`/sales/invoice/view/${invoices[currentIndex - 1].id}`);
     };
     
-    const handleShare = async () => {
-        if (!viewedInvoice) {
-            return showToast('Cannot share. Invoice data is not available.', 'error');
-        }
-        
-        showToast('Preparing invoice...', 'success');
+   const handleShare = async () => {
+  try {
+      const customer = customers.find(c => c.id === viewedInvoice.customerId);
+      const pdfBlob = await generateInvoicePDF(
+        viewedInvoice,
+        customer,
+        entityDetails,
+        stockItems,
+        appSettings.print,
+        1,
+        'blob'
+      );
 
-        try {
-            const customer = customers.find(c => c.id === viewedInvoice.customerId);
-            const blob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, 1, 'blob') as Blob;
+      const reader = new FileReader();
 
-            if (!blob) {
-                throw new Error('PDF generation failed.');
-            }
+      reader.onloadend = function () {
+          const base64 = reader.result.split(",")[1];
 
-            setPdfBlobForShare(blob);
-            setIsShareModalOpen(true);
-        } catch (error) {
-            console.error('Error preparing for share:', error);
-            showToast(`Failed to generate PDF for sharing: ${(error as Error).message}`, 'error');
-        }
-    };
-    
+          if (window.AndroidInterface) {
+              window.sendBase64ToAndroid(base64, "Invoice.pdf");
+              showToast("File saved. Share manually from Downloads.", 'success');
+              return;
+          }
+
+          showToast("Your browser doesn't support sharing this file.", 'error');
+      };
+
+      reader.readAsDataURL(pdfBlob);
+
+  } catch (err) {
+      console.error(err);
+      showToast('Error preparing invoice to share', 'error');
+  }
+};
+
     const handleDownloadRequest = () => {
         setCopiesModalAction('download');
         setIsCopiesModalOpen(true);
     };
     
-    const confirmAndDownload = async (copies: number) => {
-        if (!viewedInvoice) {
-            return showToast('Cannot download. Invoice data is not available.', 'error');
-        }
-        try {
-            const customer = customers.find(c => c.id === viewedInvoice.customerId);
-            const pdfBlob = await generateInvoicePDF(viewedInvoice, customer, entityDetails, stockItems, appSettings.print, copies, 'blob') as Blob;
-    
-            if (!pdfBlob) {
-                throw new Error('PDF generation returned an empty blob.');
-            }
+   const confirmAndDownload = async (copies: number) => {
+  if (!viewedInvoice) {
+      return showToast('Cannot download. Invoice data not available.', 'error');
+  }
 
-            const url = URL.createObjectURL(pdfBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Invoice-${viewedInvoice.invoiceNumber}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            
-            setTimeout(() => {
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-            }, 100);
-    
-        } catch (error) {
-            console.error('Failed to download invoice:', error);
-            showToast(`Failed to generate PDF for download: ${(error as Error).message}`, 'error');
-        }
-    };
+  try {
+      const customer = customers.find(c => c.id === viewedInvoice.customerId);
+      const pdfBlob = await generateInvoicePDF(
+        viewedInvoice,
+        customer,
+        entityDetails,
+        stockItems,
+        appSettings.print,
+        copies,
+        'blob'
+      );
+
+      if (!pdfBlob) {
+          throw new Error('PDF generation returned empty blob.');
+      }
+
+      const reader = new FileReader();
+
+      reader.onloadend = function () {
+          const base64 = reader.result.split(",")[1];
+
+          // ANDROID APK path
+          if (window.AndroidInterface) {
+              window.sendBase64ToAndroid(
+                  base64,
+                  `Invoice-${viewedInvoice.invoiceNumber}.pdf`
+              );
+              return;
+          }
+
+          // BROWSER path
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `Invoice-${viewedInvoice.invoiceNumber}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+          }, 100);
+      };
+
+      reader.readAsDataURL(pdfBlob);
+
+  } catch (error) {
+      console.error('Failed to download invoice:', error);
+      showToast('Failed to generate PDF for download', 'error');
+  }
+};
+
     
     const handlePrintRequest = () => {
         setCopiesModalAction('print');
