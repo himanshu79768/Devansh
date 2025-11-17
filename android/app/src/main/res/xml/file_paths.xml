@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For general external storage -->
+    <external-path name="external_files" path="." />
+    
+    <!-- For Downloads folder specifically -->
+    <external-path name="downloads" path="Download/" />
+    
+    <!-- For cache directory (used for sharing) -->
+    <cache-path name="cache" path="." />
+    
+    <!-- For app's internal files -->
+    <files-path name="files" path="." />
+    
+    <!-- For external cache -->
+    <external-cache-path name="external_cache" path="." />
+    
+    <!-- Keep your existing paths for images -->
     <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
 </paths>
