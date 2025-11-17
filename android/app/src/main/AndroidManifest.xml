@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Required for web + downloads -->
     <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Only for older devices, won't crash on new ones -->
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
 
-    <!-- No WRITE/READ_EXTERNAL_STORAGE (unsafe + causes crashes on Android 11+) -->
+    <!-- Do NOT add WRITE_EXTERNAL_STORAGE (causes crashes on Android 11+) -->
 
     <application
         android:allowBackup="true"
@@ -18,10 +17,13 @@
 
         <activity
             android:name=".MainActivity"
+            android:label="@string/title_activity_main"
             android:launchMode="singleTask"
             android:exported="true"
             android:theme="@style/AppTheme.NoActionBarLaunch"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation">
+            android:configChanges="
+                orientation|keyboardHidden|keyboard|screenSize|
+                locale|smallestScreenSize|screenLayout|uiMode|navigation">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -30,6 +32,7 @@
 
         </activity>
 
+        <!-- Needed for Capacitor file access -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
