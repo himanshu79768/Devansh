@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Required for web + downloads -->
+    <!-- Internet for WebView -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Allow Android DownloadManager to work -->
     <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION" />
 
-    <!-- Do NOT add WRITE_EXTERNAL_STORAGE (causes crashes on Android 11+) -->
+    <!-- Allow writing files produced from blob/base64 -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <!-- New storage model for Android 13+ (optional but safe) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
     <application
         android:allowBackup="true"
@@ -17,7 +26,6 @@
 
         <activity
             android:name=".MainActivity"
-            android:label="@string/title_activity_main"
             android:launchMode="singleTask"
             android:exported="true"
             android:theme="@style/AppTheme.NoActionBarLaunch"
@@ -32,7 +40,7 @@
 
         </activity>
 
-        <!-- Needed for Capacitor file access -->
+        <!-- Required for Capacitor to access internal files -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
