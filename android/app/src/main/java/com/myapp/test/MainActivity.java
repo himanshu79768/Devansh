@@ -11,7 +11,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Delay to ensure WebView is initialized
+        // Make sure WebView is ready before adding download listener
         this.bridge.getActivity().runOnUiThread(() -> {
             WebView webView = bridge.getWebView();
             if (webView != null) {
