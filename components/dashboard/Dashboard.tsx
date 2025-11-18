@@ -11,10 +11,14 @@ interface InfoCardProps {
     bg: string;
     text: string;
   };
+  delay?: number;
 }
 
-const InfoCard: React.FC<InfoCardProps> = ({ value, label, icon: Icon, colors }) => (
-    <div className="bg-white p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-center gap-4 h-full sm:p-5 transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1">
+const InfoCard: React.FC<InfoCardProps> = ({ value, label, icon: Icon, colors, delay = 0 }) => (
+    <div 
+        className="bg-white p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-center gap-4 h-full sm:p-5 transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-1 animate-fade-in-up"
+        style={{ animationDelay: `${delay}ms` }}
+    >
       <div className={`rounded-full p-3 flex-shrink-0 ${colors.bg}`}>
         <Icon className={`w-7 h-7 ${colors.text}`} />
       </div>
@@ -39,7 +43,6 @@ const Dashboard: React.FC = () => {
             }
         } catch (error) {
             console.error("Could not access localStorage: ", error);
-            // Default to not being first login if localStorage is unavailable
             setIsFirstLogin(false);
         }
     }, []);
@@ -65,7 +68,7 @@ const Dashboard: React.FC = () => {
             .sort((a, b) => {
                 const dateComparison = b.date.localeCompare(a.date);
                 if (dateComparison !== 0) return dateComparison;
-                return b.id.localeCompare(a.id); // Secondary sort for stability
+                return b.id.localeCompare(a.id);
             })
             .slice(0, 5);
     }, [invoices, purchaseInvoices, customers]);
@@ -94,13 +97,13 @@ const Dashboard: React.FC = () => {
 
 
     return (
-        <div className="space-y-6 min-h-full">
-            <div>
+        <div className="space-y-6 min-h-full animate-page-load">
+            <div className="animate-slide-in-left">
                 <h1 className="text-3xl font-medium text-gray-900 font-serif">Hi, {userName}</h1>
                 <p className="text-sm text-[#2b1f13]/80">{isFirstLogin ? 'Welcome' : 'Welcome back'}</p>
             </div>
             
-            <div>
+            <div className="animate-fade-in-up" style={{ animationDelay: '100ms' }}>
                 <p className="text-sm text-[#2b1f13]/80">Today's Sales Amount (₹)</p>
                 <p className="text-5xl font-medium text-[#2b1f13] mt-1">
                     {todaysSales.toLocaleString('en-IN', {
@@ -116,23 +119,26 @@ const Dashboard: React.FC = () => {
                     value={totalSalesBills} 
                     label="Total Sales Bills" 
                     icon={SalesIcon} 
-                    colors={{ bg: 'bg-blue-100', text: 'text-blue-600' }} 
+                    colors={{ bg: 'bg-blue-100', text: 'text-blue-600' }}
+                    delay={200}
                 />
                 <InfoCard 
                     value={totalStockGroups} 
                     label="Stock Groups" 
                     icon={StockGroupIcon} 
-                    colors={{ bg: 'bg-green-100', text: 'text-green-600' }} 
+                    colors={{ bg: 'bg-green-100', text: 'text-green-600' }}
+                    delay={300}
                 />
                 <InfoCard 
                     value={totalLedgers} 
                     label="Total Ledgers" 
                     icon={AccountingIcon} 
-                    colors={{ bg: 'bg-purple-100', text: 'text-purple-600' }} 
+                    colors={{ bg: 'bg-purple-100', text: 'text-purple-600' }}
+                    delay={400}
                 />
             </div>
 
-            <div className="flex justify-start gap-3">
+            <div className="flex justify-start gap-3 animate-fade-in-up" style={{ animationDelay: '500ms' }}>
                 <Link 
                     to="/sales/create-invoice" 
                     className="flex-1 sm:flex-none flex items-center justify-center gap-2 text-center bg-blue-600 text-white font-semibold py-3 px-5 rounded-lg shadow-ios hover:bg-blue-700 transition-all duration-200 transform hover:-translate-y-0.5 hover:shadow-md active:scale-95 text-base"
@@ -153,7 +159,7 @@ const Dashboard: React.FC = () => {
                 </Link>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 animate-fade-in-up" style={{ animationDelay: '600ms' }}>
                 <div className="flex justify-between items-center">
                     <h2 className="text-lg font-semibold text-[#2b1f13]/90">
                         Recent Activity
@@ -169,7 +175,11 @@ const Dashboard: React.FC = () => {
                 {recentActivities.length > 0 ? (
                     <div className="space-y-3">
                         {recentActivities.map((activity, index) => (
-                            <div key={activity.id} className="bg-white p-3 rounded-xl shadow-subtle flex items-center justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+                            <div 
+                                key={activity.id} 
+                                className="bg-white p-3 rounded-xl shadow-subtle flex items-center justify-between transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 animate-fade-in-up"
+                                style={{ animationDelay: `${700 + (index * 50)}ms` }}
+                            >
                                 <div className="flex items-center gap-4">
                                     <div className={`h-12 w-12 rounded-full flex-shrink-0 flex items-center justify-center ${iconColors[index % iconColors.length]}`}>
                                         <span className="text-xl font-bold">{activity.partyName.charAt(0).toUpperCase()}</span>
