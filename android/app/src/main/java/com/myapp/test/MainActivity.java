@@ -24,6 +24,7 @@ import java.io.OutputStream;
 public class MainActivity extends BridgeActivity {
 
     private static final String TAG = "MainActivity";
+    private long backPressedTime = 0;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -44,6 +45,46 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    @Override
+    public void onBackPressed() {
+        WebView webView = this.bridge.getWebView();
+        
+        if (webView != null) {
+            // Send event to React to handle navigation
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new Event('android-back-button'));",
+                null
+            );
+            
+            // Wait a bit and check if we're at root
+            new android.os.Handler().postDelayed(() -> {
+                webView.evaluateJavascript(
+                    "(function() { return window.location.hash; })();",
+                    hash -> {
+                        String currentHash = hash != null ? hash.replace("\"", "") : "";
+                        
+                        Log.d(TAG, "Current hash: " + currentHash);
+                        
+                        // Check if at root paths (HashRouter uses #/)
+                        if (currentHash.equals("") || currentHash.equals("#/") || currentHash.equals("#/dashboard")) {
+                            // At root - show "press again to exit" toast
+                            if (backPressedTime + 2000 > System.currentTimeMillis()) {
+                                // User pressed back twice within 2 seconds - exit app
+                                finishAffinity();
+                            } else {
+                                // Show toast
+                                Toast.makeText(MainActivity.this, "Press back again to exit", Toast.LENGTH_SHORT).show();
+                                backPressedTime = System.currentTimeMillis();
+                            }
+                        }
+                    }
+                );
+            }, 150);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
     public class AndroidInterface {
 
         @JavascriptInterface
@@ -54,9 +95,7 @@ public class MainActivity extends BridgeActivity {
                 byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                 Log.d(TAG, "Base64 decoded, bytes length: " + bytes.length);
 
-                // For Android 10+ (API 29+), use MediaStore instead of direct file access
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    // Android 10+ - Use MediaStore
                     ContentValues values = new ContentValues();
                     values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
                     values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
@@ -74,7 +113,6 @@ public class MainActivity extends BridgeActivity {
                         }
                     }
                 } else {
-                    // Android 9 and below - Direct file access
                     File file = new File(
                         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                         filename
