@@ -1,6 +1,15 @@
 {
-      "appId": "com.myapp.test",
-        "appName": "MyApp",
-          "webDir": "dist",
-            "bundledWebRuntime": false
-            }
+  "appId": "com.myapp.test",
+  "appName": "MyApp",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true,
+      "fadeInDuration": 0,
+      "fadeOutDuration": 0
+    }
+  }
+}
+
