@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 const SpinnerIcon: React.FC = () => (
     <svg className="animate-spin h-8 w-8 text-[#0f3a29]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -8,34 +8,12 @@ const SpinnerIcon: React.FC = () => (
 );
 
 const InitializationScreen: React.FC = () => {
-    const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
-
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setCurrentMessageIndex(prevIndex => (prevIndex + 1) % messages.length);
-        }, 500); // Change message every 500ms
-
-        return () => clearInterval(interval);
-    }, []);
-
+    // Removed useState and useEffect since we no longer need to cycle text
+    
     return (
         <div className="fixed inset-0 z-60 bg-white flex flex-col items-center justify-center animate-fade-in-up">
             <div className="flex flex-col items-center text-center">
                 <SpinnerIcon />
-                <div className="mt-4 h-6 w-48 overflow-hidden hidden sm:block">
-                    <div className="relative w-full h-full">
-                        {messages.map((message, index) => (
-                            <span
-                                key={index}
-                                className={`absolute w-full text-center text-gray-600 transition-all duration-300 ease-in-out ${
-                                    index === currentMessageIndex ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full'
-                                }`}
-                            >
-                                {message}
-                            </span>
-                        ))}
-                    </div>
-                </div>
             </div>
         </div>
     );

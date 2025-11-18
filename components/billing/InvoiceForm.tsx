@@ -183,13 +183,6 @@ const InvoiceForm: React.FC = () => {
         return [...new Set(stockItems.map(i => i.name))].sort().map(name => ({ value: name, label: name }));
     }, [stockItems]);
 
-    // Debug helper
-    const addDebugLog = (message: string) => {
-        const timestamp = new Date().toLocaleTimeString();
-        console.log(`[${timestamp}] ${message}`);
-        setDebugLog(prev => [...prev.slice(-15), `${timestamp}: ${message}`]);
-    };
-
     const handleEwayBillChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         const digits = value.replace(/\D/g, '');
@@ -565,22 +558,15 @@ const InvoiceForm: React.FC = () => {
             return showToast('Cannot share. Invoice data is not available.', 'error');
         }
         
-        addDebugLog('Share initiated');
         showToast('Preparing invoice...', 'success');
 
         try {
             const customer = customers.find(c => c.id === viewedInvoice.customerId);
             const filename = `Invoice-${viewedInvoice.invoiceNumber}.pdf`;
 
-            addDebugLog(`AndroidInterface exists: ${!!window.AndroidInterface}`);
-            addDebugLog(`isAndroidApp(): ${isAndroidApp()}`);
-
-            // Check if running in Android app
             if (isAndroidApp()) {
-                addDebugLog('Detected Android - using native share');
                 showToast('Generating PDF for sharing...', 'success');
                 
-                addDebugLog('Calling generateInvoicePDF with base64...');
                 const base64Data = await generateInvoicePDF(
                     viewedInvoice, 
                     customer, 
@@ -591,23 +577,13 @@ const InvoiceForm: React.FC = () => {
                     'base64'
                 ) as string;
 
-                addDebugLog(`Base64 generated, length: ${base64Data?.length || 0}`);
-
                 if (!base64Data) {
                     throw new Error('PDF generation returned empty data.');
                 }
 
-                addDebugLog('Calling sharePDFAndroid...');
-                try {
-                    await sharePDFAndroid(base64Data, filename);
-                    addDebugLog('sharePDFAndroid called successfully');
-                    showToast('Opening share options...', 'success');
-                } catch (androidError) {
-                    addDebugLog(`Android share error: ${(androidError as Error).message}`);
-                    throw androidError;
-                }
+                await sharePDFAndroid(base64Data, filename);
+                showToast('Opening share options...', 'success');
             } else {
-                addDebugLog('Browser mode - attempting Web Share API');
                 const blob = await generateInvoicePDF(
                     viewedInvoice, 
                     customer, 
@@ -622,7 +598,6 @@ const InvoiceForm: React.FC = () => {
                     throw new Error('PDF generation failed.');
                 }
 
-                // Try Web Share API first
                 if (navigator.share) {
                     try {
                         const file = new File([blob], filename, { type: 'application/pdf' });
@@ -633,21 +608,17 @@ const InvoiceForm: React.FC = () => {
                                 title: `Invoice ${viewedInvoice.invoiceNumber}`,
                                 text: 'Invoice PDF'
                             });
-                            addDebugLog('Web Share API succeeded');
                             return;
                         }
                     } catch (shareError) {
-                        addDebugLog(`Web Share failed: ${(shareError as Error).message}`);
+                        console.log('Web Share failed, using modal');
                     }
                 }
 
-                // Fallback to ShareModal
-                addDebugLog('Using ShareModal fallback');
                 setPdfBlobForShare(blob);
                 setIsShareModalOpen(true);
             }
         } catch (error) {
-            addDebugLog(`ERROR: ${(error as Error).message}`);
             console.error('Error preparing for share:', error);
             showToast(`Failed to generate PDF for sharing: ${(error as Error).message}`, 'error');
         }
@@ -663,22 +634,13 @@ const InvoiceForm: React.FC = () => {
             return showToast('Cannot download. Invoice data is not available.', 'error');
         }
         
-        addDebugLog('Download initiated');
-        
         try {
             const customer = customers.find(c => c.id === viewedInvoice.customerId);
             const filename = `Invoice-${viewedInvoice.invoiceNumber}.pdf`;
 
-            addDebugLog(`AndroidInterface exists: ${!!window.AndroidInterface}`);
-            addDebugLog(`saveBase64File exists: ${!!window.AndroidInterface?.saveBase64File}`);
-            addDebugLog(`isAndroidApp(): ${isAndroidApp()}`);
-
-            // Check if running in Android app
             if (isAndroidApp()) {
-                addDebugLog('Detected Android - using native download');
                 showToast('Generating PDF for Android...', 'success');
                 
-                addDebugLog('Calling generateInvoicePDF with base64...');
                 const base64Data = await generateInvoicePDF(
                     viewedInvoice, 
                     customer, 
@@ -689,24 +651,13 @@ const InvoiceForm: React.FC = () => {
                     'base64'
                 ) as string;
 
-                addDebugLog(`Base64 generated, length: ${base64Data?.length || 0}`);
-
                 if (!base64Data) {
                     throw new Error('PDF generation returned empty data.');
                 }
 
-                addDebugLog('Calling downloadPDFAndroid...');
-                try {
-                    downloadPDFAndroid(base64Data, filename);
-                    addDebugLog('downloadPDFAndroid called successfully');
-                    showToast('Download started! Check your Downloads folder.', 'success');
-                } catch (androidError) {
-                    addDebugLog(`Android download error: ${(androidError as Error).message}`);
-                    throw androidError;
-                }
+                downloadPDFAndroid(base64Data, filename);
+                showToast('Download started! Check your Downloads folder.', 'success');
             } else {
-                addDebugLog('Browser mode - using blob download');
-                // Browser: use blob download
                 const pdfBlob = await generateInvoicePDF(
                     viewedInvoice, 
                     customer, 
@@ -733,12 +684,10 @@ const InvoiceForm: React.FC = () => {
                     URL.revokeObjectURL(url);
                 }, 100);
                 
-                addDebugLog('Browser download completed');
                 showToast('Download started!', 'success');
             }
 
         } catch (error) {
-            addDebugLog(`ERROR: ${(error as Error).message}`);
             console.error('Failed to download invoice:', error);
             showToast(`Failed to generate PDF for download: ${(error as Error).message}`, 'error');
         }
@@ -791,7 +740,7 @@ const InvoiceForm: React.FC = () => {
                         localStorage.setItem('invoicePrintCounts', JSON.stringify(newCounts));
                         
                         resolve();
-                    } catch (printError) {
+                        } catch (printError) {
                         reject(printError);
                     } finally {
                         setTimeout(() => {
@@ -1168,125 +1117,16 @@ const InvoiceForm: React.FC = () => {
                 isOpen={isCopiesModalOpen}
                 onClose={() => setIsCopiesModalOpen(false)}
                 onConfirm={handleConfirmCopies}
-                title={copiesModalAction === 'print' ? "Print Options" : "Download Options"}
+                    title={copiesModalAction === 'print' ? "Print Options" : "Download Options"}
                 actionLabel={copiesModalAction === 'print' ? "Print" : "Download"}
                 description="E.g., 1=Original, 2=Original+Duplicate, 3=...Triplicate."
-            />
+            />000000000000000000000000
             <ShareModal
                 isOpen={isShareModalOpen}
                 onClose={() => setIsShareModalOpen(false)}
                 invoice={viewedInvoice}
                 pdfBlob={pdfBlobForShare}
             />
-
-            {/* Debug Panel - Shows in Android and also in browser if holding Shift */}
-            {(isAndroidApp() || showDebug) && (
-                <>
-                    <button
-                        onClick={() => setShowDebug(!showDebug)}
-                        onDoubleClick={() => setShowDebug(!showDebug)}
-                        className="fixed bottom-4 right-4 z-50 bg-red-500 text-white p-3 rounded-full shadow-lg hover:bg-red-600 transition-colors"
-                        style={{ fontSize: '12px' }}
-                    >
-                        🐛 Debug
-                    </button>
-                    
-                    {showDebug && (
-                        <div className="fixed bottom-16 right-4 z-50 bg-black text-green-400 p-4 rounded-lg shadow-xl max-w-sm max-h-96 overflow-auto text-xs font-mono">
-                            <div className="flex justify-between items-center mb-2 border-b border-gray-700 pb-2">
-                                <span className="font-bold text-white">Debug Console</span>
-                                <div className="flex gap-2">
-                                    <button 
-                                        onClick={() => setDebugLog([])}
-                                        className="text-yellow-400 hover:text-yellow-300 px-2 py-1 bg-gray-800 rounded"
-                                    >
-                                        Clear
-                                    </button>
-                                    <button 
-                                        onClick={() => setShowDebug(false)}
-                                        className="text-red-400 hover:text-red-300 px-2 py-1 bg-gray-800 rounded"
-                                    >
-                                        ✕
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* System Info */}
-                            <div className="mb-3 pb-3 border-b border-gray-700 space-y-1">
-                                <div className="text-white font-semibold mb-1">System Status:</div>
-                                <div className="flex items-center gap-2">
-                                    <span className={window.AndroidInterface ? 'text-green-400' : 'text-red-400'}>
-                                        {window.AndroidInterface ? '✅' : '❌'}
-                                    </span>
-                                    <span>AndroidInterface</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className={window.AndroidInterface?.saveBase64File ? 'text-green-400' : 'text-red-400'}>
-                                        {window.AndroidInterface?.saveBase64File ? '✅' : '❌'}
-                                    </span>
-                                    <span>saveBase64File</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className={window.AndroidInterface?.shareBase64File ? 'text-green-400' : 'text-red-400'}>
-                                        {window.AndroidInterface?.shareBase64File ? '✅' : '❌'}
-                                    </span>
-                                    <span>shareBase64File</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className={isAndroidApp() ? 'text-green-400' : 'text-yellow-400'}>
-                                        {isAndroidApp() ? '📱' : '🌐'}
-                                    </span>
-                                    <span>{isAndroidApp() ? 'Android App Mode' : 'Browser Mode'}</span>
-                                </div>
-                            </div>
-
-                            {/* Log Messages */}
-                            <div className="space-y-1">
-                                <div className="text-white font-semibold mb-1">Logs:</div>
-                                {debugLog.length === 0 ? (
-                                    <div className="text-gray-500 italic">No logs yet. Try downloading or sharing.</div>
-                                ) : (
-                                    debugLog.map((log, idx) => (
-                                        <div 
-                                            key={idx} 
-                                            className={`border-b border-gray-800 pb-1 ${
-                                                log.includes('ERROR') ? 'text-red-400' : 
-                                                log.includes('success') ? 'text-green-400' : 
-                                                'text-green-300'
-                                            }`}
-                                        >
-                                            {log}
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-
-                            {/* Test Buttons */}
-                            <div className="mt-3 pt-3 border-t border-gray-700 space-y-2">
-                                <div className="text-white font-semibold mb-1">Quick Tests:</div>
-                                <button
-                                    onClick={() => {
-                                        addDebugLog('Test: Checking AndroidInterface...');
-                                        addDebugLog(`Result: ${!!window.AndroidInterface}`);
-                                    }}
-                                    className="w-full px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs"
-                                >
-                                    Test Interface Check
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        addDebugLog('Test: Calling isAndroidApp()...');
-                                        addDebugLog(`Result: ${isAndroidApp()}`);
-                                    }}
-                                    className="w-full px-2 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-xs"
-                                >
-                                    Test isAndroidApp()
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </>
-            )}
         </div>
     );
 };
