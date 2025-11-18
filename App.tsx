@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, TouchEvent, CSSProperties, useEffect, useMemo, createContext, useContext } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
+import './styles/animations.css';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import Dashboard from './components/dashboard/Dashboard';
